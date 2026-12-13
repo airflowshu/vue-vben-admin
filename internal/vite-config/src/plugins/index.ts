@@ -25,7 +25,6 @@ import {
 } from './css-layer';
 import { viteDayjsPlugin } from './dayjs';
 import { viteExtraAppConfigPlugin } from './extra-app-config';
-import { viteFormFieldSlotMigrationWarningPlugin } from './form-field-slot-migration-warning';
 import { viteHtmlPlugin } from './html';
 import { viteImportMapPlugin } from './importmap';
 import { viteInjectAppLoadingPlugin } from './inject-app-loading';
@@ -160,10 +159,6 @@ async function loadApplicationPlugins(
       plugins: async () => {
         return [await vitePrintPlugin({ infoMap: printInfoMap })];
       },
-    },
-    {
-      condition: !isBuild,
-      plugins: () => [viteFormFieldSlotMigrationWarningPlugin()],
     },
     {
       condition: vxeTableLazyImport,

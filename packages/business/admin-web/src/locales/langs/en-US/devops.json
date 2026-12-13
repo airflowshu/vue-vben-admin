@@ -3,13 +3,6 @@
   "log": {
     "title": "Operation Log"
   },
-  "aikey": {
-    "title": "aiAPI Key Management"
-  },
-  "ai": {
-    "title": "AI",
-    "chat": "AI Chat"
-  },
   "file": {
     "title": "File Management"
   },

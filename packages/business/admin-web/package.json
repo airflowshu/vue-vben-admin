@@ -26,11 +26,6 @@
       "types": "./src/api/system/*.ts",
       "import": "./src/api/system/*.ts",
       "default": "./src/api/system/*.ts"
-    },
-    "./utils/*": {
-      "types": "./src/utils/*.ts",
-      "import": "./src/utils/*.ts",
-      "default": "./src/utils/*.ts"
     }
   },
   "dependencies": {

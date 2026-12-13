@@ -26,11 +26,6 @@ const modules = [
     packagePath: 'packages/business/sms4j-web',
     starterPath: 'flexboot4-sms4j-starter',
   },
-  {
-    name: 'kb',
-    packagePath: 'packages/business/kb-web',
-    starterPath: 'flexboot4-kb-starter',
-  },
 ];
 
 function walkVueFiles(dir, files = []) {

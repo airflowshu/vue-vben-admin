@@ -3,13 +3,6 @@
   "log": {
     "title": "操作日志"
   },
-  "aikey": {
-    "title": "aiAPI Key管理"
-  },
-  "ai": {
-    "title": "AI",
-    "chat": "AI 对话"
-  },
   "file": {
     "title": "文件管理"
   },

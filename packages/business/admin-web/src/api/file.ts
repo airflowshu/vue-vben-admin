@@ -20,16 +20,10 @@ export interface UploadFileParams {
  * 文件对象
  */
 export interface FileObject {
-  /** AI状态 */
-  aiStatus?: string;
   /** 业务ID */
   bizId?: string;
   /** 业务类型 */
   bizType?: string;
-  /** 分块数量 */
-  chunkCount?: number;
-  /** 嵌入模型 */
-  embeddingModel?: string;
   /** 文件扩展名 */
   fileExt?: string;
   /** 文件hash */
@@ -54,8 +48,6 @@ export interface FileObject {
   projectId?: string;
   /** 租户ID */
   tenantId?: string;
-  /** Token估算 */
-  tokenEstimate?: number;
 }
 
 /**
