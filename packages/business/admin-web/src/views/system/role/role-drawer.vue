@@ -70,7 +70,10 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-1',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<{
+  isUpdate: boolean;
+  record?: RoleRecord;
+}>({
   onCancel() {
     drawerApi.close();
   },
@@ -95,10 +98,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   onOpenChange(isOpen) {
     if (isOpen) {
-      const data = drawerApi.getData<{
-        isUpdate: boolean;
-        record?: RoleRecord;
-      }>();
+      const data = drawerApi.getData();
       isUpdate.value = data?.isUpdate || false;
 
       nextTick(() => {

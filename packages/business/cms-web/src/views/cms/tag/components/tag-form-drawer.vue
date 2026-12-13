@@ -59,7 +59,7 @@ const [Form, formApi] = useVbenForm({
   ],
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
   onConfirm: async () => {
     try {
       await formApi.validate();
@@ -84,7 +84,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
       return;
     }
 
-    const data = drawerApi.getData<DrawerData>();
+    const data = drawerApi.getData();
     mode.value = data?.mode ?? 'create';
     currentRecord.value = data?.record ?? null;
 

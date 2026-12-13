@@ -123,7 +123,7 @@ async function loadCategoryOptions(excludeId?: string) {
   ]);
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
   onConfirm: async () => {
     try {
       await formApi.validate();
@@ -150,7 +150,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   onOpenChange: async (isOpen) => {
     if (!isOpen) return;
 
-    const data = drawerApi.getData<DrawerData>();
+    const data = drawerApi.getData();
     mode.value = data?.mode ?? 'create';
     currentRecord.value = data?.record ?? null;
 

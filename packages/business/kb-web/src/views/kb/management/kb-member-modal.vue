@@ -93,12 +93,12 @@ async function handleRemoveMember(userId: string) {
   }
 }
 
-const [Modal, modalApi] = useVbenModal({
+const [Modal, modalApi] = useVbenModal<{ kbId: string }>({
   title: '协作者管理',
   draggable: true,
   onOpenChange: (isOpen) => {
     if (isOpen) {
-      const data = modalApi.getData<{ kbId: string }>();
+      const data = modalApi.getData();
       if (data?.kbId) {
         kbId.value = data.kbId;
         loadMembers();

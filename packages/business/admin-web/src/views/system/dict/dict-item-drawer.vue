@@ -74,12 +74,12 @@ async function fetchItems() {
   }
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<any>({
   showCancelButton: false,
   showConfirmButton: false,
   onOpenChange(isOpen) {
     if (isOpen) {
-      const { typeId } = drawerApi.getData<any>() || {};
+      const { typeId } = drawerApi.getData() || {};
       if (typeId) {
         currentTypeId.value = typeId;
         fetchItems();

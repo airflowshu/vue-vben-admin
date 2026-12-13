@@ -4,7 +4,7 @@ export namespace AuthApi {
   /** 登录接口参数 */
   export interface LoginParams {
     code?: string;
-    loginType?: 'password' | 'sms' | string;
+    loginType?: 'password' | 'sms' | (string & {});
     password?: string;
     phone?: string;
     username?: string;

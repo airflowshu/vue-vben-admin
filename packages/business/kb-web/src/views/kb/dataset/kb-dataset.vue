@@ -36,7 +36,7 @@ import KbLocalUpload from './kb-local-upload.vue';
 import KbRenameModal from './kb-rename-modal.vue';
 import KbSourceSelectModal from './kb-source-select-modal.vue';
 
-interface BreadcrumbItem {
+interface DatasetBreadcrumbItem {
   path: string;
   title: string;
 }
@@ -170,7 +170,9 @@ const loading = ref(false);
 
 // 当前目录ID，root表示根目录
 const currentFolderId = ref<string | undefined>(undefined);
-const breadcrumbs = ref<BreadcrumbItem[]>([{ title: '根目录', path: '' }]);
+const breadcrumbs = ref<DatasetBreadcrumbItem[]>([
+  { title: '根目录', path: '' },
+]);
 
 const fileList = ref<KbFileItem[]>([]);
 

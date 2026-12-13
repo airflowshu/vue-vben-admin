@@ -10,11 +10,11 @@ import { Card, Descriptions, Tag } from 'ant-design-vue';
 
 defineOptions({ name: 'DetailDrawer' });
 
-const detailData = computed(() => {
-  return drawerApi.getData<AiApiKey>() || {};
+const detailData = computed<Partial<AiApiKey>>(() => {
+  return drawerApi.getData() || {};
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<AiApiKey>({
   connectedComponent: undefined,
   destroyOnClose: true,
   placement: 'right',

@@ -56,7 +56,7 @@ const [Form, formApi] = useVbenForm({
   ],
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<any>({
   onConfirm: async () => {
     try {
       await formApi.validate();
@@ -78,7 +78,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   onOpenChange(isOpen) {
     if (isOpen) {
-      const data = drawerApi.getData<any>();
+      const data = drawerApi.getData();
       isUpdate.value = !!data?.isUpdate;
 
       if (isUpdate.value && data?.record) {

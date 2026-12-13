@@ -11,7 +11,7 @@ const emit = defineEmits(['confirm']);
 const newName = ref('');
 const currentFileId = ref('');
 
-const [Modal, modalApi] = useVbenModal({
+const [Modal, modalApi] = useVbenModal<{ id: string; name: string }>({
   title: '重命名',
   class: 'w-[400px]',
   draggable: false,
@@ -20,7 +20,7 @@ const [Modal, modalApi] = useVbenModal({
   footer: false, // 隐藏默认底部，使用自定义底部
   onOpenChange: (open) => {
     if (open) {
-      const data = modalApi.getData<{ id: string; name: string }>();
+      const data = modalApi.getData();
       if (data) {
         currentFileId.value = data.id;
         newName.value = data.name;

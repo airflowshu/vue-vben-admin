@@ -1,6 +1,6 @@
 {
   "name": "@vben/web-antd",
-  "version": "5.7.0",
+  "version": "5.8.0",
   "homepage": "https://vben.pro",
   "bugs": "https://github.com/vbenjs/vue-vben-admin/issues",
   "repository": {
@@ -20,7 +20,7 @@
     "build:analyze": "pnpm vite build --mode analyze",
     "dev": "pnpm vite --mode development",
     "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit --skipLibCheck"
+    "typecheck": "vue-tsc --noEmit"
   },
   "imports": {
     "#/*": "./src/*"
@@ -33,7 +33,7 @@
     "@flexboot4/media-web": "workspace:*",
     "@flexboot4/sms4j-web": "workspace:*",
     "@flexboot4/web-kit": "workspace:*",
-    "@vben-core/menu-ui": "workspace:*",
+    "@vben-core/typings": "workspace:*",
     "@vben/access": "workspace:*",
     "@vben/common-ui": "workspace:*",
     "@vben/constants": "workspace:*",
@@ -52,7 +52,6 @@
     "@vueuse/integrations": "catalog:",
     "ant-design-vue": "catalog:",
     "dayjs": "catalog:",
-    "monaco-editor": "catalog:",
     "pinia": "catalog:",
     "qrcode": "catalog:",
     "vue": "catalog:",

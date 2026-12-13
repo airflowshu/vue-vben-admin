@@ -16,8 +16,8 @@ interface OperLogDetail {
   operParam?: Record<string, any>;
 }
 
-const detailData = computed(() => {
-  return drawerApi.getData<OperLogDetail>() || {};
+const detailData = computed<Partial<OperLogDetail>>(() => {
+  return drawerApi.getData() || {};
 });
 
 // 获取实际的请求参数，如果最外层有args则取args内部数据
@@ -142,7 +142,7 @@ const terminalIconComponent = computed(() => {
   }
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<OperLogDetail>({
   connectedComponent: undefined,
   destroyOnClose: true,
   placement: 'right',

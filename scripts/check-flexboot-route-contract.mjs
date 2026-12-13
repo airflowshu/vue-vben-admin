@@ -68,7 +68,7 @@ function extractSqlComponents(sqlPath) {
       components.add(component);
     }
   }
-  return [...components].toSorted();
+  return [...components].toSorted((a, b) => a.localeCompare(b));
 }
 
 function collectPageKeys(packagePath) {
@@ -81,7 +81,7 @@ function collectPageKeys(packagePath) {
             .replaceAll('\\', '/')
             .replace(/\.vue$/, '')}`,
       )
-      .toSorted(),
+      .toSorted((a, b) => a.localeCompare(b)),
   );
 }
 
