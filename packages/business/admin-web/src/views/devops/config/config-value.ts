@@ -60,7 +60,9 @@ interface ConfigValueValidationOptions {
   required?: boolean;
 }
 
-function isEmptyConfigValue(value: null | string | undefined) {
+function isEmptyConfigValue(
+  value: null | string | undefined,
+): value is '' | null | undefined {
   return value === undefined || value === null || value === '';
 }
 
@@ -69,10 +71,19 @@ function getConfigValueStringRule(required: boolean, message: string) {
     return z.string().min(1, message);
   }
 
-  return z.preprocess(
-    (value) => (value === null || value === undefined ? '' : String(value)),
-    z.string(),
-  );
+  return z.preprocess((value) => {
+    if (value === null || value === undefined) {
+      return '';
+    }
+    if (
+      typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean'
+    ) {
+      return String(value);
+    }
+    return JSON.stringify(value);
+  }, z.string());
 }
 
 export function getConfigValueRules(
@@ -158,7 +169,7 @@ export function validateConfigValue(
     return !required;
   }
 
-  const configValue = String(value);
+  const configValue = value;
   switch (normalizeConfigValueType(type)) {
     case 'ARRAY': {
       return isValidArray(configValue);

@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -67,7 +67,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -90,12 +90,20 @@ jobs:
           - windows-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Node
         uses: ./.github/actions/setup-node
+
+      - name: Spell check
+        if: runner.os == 'Linux'
+        run: pnpm check:cspell
+
+      - name: Dependency check
+        if: runner.os == 'Linux'
+        run: pnpm check:dep
 
       - name: Typecheck
         run: pnpm check:type

@@ -7,6 +7,11 @@
   "cancel": "Cancel",
   "confirm": "Confirm",
   "reset": "Reset",
+  "collapse": "Collapse",
+  "confirm-title": "Please Confirm",
+  "expand": "Expand",
+  "submit": "Submit",
+  "toggle-sidebar": "Toggle sidebar",
   "noData": "No Data",
   "refresh": "Refresh",
   "loadingMenu": "Loading Menu",
@@ -17,6 +22,7 @@
   "add": "Add",
   "edit": "Edit",
   "delete": "Delete",
+  "detail": "Detail",
   "create": "Create",
   "yes": "Yes",
   "no": "No",
@@ -27,5 +33,7 @@
   "import": "Import",
   "resetPassword": "Reset Password",
   "upload": "Upload",
-  "download": "Download"
+  "download": "Download",
+  "notShow": "Don't Show",
+  "more": "More"
 }

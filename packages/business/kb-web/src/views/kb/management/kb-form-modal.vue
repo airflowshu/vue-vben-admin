@@ -123,7 +123,10 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-1',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<{
+  mode: string;
+  record?: KnowledgeBase;
+}>({
   onCancel() {
     formApi.resetForm();
     drawerApi.close();
@@ -195,10 +198,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   onOpenChange: async (open) => {
     if (open) {
-      const data = drawerApi.getData<{
-        mode: string;
-        record?: KnowledgeBase;
-      }>();
+      const data = drawerApi.getData();
       if (data) {
         drawerData.value = data;
       }

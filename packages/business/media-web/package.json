@@ -21,13 +21,10 @@
     }
   },
   "dependencies": {
-    "@ant-design/icons-vue": "catalog:",
     "@flexboot4/admin-web": "workspace:*",
     "@flexboot4/web-kit": "workspace:*",
     "@vben/common-ui": "workspace:*",
-    "@vben/locales": "workspace:*",
     "@vben/types": "workspace:*",
-    "@vben/utils": "workspace:*",
     "ant-design-vue": "catalog:",
     "dayjs": "catalog:",
     "vue": "catalog:"

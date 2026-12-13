@@ -122,7 +122,7 @@ export function createSSEConnection(config: SSEConfig): AbortController {
     }
   };
 
-  runSSE();
+  void runSSE();
 
   return abortController;
 }
@@ -140,12 +140,11 @@ export function createSimpleSSE(
 ): EventSource {
   const eventSource = new EventSource(url);
 
-  // eslint-disable-next-line unicorn/prefer-add-event-listener
-  eventSource.onmessage = (event) => {
+  eventSource.addEventListener('message', (event) => {
     if (event.data) {
       onMessage(event.data);
     }
-  };
+  });
 
   return eventSource;
 }

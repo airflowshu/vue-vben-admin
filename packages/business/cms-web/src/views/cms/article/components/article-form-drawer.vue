@@ -174,7 +174,7 @@ async function handleCoverChange(event: Event) {
   }
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
   onConfirm: async () => {
     try {
       await formRef.value?.validate();
@@ -208,7 +208,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   onOpenChange: async (open) => {
     if (!open) return;
 
-    const data = drawerApi.getData<DrawerData>();
+    const data = drawerApi.getData();
     mode.value = data?.mode ?? 'create';
     resetModel();
     await loadOptions();

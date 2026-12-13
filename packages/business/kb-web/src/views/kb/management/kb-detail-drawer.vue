@@ -128,14 +128,14 @@ async function handleMemberChange() {
   members.value = (await getKnowledgeBaseMembers(kbDetail.value.id)) || [];
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<{ record?: KnowledgeBase }>({
   placement: 'right',
   showCancelButton: false,
   showConfirmButton: false,
   destroyOnClose: true,
   onOpenChange: async (open) => {
     if (open) {
-      const data = drawerApi.getData<{ record?: KnowledgeBase }>();
+      const data = drawerApi.getData();
       const kbId = data?.record?.id;
       if (kbId) {
         await fetchAll(kbId);

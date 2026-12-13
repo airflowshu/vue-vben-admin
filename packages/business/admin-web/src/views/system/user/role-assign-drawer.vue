@@ -67,7 +67,7 @@ const [Form, formApi] = useVbenForm({
   wrapperClass: 'grid-cols-1',
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<any>({
   onConfirm: async () => {
     try {
       await formApi.validate();
@@ -92,7 +92,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (isOpen) {
       loadRoleList();
 
-      const data = drawerApi.getData<any>();
+      const data = drawerApi.getData();
       recordId.value = data?.id || '';
       recordName.value = data?.realName || '';
       recordUsername.value = data?.username || '';

@@ -51,7 +51,7 @@ const formSchema = computed((): VbenFormSchema[] => {
         rules(values) {
           const { newPassword } = values;
           return z
-            .string({ required_error: '请再次输入新密码' })
+            .string({ error: '请再次输入新密码' })
             .min(1, { message: '请再次输入新密码' })
             .min(8, { message: '密码长度至少8位' })
             .refine((value) => value === newPassword, {

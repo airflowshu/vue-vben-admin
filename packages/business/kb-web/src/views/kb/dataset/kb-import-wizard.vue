@@ -88,7 +88,7 @@ function handleFileChange(info: any) {
     .map((f: any, index: number) => ({
       id: `file-${Date.now()}-${index}`,
       name: f.name,
-      size: f.size || f.originFileObj?.size || 0,
+      size: f.size ?? f.originFileObj?.size ?? 0,
       progress: 0,
       status: 'uploading' as const,
       rawFile: f.originFileObj,

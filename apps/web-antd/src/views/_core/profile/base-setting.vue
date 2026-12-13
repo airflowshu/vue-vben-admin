@@ -83,8 +83,7 @@ const formSchema = computed((): VbenFormSchema[] => {
 async function handleSubmit(values: Record<string, any>) {
   try {
     // 移除角色字段（只读字段不允许修改）
-    // eslint-disable-next-line unused-imports/no-unused-vars
-    const { roles, username, ...editableValues } = values;
+    const { roles: _roles, username: _username, ...editableValues } = values;
 
     // 始终包含头像文件ID（新上传的或原有的）
     const updatedUserInfo = await updateCurrentUserProfileApi({

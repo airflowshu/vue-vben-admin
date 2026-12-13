@@ -101,7 +101,7 @@ export function createSSEConnection(config: SSEConfig): AbortController {
     }
   };
 
-  runSSE();
+  void runSSE();
 
   return abortController;
 }

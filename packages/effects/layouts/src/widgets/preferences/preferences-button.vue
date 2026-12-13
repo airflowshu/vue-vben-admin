@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useTemplateRef } from 'vue';
+import { ref } from 'vue';
 
 import { Settings } from '@vben/icons';
 
@@ -9,16 +9,13 @@ import Preferences from './preferences.vue';
 
 const emit = defineEmits<{ clearPreferencesAndLogout: [] }>();
 
-const preferencesRef = useTemplateRef('preferencesRef');
-
 function clearPreferencesAndLogout() {
   emit('clearPreferencesAndLogout');
 }
 
-function openPreferences() {
-  preferencesRef.value?.open();
-}
+const preferencesRef = ref<InstanceType<typeof Preferences> | null>(null);
 </script>
+
 <template>
   <Preferences
     ref="preferencesRef"
@@ -26,7 +23,7 @@ function openPreferences() {
   >
     <VbenIconButton
       class="hover:animate-[shrink_0.3s_ease-in-out]"
-      @click="openPreferences"
+      @click="preferencesRef?.open()"
     >
       <Settings class="size-4 text-foreground" />
     </VbenIconButton>

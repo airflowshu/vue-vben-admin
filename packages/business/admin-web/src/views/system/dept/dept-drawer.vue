@@ -148,7 +148,11 @@ const [Form, formApi] = useVbenForm({
   ],
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<{
+  deptTree: DeptRecord[];
+  isUpdate: boolean;
+  record?: DeptRecord;
+}>({
   onCancel: () => {
     drawerApi.close();
   },
@@ -176,11 +180,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   onOpenChange: async (isOpen) => {
     if (isOpen) {
-      const data = drawerApi.getData<{
-        deptTree: DeptRecord[];
-        isUpdate: boolean;
-        record?: DeptRecord;
-      }>();
+      const data = drawerApi.getData();
       isUpdate.value = !!data?.isUpdate;
 
       if (data?.deptTree) {

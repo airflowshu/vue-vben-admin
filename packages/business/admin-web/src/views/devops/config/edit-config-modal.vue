@@ -35,8 +35,8 @@ const showStructuredValueTools = computed(() =>
   isStructuredConfigValueType(currentConfigType.value),
 );
 
-const detailData = computed(() => {
-  return drawerApi.getData<SysConfig>() || {};
+const detailData = computed<Partial<SysConfig>>(() => {
+  return drawerApi.getData() || {};
 });
 
 // 根据配置类型更新配置值字段的校验规则
@@ -202,7 +202,7 @@ async function handleStructuredValueAction(
   message.success(action === 'compact' ? '已压缩' : '已格式化');
 }
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<SysConfig>({
   connectedComponent: undefined,
   destroyOnClose: true,
   placement: 'right',
@@ -242,7 +242,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (open) {
       const data = detailData.value;
       if (data) {
-        updateValueRules(data.configType);
+        updateValueRules(data.configType || 'STRING');
         await formApi.setValues(data);
       }
     }

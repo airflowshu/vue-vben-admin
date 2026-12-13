@@ -47,7 +47,6 @@
     "@vueuse/core": "catalog:",
     "ant-design-vue": "catalog:",
     "dayjs": "catalog:",
-    "qrcode": "catalog:",
     "vue": "catalog:"
   },
   "devDependencies": {

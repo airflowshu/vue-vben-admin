@@ -113,13 +113,11 @@ export namespace SystemMenuApi {
  * 获取菜单数据列表
  */
 async function getMenuList(params?: SearchRequest) {
-  const payload =
-    params ??
-    ({
-      orders: [],
-      pageNumber: 1,
-      pageSize: 10,
-    } as SearchRequest);
+  const payload: SearchRequest = params ?? {
+    orders: [],
+    pageNumber: 1,
+    pageSize: 10,
+  };
   const raw = await useFlexbootRequestClient().post<Array<Recordable<any>>>(
     '/admin/menu/list',
     payload,
@@ -135,15 +133,14 @@ async function getMenuList(params?: SearchRequest) {
   };
   return Array.isArray(raw)
     ? raw.map((it) => {
-        const titleCandidate =
-          typeof it.title === 'string' && it.title.length > 0
-            ? it.title
-            : typeof it.name === 'string' && it.name.length > 0
-              ? it.name
-              : // eslint-disable-next-line unicorn/no-nested-ternary
-                typeof it.path === 'string' && it.path.length > 0
-                ? it.path
-                : 'Unknown';
+        let titleCandidate = 'Unknown';
+        if (typeof it.title === 'string' && it.title.length > 0) {
+          titleCandidate = it.title;
+        } else if (typeof it.name === 'string' && it.name.length > 0) {
+          titleCandidate = it.name;
+        } else if (typeof it.path === 'string' && it.path.length > 0) {
+          titleCandidate = it.path;
+        }
         const meta: Recordable<any> = {
           title: titleCandidate,
           icon: it.icon,

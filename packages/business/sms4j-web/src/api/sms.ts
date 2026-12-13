@@ -24,7 +24,7 @@ export interface SmsConfig {
   supplierType: string;
   supplierTypeStr?: string;
   templateId?: string;
-  testStatus?: 'FAILED' | 'PASSED' | 'UNTESTED' | string;
+  testStatus?: 'FAILED' | 'PASSED' | 'UNTESTED' | (string & {});
   weight?: number;
 }
 
@@ -38,7 +38,7 @@ export interface SmsConfigTestResult {
   message: string;
   success: boolean;
   testedAt?: string;
-  testStatus: 'FAILED' | 'PASSED' | 'UNTESTED' | string;
+  testStatus: 'FAILED' | 'PASSED' | 'UNTESTED' | (string & {});
 }
 
 /**

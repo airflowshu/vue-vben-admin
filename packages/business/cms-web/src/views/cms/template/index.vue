@@ -32,8 +32,10 @@ import {
   Tree,
 } from 'ant-design-vue';
 import dayjs from 'dayjs';
-import * as editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
-import * as htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
+// oxlint-disable-next-line import/default -- Vite ?worker query provides a default Worker constructor
+import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
+// oxlint-disable-next-line import/default -- Vite ?worker query provides a default Worker constructor
+import HtmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 
 import {
   getTemplateFile,
@@ -149,8 +151,6 @@ function ensureMonacoEnvironment() {
   if (typeof window === 'undefined' || window.MonacoEnvironment) {
     return;
   }
-  const EditorWorker = editorWorker.default;
-  const HtmlWorker = htmlWorker.default;
   window.MonacoEnvironment = {
     getWorker(_workerId: string, label: string) {
       if (label === 'handlebars' || label === 'html' || label === 'razor') {

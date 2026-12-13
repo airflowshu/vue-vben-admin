@@ -91,7 +91,7 @@ function isSelected(userId: string) {
   return selectedUsers.value.some((u) => u.id === userId);
 }
 
-const [Modal, modalApi] = useVbenModal({
+const [Modal, modalApi] = useVbenModal<{ selectedIds: string[] }>({
   title: '管理协作者',
   fullscreen: false,
   class: 'w-[800px]',
@@ -101,7 +101,7 @@ const [Modal, modalApi] = useVbenModal({
   },
   onOpenChange: (isOpen) => {
     if (isOpen) {
-      const data = modalApi.getData<{ selectedIds: string[] }>();
+      const data = modalApi.getData();
       if (data?.selectedIds) {
         // 如果是通过 setData 传入的 initialSelectedIds
         // 需要等待 loadUsers 完成后再设置，或者在 loadUsers 中处理

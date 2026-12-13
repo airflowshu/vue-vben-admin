@@ -20,6 +20,7 @@ export const overridesPreferences = defineOverridesPreferences({
   app: {
     name: import.meta.env.VITE_APP_TITLE,
     accessMode: 'mixed',
+    enableRefreshToken: true,
   },
   logo: {
     fit: 'contain',
@@ -28,6 +29,8 @@ export const overridesPreferences = defineOverridesPreferences({
   copyright: {
     companyName: 'Flexboot4',
     companySiteLink: 'http://wangts.eu.org/flexboot4/',
+    icp: '',
+    icpLink: '',
   },
 });
 

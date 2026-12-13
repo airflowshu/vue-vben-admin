@@ -129,7 +129,7 @@ const [Form, formApi] = useVbenForm({
   ],
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<{ record?: SysVersionLog }>({
   onCancel() {
     drawerApi.close();
   },
@@ -139,7 +139,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      const { record } = drawerApi.getData<{ record: SysVersionLog }>() || {};
+      const { record } = drawerApi.getData() || {};
       if (record) {
         isUpdate.value = true;
         recordId.value = record.id || null;

@@ -150,7 +150,7 @@ const [Form, formApi] = useVbenForm({
   ],
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<any>({
   onConfirm: async () => {
     try {
       await formApi.validate();
@@ -174,7 +174,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (isOpen) {
       loadDeptTree();
 
-      const data = drawerApi.getData<any>();
+      const data = drawerApi.getData();
       isUpdate.value = !!data?.isUpdate;
       currentRecord.value = data?.record || null;
 

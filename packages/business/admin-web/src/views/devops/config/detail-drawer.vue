@@ -82,11 +82,11 @@ const formOptions: VbenFormProps = {
 
 const [Form, formApi] = useVbenForm(formOptions);
 
-const detailData = computed(() => {
-  return drawerApi.getData<SysConfig>() || {};
+const detailData = computed<Partial<SysConfig>>(() => {
+  return drawerApi.getData() || {};
 });
 
-const [Drawer, drawerApi] = useVbenDrawer({
+const [Drawer, drawerApi] = useVbenDrawer<SysConfig>({
   connectedComponent: undefined,
   destroyOnClose: true,
   placement: 'right',
