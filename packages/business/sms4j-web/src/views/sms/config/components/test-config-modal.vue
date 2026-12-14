@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import type { VbenFormSchema } from '@vben/common-ui';
+
 import type { SmsConfig } from '../../../../api/sms';
 
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 
 import { useVbenDrawer, useVbenForm, z } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { message } from 'ant-design-vue';
 
@@ -29,53 +32,66 @@ const emit = defineEmits<{
 const loading = ref(false);
 
 const drawerTitle = computed(() =>
-  props.config?.configName ? `测试 ${props.config.configName}` : '测试短信配置',
+  props.config?.configName
+    ? $t('sms.config.testNamedTitle', { name: props.config.configName })
+    : $t('sms.config.testTitle'),
 );
 
-const [Form, formApi] = useVbenForm({
-  showDefaultActions: false,
-  commonConfig: {
-    componentProps: {
-      class: 'w-full',
-    },
-    labelClass: 'w-1/4',
-  },
-  layout: 'horizontal',
-  schema: [
-    {
-      component: 'Input',
-      fieldName: 'phone',
-      label: '测试手机号',
-      rules: z
-        .string()
-        .min(1, '请输入测试手机号')
-        .max(30, '手机号最多 30 个字符'),
+const [Form, formApi] = useVbenForm(
+  reactive({
+    showDefaultActions: false,
+    commonConfig: {
       componentProps: {
-        placeholder: '请输入接收测试短信的手机号',
+        class: 'w-full',
       },
+      labelClass: 'w-1/4',
     },
-    {
-      component: 'Input',
-      fieldName: 'templateId',
-      label: '模板 ID',
-      rules: z.string().max(100, '模板 ID 最多 100 个字符').optional(),
-      componentProps: {
-        placeholder: '为空时使用当前配置的模板 ID',
+    layout: 'horizontal' as const,
+    schema: computed<VbenFormSchema[]>(() => [
+      {
+        component: 'Input',
+        fieldName: 'phone',
+        label: $t('sms.config.testPhone'),
+        rules: z
+          .string()
+          .min(1, $t('ui.formRules.required', [$t('sms.config.testPhone')]))
+          .max(
+            30,
+            $t('ui.formRules.maxLength', [$t('sms.config.testPhone'), 30]),
+          ),
+        componentProps: {
+          placeholder: $t('sms.config.testPhonePlaceholder'),
+        },
       },
-    },
-    {
-      component: 'Textarea',
-      fieldName: 'templateParams',
-      label: '模板参数',
-      rules: z.string().min(1, '请输入模板参数 JSON'),
-      componentProps: {
-        rows: 4,
-        placeholder: '{"1":"1234","2":"5"}',
+      {
+        component: 'Input',
+        fieldName: 'templateId',
+        label: $t('sms.config.templateId'),
+        rules: z
+          .string()
+          .max(
+            100,
+            $t('ui.formRules.maxLength', [$t('sms.config.templateId'), 100]),
+          )
+          .optional(),
+        componentProps: {
+          placeholder: $t('sms.config.testTemplateIdPlaceholder'),
+        },
       },
-    },
-  ],
-  wrapperClass: 'grid-cols-1',
-});
+      {
+        component: 'Textarea',
+        fieldName: 'templateParams',
+        label: $t('sms.config.templateParams'),
+        rules: z.string().min(1, $t('sms.config.templateParamsRequired')),
+        componentProps: {
+          rows: 4,
+          placeholder: '{"1":"1234","2":"5"}',
+        },
+      },
+    ]),
+    wrapperClass: 'grid-cols-1',
+  }),
+);
 
 async function applyFormValuesFromConfig() {
   await formApi.setValues({
@@ -91,7 +107,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
   onConfirm: async () => {
     if (!props.config?.id) {
-      message.warning('请从已配置的厂商卡片发起测试');
+      message.warning($t('sms.config.testFromCardTip'));
       return;
     }
 
@@ -107,14 +123,14 @@ const [Drawer, drawerApi] = useVbenDrawer({
       try {
         const parsed = rawTemplateParams ? JSON.parse(rawTemplateParams) : {};
         if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') {
-          message.error('模板参数必须是 JSON 对象');
+          message.error($t('sms.config.templateParamsMustBeObject'));
           return;
         }
         templateParams = Object.fromEntries(
           Object.entries(parsed).map(([key, value]) => [key, String(value)]),
         );
       } catch {
-        message.error('模板参数必须是合法的 JSON 格式');
+        message.error($t('sms.config.templateParamsInvalidJson'));
         return;
       }
 
@@ -125,17 +141,17 @@ const [Drawer, drawerApi] = useVbenDrawer({
       });
 
       if (result.success) {
-        message.success(result.message || '测试短信发送成功');
+        message.success(result.message || $t('sms.config.testSendSuccess'));
         emit('success');
         await drawerApi.close();
         return;
       }
 
-      message.warning(result.message || '测试短信发送失败');
+      message.warning(result.message || $t('sms.config.testSendFailed'));
       emit('success');
     } catch (error) {
       console.error(error);
-      message.error('测试失败，请稍后重试');
+      message.error($t('sms.config.testFailedRetry'));
     } finally {
       loading.value = false;
     }
@@ -178,9 +194,9 @@ watch(
 <template>
   <Drawer :title="drawerTitle" :loading="loading">
     <div class="test-tip">
-      <div class="tip-title">真实发送测试</div>
+      <div class="tip-title">{{ $t('sms.config.realSendTipTitle') }}</div>
       <div class="tip-description">
-        该操作会调用短信厂商接口发送真实短信，请确认测试手机号和模板参数正确。
+        {{ $t('sms.config.realSendTipDesc') }}
       </div>
     </div>
     <Form />

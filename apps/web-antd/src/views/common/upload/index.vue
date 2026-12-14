@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+import { $t } from '@vben/locales';
+
 import { Card, Radio } from 'ant-design-vue';
 
 import AvatarUpload from './avatar.vue';
@@ -17,20 +19,36 @@ const uploadType = ref('basic');
 
 <template>
   <div class="p-4">
-    <Card title="上传组件示例" class="mb-4">
+    <Card :title="$t('app.upload.demo.title')" class="mb-4">
       <Radio.Group v-model:value="uploadType" button-style="solid">
-        <Radio.Button value="basic">基础使用</Radio.Button>
-        <Radio.Button value="drag">拖拽上传</Radio.Button>
-        <Radio.Button value="manual">手动上传</Radio.Button>
-        <Radio.Button value="picture-wall">图片墙</Radio.Button>
-        <Radio.Button value="avatar">头像上传</Radio.Button>
-        <Radio.Button value="preview">带预览</Radio.Button>
-        <Radio.Button value="custom-button">自定义按钮</Radio.Button>
-        <Radio.Button value="directory">目录上传</Radio.Button>
+        <Radio.Button value="basic">
+          {{ $t('app.upload.demo.basic') }}
+        </Radio.Button>
+        <Radio.Button value="drag">
+          {{ $t('app.upload.demo.drag') }}
+        </Radio.Button>
+        <Radio.Button value="manual">
+          {{ $t('app.upload.demo.manual') }}
+        </Radio.Button>
+        <Radio.Button value="picture-wall">
+          {{ $t('app.upload.demo.pictureWall') }}
+        </Radio.Button>
+        <Radio.Button value="avatar">
+          {{ $t('app.upload.demo.avatar') }}
+        </Radio.Button>
+        <Radio.Button value="preview">
+          {{ $t('app.upload.demo.preview') }}
+        </Radio.Button>
+        <Radio.Button value="custom-button">
+          {{ $t('app.upload.demo.customButton') }}
+        </Radio.Button>
+        <Radio.Button value="directory">
+          {{ $t('app.upload.demo.directory') }}
+        </Radio.Button>
       </Radio.Group>
     </Card>
 
-    <Card title="演示">
+    <Card :title="$t('app.upload.demo.previewCardTitle')">
       <BasicUpload v-if="uploadType === 'basic'" />
       <DragUpload v-if="uploadType === 'drag'" />
       <ManualUpload v-if="uploadType === 'manual'" />

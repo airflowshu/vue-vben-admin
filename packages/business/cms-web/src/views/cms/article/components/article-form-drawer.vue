@@ -9,6 +9,7 @@ import type { CmsTag } from '../../../../api/cms/tag';
 import { reactive, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   Button,
@@ -162,10 +163,10 @@ async function handleCoverChange(event: Event) {
     });
     model.coverFileId = fileData.id || '';
     coverPreviewUrl.value = await getFileUrl(fileData.id);
-    message.success('封面上传成功');
+    message.success($t('cms.article.coverUploadSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('封面上传失败');
+    message.error($t('cms.article.coverUploadFailed'));
   } finally {
     uploadLoading.value = false;
     if (fileInputRef.value) {
@@ -192,11 +193,11 @@ const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
 
       if (mode.value === 'create') {
         await createArticle(payload);
-        message.success('文章创建成功');
+        message.success($t('cms.article.createSuccess'));
       } else if (articleId.value) {
         await updateArticle(articleId.value, payload);
         await syncArticleTags(articleId.value);
-        message.success('文章更新成功');
+        message.success($t('cms.article.updateSuccess'));
       }
 
       emit('success');
@@ -235,26 +236,35 @@ const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
 
 <template>
   <Drawer
-    :title="mode === 'create' ? '创建文章' : '编辑文章'"
+    :title="
+      mode === 'create' ? $t('cms.article.create') : $t('cms.article.edit')
+    "
     :fullscreen="true"
   >
     <Form ref="formRef" :model="model" layout="vertical">
       <Form.Item
-        label="文章标题"
+        :label="$t('cms.article.articleTitle')"
         name="title"
-        :rules="[{ required: true, message: '请输入文章标题' }]"
+        :rules="[
+          { required: true, message: $t('cms.article.titlePlaceholder') },
+        ]"
       >
-        <Input v-model:value="model.title" placeholder="请输入文章标题" />
+        <Input
+          v-model:value="model.title"
+          :placeholder="$t('cms.article.titlePlaceholder')"
+        />
       </Form.Item>
 
       <Form.Item
-        label="栏目"
+        :label="$t('cms.article.category')"
         name="categoryId"
-        :rules="[{ required: true, message: '请选择栏目' }]"
+        :rules="[
+          { required: true, message: $t('cms.article.categoryPlaceholder') },
+        ]"
       >
         <Select
           v-model:value="model.categoryId"
-          placeholder="请选择栏目"
+          :placeholder="$t('cms.article.categoryPlaceholder')"
           :options="
             categoryOptions.map((item) => ({
               value: item.id,
@@ -264,26 +274,29 @@ const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
         />
       </Form.Item>
 
-      <Form.Item label="作者" name="author">
-        <Input v-model:value="model.author" placeholder="请输入作者" />
+      <Form.Item :label="$t('cms.article.author')" name="author">
+        <Input
+          v-model:value="model.author"
+          :placeholder="$t('cms.article.authorPlaceholder')"
+        />
       </Form.Item>
 
-      <Form.Item label="标签" name="tagIds">
+      <Form.Item :label="$t('cms.article.tags')" name="tagIds">
         <Select
           v-model:value="model.tagIds"
           mode="multiple"
-          placeholder="可多选标签"
+          :placeholder="$t('cms.article.tagsPlaceholder')"
           :options="
             tagOptions.map((item) => ({ value: item.id, label: item.tagName }))
           "
         />
       </Form.Item>
 
-      <Form.Item label="封面文件ID" name="coverFileId">
+      <Form.Item :label="$t('cms.article.coverFileId')" name="coverFileId">
         <div class="flex items-center gap-2">
           <Input
             v-model:value="model.coverFileId"
-            placeholder="请上传封面或手动填写文件ID"
+            :placeholder="$t('cms.article.coverFileIdPlaceholder')"
           />
           <input
             ref="fileInputRef"
@@ -293,35 +306,35 @@ const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
             @change="handleCoverChange"
           />
           <Button :loading="uploadLoading" @click="triggerCoverUpload">
-            上传封面
+            {{ $t('cms.article.uploadCover') }}
           </Button>
         </div>
-        <a v-if="coverPreviewUrl" :href="coverPreviewUrl" target="_blank"
-          >预览封面</a
-        >
+        <a v-if="coverPreviewUrl" :href="coverPreviewUrl" target="_blank">
+          {{ $t('cms.article.previewCover') }}
+        </a>
       </Form.Item>
 
-      <Form.Item label="摘要" name="summary">
+      <Form.Item :label="$t('cms.article.summary')" name="summary">
         <Input.TextArea v-model:value="model.summary" :rows="3" />
       </Form.Item>
 
-      <Form.Item label="内容" name="content">
+      <Form.Item :label="$t('cms.article.content')" name="content">
         <Input.TextArea v-model:value="model.content" :rows="12" />
       </Form.Item>
 
-      <Form.Item label="状态" name="status">
+      <Form.Item :label="$t('cms.common.status')" name="status">
         <Select
           v-model:value="model.status"
           :options="[
-            { value: 'DRAFT', label: '草稿' },
-            { value: 'PENDING', label: '待审核' },
-            { value: 'PUBLISHED', label: '已发布' },
-            { value: 'REJECTED', label: '已驳回' },
+            { value: 'DRAFT', label: $t('cms.article.status.draft') },
+            { value: 'PENDING', label: $t('cms.article.status.pending') },
+            { value: 'PUBLISHED', label: $t('cms.article.status.published') },
+            { value: 'REJECTED', label: $t('cms.article.status.rejected') },
           ]"
         />
       </Form.Item>
 
-      <Form.Item label="排序" name="sortOrder">
+      <Form.Item :label="$t('cms.common.sortOrder')" name="sortOrder">
         <InputNumber v-model:value="model.sortOrder" :min="0" />
       </Form.Item>
     </Form>

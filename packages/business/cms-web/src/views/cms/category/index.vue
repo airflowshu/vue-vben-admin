@@ -5,6 +5,7 @@ import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
 import type { CmsCategory } from '../../../api/cms/category';
 
 import { Page, useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import { Button, message, Modal, Tag } from 'ant-design-vue';
@@ -20,20 +21,33 @@ const [FormDrawer, formDrawerApi] = useVbenDrawer({
 
 const gridOptions: VxeGridProps<CmsCategory> = {
   columns: [
-    { field: 'categoryName', title: '栏目名称', minWidth: 220, treeNode: true },
-    { field: 'categoryCode', title: '栏目编码', minWidth: 140 },
-    { field: 'description', title: '栏目描述', minWidth: 160 },
-    { field: 'sortOrder', title: '排序', width: 80 },
+    {
+      field: 'categoryName',
+      title: $t('cms.category.categoryName'),
+      minWidth: 220,
+      treeNode: true,
+    },
+    {
+      field: 'categoryCode',
+      title: $t('cms.category.categoryCode'),
+      minWidth: 140,
+    },
+    {
+      field: 'description',
+      title: $t('cms.category.description'),
+      minWidth: 160,
+    },
+    { field: 'sortOrder', title: $t('cms.common.sortOrder'), width: 80 },
     {
       field: 'status',
-      title: '状态',
+      title: $t('cms.common.status'),
       width: 100,
       slots: { default: 'status' },
     },
-    { field: 'createTime', title: '创建时间', width: 180 },
+    { field: 'createTime', title: $t('cms.common.createTime'), width: 180 },
     {
       field: 'action',
-      title: '操作',
+      title: $t('cms.common.action'),
       fixed: 'right',
       width: 180,
       slots: { default: 'action' },
@@ -91,11 +105,11 @@ function handleEdit(row: CmsCategory) {
 
 function handleDelete(row: CmsCategory) {
   Modal.confirm({
-    title: '确认删除',
-    content: `是否删除栏目「${row.categoryName}」？`,
+    title: $t('cms.common.confirmDelete'),
+    content: $t('cms.category.deleteConfirm', [row.categoryName]),
     onOk: async () => {
       await deleteCategory(row.id);
-      message.success('删除成功');
+      message.success($t('cms.common.deleteSuccess'));
       gridApi.reload();
     },
   });
@@ -108,20 +122,26 @@ function handleSuccess() {
 
 <template>
   <Page auto-content-height>
-    <Grid table-title="栏目管理">
+    <Grid :table-title="$t('cms.category.title')">
       <template #toolbar-tools>
-        <Button type="primary" @click="handleCreate">新增栏目</Button>
+        <Button type="primary" @click="handleCreate">
+          {{ $t('cms.category.create') }}
+        </Button>
       </template>
 
       <template #status="{ row }">
-        <Tag v-if="row.status === 1" color="success">启用</Tag>
-        <Tag v-else color="error">禁用</Tag>
+        <Tag v-if="row.status === 1" color="success">
+          {{ $t('common.enabled') }}
+        </Tag>
+        <Tag v-else color="error">{{ $t('common.disabled') }}</Tag>
       </template>
 
       <template #action="{ row }">
-        <Button type="link" size="small" @click="handleEdit(row)">编辑</Button>
+        <Button type="link" size="small" @click="handleEdit(row)">
+          {{ $t('common.edit') }}
+        </Button>
         <Button danger type="link" size="small" @click="handleDelete(row)">
-          删除
+          {{ $t('common.delete') }}
         </Button>
       </template>
     </Grid>

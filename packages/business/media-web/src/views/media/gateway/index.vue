@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import type { MediaGateway, MediaServer } from '../../../api/media/types';
 
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   Button,
@@ -50,16 +51,26 @@ const formModel = reactive<MediaGateway>({
   threadPoolSize: 2,
 });
 
-const columns = [
-  { title: '名称', dataIndex: 'gatewayName' },
-  { title: '编码', dataIndex: 'gatewayCode' },
-  { title: 'SIP ID', dataIndex: 'sipId' },
-  { title: '域', dataIndex: 'sipDomain' },
-  { title: '传输', dataIndex: 'transport' },
-  { title: '运行状态', dataIndex: 'runtimeStatus' },
-  { title: '启用', dataIndex: 'enabled' },
-  { title: '操作', key: 'action', width: 320 },
-];
+const columns = computed(() => [
+  { title: $t('media.gateway.name'), dataIndex: 'gatewayName' },
+  { title: $t('media.gateway.code'), dataIndex: 'gatewayCode' },
+  { title: $t('media.common.sipId'), dataIndex: 'sipId' },
+  { title: $t('media.gateway.domain'), dataIndex: 'sipDomain' },
+  { title: $t('media.gateway.transportShort'), dataIndex: 'transport' },
+  { title: $t('media.gateway.runtimeStatus'), dataIndex: 'runtimeStatus' },
+  { title: $t('media.common.enabled'), dataIndex: 'enabled' },
+  { title: $t('media.common.action'), key: 'action', width: 320 },
+]);
+
+function getRuntimeStatusLabel(status?: string) {
+  if (status === 'RUNNING') {
+    return $t('media.common.statusRunning');
+  }
+  if (!status || status === 'STOPPED') {
+    return $t('media.common.statusStopped');
+  }
+  return status;
+}
 
 function createSearch() {
   return {
@@ -77,7 +88,7 @@ async function loadRows() {
     rows.value = await getMediaGatewayList(createSearch());
   } catch (error) {
     console.error(error);
-    message.error('加载视频网关失败');
+    message.error($t('media.gateway.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -129,11 +140,11 @@ async function submitForm() {
       ? updateMediaGateway(formModel.id, formModel)
       : createMediaGateway(formModel));
     open.value = false;
-    message.success('保存成功');
+    message.success($t('media.common.saveSuccess'));
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('保存失败');
+    message.error($t('media.common.saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -143,32 +154,32 @@ async function removeRow(row: MediaGateway) {
   if (!row.id) return;
   try {
     await deleteMediaGateway(row.id);
-    message.success('删除成功');
+    message.success($t('media.common.deleteSuccess'));
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('删除失败');
+    message.error($t('media.common.deleteFailed'));
   }
 }
 
 async function reloadRow(row: MediaGateway) {
   if (!row.id) return;
   await reloadMediaGateway({ gatewayId: row.id, autoStart: true });
-  message.success('重载完成');
+  message.success($t('media.gateway.reloadSuccess'));
   await loadRows();
 }
 
 async function startRow(row: MediaGateway) {
   if (!row.id) return;
   await startMediaGateway(row.id);
-  message.success('已启动');
+  message.success($t('media.gateway.startSuccess'));
   await loadRows();
 }
 
 async function stopRow(row: MediaGateway) {
   if (!row.id) return;
   await stopMediaGateway(row.id);
-  message.success('已停止');
+  message.success($t('media.gateway.stopSuccess'));
   await loadRows();
 }
 
@@ -182,12 +193,14 @@ onMounted(async () => {
     <div class="media-page">
       <div class="media-page__header">
         <div>
-          <h3>视频网关</h3>
-          <p>管理 GB28181 网关基础参数、运行状态和生命周期操作。</p>
+          <h3>{{ $t('media.gateway.title') }}</h3>
+          <p>{{ $t('media.gateway.description') }}</p>
         </div>
         <Space>
-          <Button @click="loadRows">刷新</Button>
-          <Button type="primary" @click="editRow()">新增网关</Button>
+          <Button @click="loadRows">{{ $t('common.refresh') }}</Button>
+          <Button type="primary" @click="editRow()">
+            {{ $t('media.gateway.addGateway') }}
+          </Button>
         </Space>
       </div>
 
@@ -204,22 +217,37 @@ onMounted(async () => {
                 record.runtimeStatus === 'RUNNING' ? 'success' : 'default'
               "
             >
-              {{ record.runtimeStatus || 'STOPPED' }}
+              {{ getRuntimeStatusLabel(record.runtimeStatus) }}
             </Tag>
           </template>
           <template v-else-if="column.dataIndex === 'enabled'">
             <Tag :color="record.enabled ? 'blue' : 'default'">
-              {{ record.enabled ? '启用' : '禁用' }}
+              {{
+                record.enabled
+                  ? $t('media.common.enabled')
+                  : $t('media.common.disabled')
+              }}
             </Tag>
           </template>
           <template v-else-if="column.key === 'action'">
             <Space>
-              <Button size="small" @click="editRow(record)">编辑</Button>
-              <Button size="small" @click="reloadRow(record)">重载</Button>
-              <Button size="small" @click="startRow(record)">启动</Button>
-              <Button size="small" @click="stopRow(record)">停止</Button>
-              <Popconfirm title="确认删除?" @confirm="removeRow(record)">
-                <Button size="small" danger>删除</Button>
+              <Button size="small" @click="editRow(record)">
+                {{ $t('media.common.edit') }}
+              </Button>
+              <Button size="small" @click="reloadRow(record)">
+                {{ $t('media.gateway.reloadAction') }}
+              </Button>
+              <Button size="small" @click="startRow(record)">
+                {{ $t('media.common.start') }}
+              </Button>
+              <Button size="small" @click="stopRow(record)">
+                {{ $t('media.common.stop') }}
+              </Button>
+              <Popconfirm
+                :title="$t('media.common.deleteConfirm')"
+                @confirm="removeRow(record)"
+              >
+                <Button size="small" danger>{{ $t('common.delete') }}</Button>
               </Popconfirm>
             </Space>
           </template>
@@ -228,13 +256,17 @@ onMounted(async () => {
 
       <Drawer
         v-model:open="open"
-        :title="formModel.id ? '编辑视频网关' : '新增视频网关'"
+        :title="
+          formModel.id
+            ? $t('media.gateway.editTitle')
+            : $t('media.gateway.createTitle')
+        "
         :loading="saving"
         width="560px"
         @confirm="submitForm"
       >
         <Form layout="horizontal" label-class="drawer-form-label">
-          <Form.Item label="所属流媒体服务">
+          <Form.Item :label="$t('media.gateway.server')">
             <Select
               v-model:value="formModel.serverId"
               :options="
@@ -247,45 +279,45 @@ onMounted(async () => {
             />
           </Form.Item>
           <div class="media-page__inline">
-            <Form.Item label="网关名称">
+            <Form.Item :label="$t('media.gateway.gatewayName')">
               <Input v-model:value="formModel.gatewayName" />
             </Form.Item>
-            <Form.Item label="网关编码">
+            <Form.Item :label="$t('media.gateway.gatewayCode')">
               <Input v-model:value="formModel.gatewayCode" />
             </Form.Item>
           </div>
           <div class="media-page__inline">
-            <Form.Item label="SIP ID">
+            <Form.Item :label="$t('media.common.sipId')">
               <Input v-model:value="formModel.sipId" />
             </Form.Item>
-            <Form.Item label="SIP 域">
+            <Form.Item :label="$t('media.common.sipDomain')">
               <Input v-model:value="formModel.sipDomain" />
             </Form.Item>
           </div>
-          <Form.Item label="SIP 密码">
+          <Form.Item :label="$t('media.common.sipPassword')">
             <Input v-model:value="formModel.sipPassword" />
           </Form.Item>
           <div class="media-page__inline">
-            <Form.Item label="本地 IP">
+            <Form.Item :label="$t('media.gateway.localIp')">
               <Input v-model:value="formModel.localIp" />
             </Form.Item>
-            <Form.Item label="本地端口">
+            <Form.Item :label="$t('media.gateway.localPort')">
               <Input v-model:value="formModel.localPort" />
             </Form.Item>
           </div>
           <div class="media-page__inline">
-            <Form.Item label="公网 IP">
+            <Form.Item :label="$t('media.gateway.publicIp')">
               <Input v-model:value="formModel.publicIp" />
             </Form.Item>
-            <Form.Item label="公网端口">
+            <Form.Item :label="$t('media.gateway.publicPort')">
               <Input v-model:value="formModel.publicPort" />
             </Form.Item>
           </div>
           <div class="media-page__inline">
-            <Form.Item label="RTP IP">
+            <Form.Item :label="$t('media.common.rtpIp')">
               <Input v-model:value="formModel.rtpIp" />
             </Form.Item>
-            <Form.Item label="传输协议">
+            <Form.Item :label="$t('media.common.transport')">
               <Select
                 v-model:value="formModel.transport"
                 :options="[
@@ -296,38 +328,40 @@ onMounted(async () => {
             </Form.Item>
           </div>
           <div class="media-page__inline">
-            <Form.Item label="RTP 起始端口">
+            <Form.Item :label="$t('media.common.rtpPortStart')">
               <Input v-model:value="formModel.rtpPortStart" />
             </Form.Item>
-            <Form.Item label="RTP 结束端口">
+            <Form.Item :label="$t('media.common.rtpPortEnd')">
               <Input v-model:value="formModel.rtpPortEnd" />
             </Form.Item>
           </div>
           <div class="media-page__inline">
-            <Form.Item label="心跳间隔(秒)">
+            <Form.Item :label="$t('media.gateway.heartbeatIntervalSeconds')">
               <Input v-model:value="formModel.heartbeatIntervalSeconds" />
             </Form.Item>
-            <Form.Item label="注册有效期(秒)">
+            <Form.Item :label="$t('media.gateway.registerExpiresSeconds')">
               <Input v-model:value="formModel.registerExpiresSeconds" />
             </Form.Item>
           </div>
           <div class="media-page__inline">
-            <Form.Item label="目录订阅周期(秒)">
+            <Form.Item
+              :label="$t('media.gateway.catalogSubscribeCycleSeconds')"
+            >
               <Input v-model:value="formModel.catalogSubscribeCycleSeconds" />
             </Form.Item>
-            <Form.Item label="线程池大小">
+            <Form.Item :label="$t('media.gateway.threadPoolSize')">
               <Input v-model:value="formModel.threadPoolSize" />
             </Form.Item>
           </div>
           <div class="media-page__inline">
-            <Form.Item label="启用">
+            <Form.Item :label="$t('media.common.enabled')">
               <Switch v-model:checked="formModel.enabled" />
             </Form.Item>
-            <Form.Item label="活动网关">
+            <Form.Item :label="$t('media.gateway.activeGateway')">
               <Switch v-model:checked="formModel.active" />
             </Form.Item>
           </div>
-          <Form.Item label="备注">
+          <Form.Item :label="$t('media.common.remark')">
             <Input.TextArea v-model:value="formModel.remark" :rows="3" />
           </Form.Item>
         </Form>

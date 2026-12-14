@@ -1,0 +1,360 @@
+{
+  "request": {
+    "loginExpired": "Your login session has expired. Please sign in again."
+  },
+  "layout": {
+    "notifications": {
+      "defaultDescription": "Sample notification details and summary",
+      "weeklyReportTitle": "Received 14 new weekly reports",
+      "replyTitle": "Alex replied to you",
+      "commentTitle": "Lily commented on your post",
+      "todoTitle": "To-do reminder",
+      "workspaceExampleTitle": "Go to Workspace Example",
+      "externalLinkExampleTitle": "Open External Link Example",
+      "justNow": "Just now",
+      "threeHoursAgo": "3 hours ago",
+      "oneDayAgo": "1 day ago"
+    }
+  },
+  "auth": {
+    "emailPlaceholder": "example{'@'}example.com",
+    "resetLinkSent": "Reset link sent. Please check your email.",
+    "passwordMinLength": "Password must be at least 8 characters",
+    "invalidResetLink": "Invalid password reset link",
+    "passwordMismatch": "The two passwords do not match",
+    "thirdPartyUnsupported": "This third-party sign-in method is not supported yet",
+    "mfaTitle": "Multi-Factor Authentication",
+    "mfaVerifyAndLogin": "Verify & Sign In",
+    "mfaCodeLabel": "Authenticator Code",
+    "mfaCodePlaceholder": "Enter the 6-digit code from your authenticator app",
+    "mfaCodeRequired": "Please enter a 6-digit verification code",
+    "mfaHint": "Open Microsoft Authenticator or another authenticator app to view the verification code. Valid for about {0} minute(s).",
+    "oauthFailed": "Third-party sign-in failed. Please try again.",
+    "oauthTicketMissing": "Sign-in result ticket is missing. Please sign in again.",
+    "oauthBindTicketExpired": "Binding ticket has expired. Please sign in again.",
+    "oauthAccountPasswordRequired": "Please enter your system username and password",
+    "oauthBindTitle": "Bind System Account",
+    "oauthCandidateAccountsTip": "Candidate accounts found via verified GitHub email:",
+    "systemUsername": "System Username",
+    "systemUsernamePlaceholder": "Enter system username",
+    "systemPassword": "System Password",
+    "systemPasswordPlaceholder": "Enter system password",
+    "oauthBindAndLogin": "Bind & Sign In",
+    "backToLogin": "Back to Sign In",
+    "oauthIncompleteTitle": "Third-Party Sign-In Incomplete"
+  },
+  "profile": {
+    "title": "Profile",
+    "tabs": {
+      "basic": "Basic Settings",
+      "security": "Security Settings",
+      "password": "Change Password",
+      "notice": "Notifications"
+    },
+    "base": {
+      "avatar": "Avatar",
+      "avatarHelp": "Supports JPG and PNG formats, max file size 2MB",
+      "realName": "Full Name",
+      "username": "Username",
+      "roles": "Roles",
+      "bio": "Bio",
+      "updateSuccess": "Updated successfully"
+    },
+    "notification": {
+      "accountPassword": "Account Password",
+      "accountPasswordDesc": "Messages from other users will be delivered via in-app notifications",
+      "systemMessage": "System Messages",
+      "systemMessageDesc": "System messages will be delivered via in-app notifications",
+      "todoTask": "To-Do Tasks",
+      "todoTaskDesc": "To-do tasks will be delivered via in-app notifications"
+    },
+    "password": {
+      "oldPassword": "Current Password",
+      "oldPasswordPlaceholder": "Enter your current password",
+      "newPassword": "New Password",
+      "newPasswordPlaceholder": "Enter your new password",
+      "confirmPassword": "Confirm Password",
+      "confirmPasswordPlaceholder": "Re-enter your new password",
+      "minLength": "Password must be at least 8 characters",
+      "passwordMismatch": "The two passwords do not match",
+      "updateSuccess": "Password updated successfully. Please sign in again."
+    },
+    "security": {
+      "defaultAuthenticatorApp": "Authenticator App",
+      "phoneTitle": "Security Phone",
+      "phoneBoundDesc": "Bound phone: {0}",
+      "phoneUnboundDesc": "No security phone bound. Bind one to enable SMS code sign-in.",
+      "emailTitle": "Backup Email",
+      "emailBoundDesc": "Bound email: {0}",
+      "emailUnboundDesc": "No backup email bound. Bind one for password recovery and security operations.",
+      "mfaTitle": "MFA Device",
+      "mfaBoundDesc": "Bound authenticator: {0}. Re-enabling after unbinding requires scanning a new QR code.",
+      "mfaUnboundDesc": "No MFA device bound. Bind one to require an authenticator code on sign-in.",
+      "statusBound": "Bound",
+      "statusUnbound": "Unbound",
+      "actionBind": "Bind",
+      "actionChange": "Change",
+      "actionUnbind": "Unbind",
+      "sendCode": "Send Code",
+      "retryAfterSeconds": "Retry in {0}s",
+      "bindEmailModalTitle": "Bind Backup Email",
+      "changeEmailModalTitle": "Change Backup Email",
+      "bindPhoneModalTitle": "Bind Security Phone",
+      "changePhoneModalTitle": "Change Security Phone",
+      "emailLabel": "Email",
+      "phoneLabel": "Phone Number",
+      "emailPlaceholder": "Enter the email address to bind",
+      "phonePlaceholder": "Enter the phone number to bind",
+      "emailCodePlaceholder": "Enter email verification code",
+      "smsCodePlaceholder": "Enter SMS verification code",
+      "codeLabel": "Verification Code",
+      "invalidPhone": "Please enter a valid phone number",
+      "invalidEmail": "Please enter a valid email address",
+      "codeSent": "Verification code sent. Please check your inbox or messages.",
+      "codeLengthRequired": "Please enter the {0}-digit verification code",
+      "emailUpdated": "Backup email updated",
+      "emailBoundSuccess": "Backup email bound",
+      "phoneUpdated": "Security phone updated",
+      "phoneBoundSuccess": "Security phone bound",
+      "mfaBoundSuccess": "MFA device bound",
+      "mfaUnboundSuccess": "MFA device unbound",
+      "currentPasswordRequired": "Please enter your current password",
+      "confirmBind": "Confirm Bind",
+      "confirmUnbind": "Confirm Unbind",
+      "cancel": "Cancel",
+      "bindMfaTitle": "Bind MFA Device",
+      "generatingMfaQr": "Generating authenticator QR code...",
+      "mfaReplaceNotice": "If an older FlexBoot4 entry exists in your authenticator app, delete it on your phone before scanning to avoid confusion.",
+      "mfaQrAlt": "MFA QR Code",
+      "mfaScanTip": "Scan the QR code with Microsoft Authenticator, Google Authenticator, or another compatible authenticator app.",
+      "mfaAccountName": "Account Name",
+      "mfaManualKey": "Manual Setup Key",
+      "mfaDeviceName": "Device Name",
+      "mfaDeviceNamePlaceholder": "e.g. Microsoft Authenticator",
+      "mfaCodeLabel": "Verification Code",
+      "unbindMfaTitle": "Unbind MFA Device",
+      "mfaUnbindWarning": "After unbinding, this authenticator will no longer be used for two-step verification. You will need to scan a new QR code to re-enable it.",
+      "currentPasswordLabel": "Current Password",
+      "currentPasswordPlaceholder": "Enter your current password"
+    }
+  },
+  "upload": {
+    "common": {
+      "upload": "Upload",
+      "cancel": "Cancel",
+      "close": "Close",
+      "delete": "Delete",
+      "preview": "Preview",
+      "uploadSuccess": "Upload successful",
+      "fileUploadSuccess": "{0} uploaded successfully",
+      "fileUploadFailed": "{0} upload failed",
+      "uploadingEllipsis": "Uploading...",
+      "fileSizeLimit2M": "File size must be smaller than 2MB!",
+      "imageSizeLimit2M": "Image size must be smaller than 2MB!",
+      "clickOrDragArea": "Click or drag files to this area to upload",
+      "uploadedFiles": "Uploaded files:"
+    },
+    "demo": {
+      "title": "Upload Component Examples",
+      "basic": "Basic",
+      "drag": "Drag & Drop",
+      "manual": "Manual Upload",
+      "pictureWall": "Picture Wall",
+      "avatar": "Avatar Upload",
+      "preview": "With Preview",
+      "customButton": "Custom Button",
+      "directory": "Directory Upload",
+      "previewCardTitle": "Demo"
+    },
+    "avatar": {
+      "alt": "Avatar",
+      "uploadAvatar": "Upload Avatar",
+      "changeAvatar": "Change Avatar",
+      "currentAvatarAlt": "Current Avatar",
+      "pendingAvatarAlt": "Pending Avatar",
+      "previewTitle": "Avatar Preview",
+      "chooseOneImage": "Select an image",
+      "chooseImage": "Select Image",
+      "reselect": "Reselect",
+      "formatHint": "Supports JPG/PNG/GIF/WEBP, max size 2MB",
+      "invalidFormat": "Only JPG/PNG/GIF/WEBP images are supported",
+      "selectImageFirst": "Please select an image first",
+      "uploadSuccess": "Avatar uploaded successfully",
+      "getFileUrlFailed": "Failed to retrieve file URL",
+      "deleteConfirm": "Are you sure you want to delete your avatar?",
+      "deleteSuccess": "Avatar deleted"
+    },
+    "basic": {
+      "clickToUpload": "Click to Upload",
+      "hint": "Supports drag-and-drop upload; set maxCount to limit the number of files"
+    },
+    "customButton": {
+      "method1": "Method 1: Button Component",
+      "customButtonUpload": "Custom Button Upload",
+      "method2": "Method 2: Icon Buttons",
+      "method3": "Method 3: Custom Upload Area"
+    },
+    "directory": {
+      "uploadCountSuccess": "Successfully uploaded {0} file(s)",
+      "fileSizeLimit500M": "File size must be smaller than 500MB!",
+      "method1": "Method 1: Select Directory",
+      "selectDirectory": "Select Directory",
+      "method2": "Method 2: Drag & Drop Directory",
+      "dragFolderHere": "Drag a folder to this area",
+      "dragFolderHint": "Drag a folder containing multiple files here to upload",
+      "fileListTitle": "Uploaded File List:",
+      "colFileName": "File Name",
+      "colSize": "Size",
+      "colStatus": "Status",
+      "colPath": "Path",
+      "statusDone": "Done",
+      "statusError": "Failed",
+      "statusUploading": "Uploading"
+    },
+    "drag": {
+      "clickOrDragHere": "Click or drag here to upload",
+      "hint": "Supports single or bulk upload. Strictly prohibit uploading company data or other confidential files."
+    },
+    "manual": {
+      "selectFiles": "Select Files",
+      "startUpload": "Start Upload",
+      "selectedCount": "{0} file(s) selected"
+    },
+    "pictureWall": {
+      "maxImagesWarning": "You can upload up to 9 images",
+      "onlyJpgPng": "Only JPG/PNG images can be uploaded!",
+      "uploadImage": "Upload Image",
+      "submit": "Submit"
+    },
+    "preview": {
+      "clickToUploadWithPreview": "Click to Upload (with Preview)",
+      "imagePreviewTitle": "Image Preview"
+    }
+  },
+  "dashboard": {
+    "analytics": {
+      "users": "Users",
+      "totalUsers": "Total Users",
+      "visits": "Visits",
+      "totalVisits": "Total Visits",
+      "downloads": "Downloads",
+      "totalDownloads": "Total Downloads",
+      "usage": "Usage",
+      "totalUsage": "Total Usage",
+      "trafficTrends": "Traffic Trends",
+      "monthlyVisits": "Monthly Visits",
+      "visitCount": "Visit Count",
+      "visitSource": "Visit Sources",
+      "visit": "Visits",
+      "trend": "Trends",
+      "months": {
+        "jan": "Jan",
+        "feb": "Feb",
+        "mar": "Mar",
+        "apr": "Apr",
+        "may": "May",
+        "jun": "Jun",
+        "jul": "Jul",
+        "aug": "Aug",
+        "sep": "Sep",
+        "oct": "Oct",
+        "nov": "Nov",
+        "dec": "Dec"
+      },
+      "channels": {
+        "web": "Web",
+        "mobile": "Mobile",
+        "ipad": "iPad",
+        "client": "Client",
+        "thirdParty": "Third-Party",
+        "other": "Other"
+      },
+      "sales": {
+        "seriesName": "Business Share",
+        "outsourcing": "Outsourcing",
+        "custom": "Custom",
+        "techSupport": "Tech Support",
+        "remote": "Remote"
+      },
+      "sources": {
+        "searchEngine": "Search Engine",
+        "direct": "Direct Visit",
+        "emailMarketing": "Email Marketing",
+        "affiliateAds": "Affiliate Ads"
+      }
+    },
+    "workspace": {
+      "greeting": "Good morning, {0}, let's start your day!",
+      "weather": "Sunny today, 20°C - 32°C!",
+      "projectsTitle": "Projects",
+      "trendsTitle": "Latest Activity",
+      "quickNavTitle": "Quick Navigation",
+      "todosTitle": "To-Do List",
+      "groups": {
+        "openSource": "Open Source",
+        "algorithm": "Algorithms",
+        "chill": "Coffee Break",
+        "ui": "UI",
+        "techGuru": "Tech Leads",
+        "architecture": "Architecture"
+      },
+      "projects": {
+        "githubDesc": "Don't wait for opportunity—create it.",
+        "vueDesc": "Who you are today shapes who you become tomorrow.",
+        "html5Desc": "No talent matters more than consistent effort.",
+        "angularDesc": "Passion and drive can overcome every obstacle.",
+        "reactDesc": "Good health is the foundation of achieving your goals.",
+        "jsDesc": "Paths are made by walking, not by wishful thinking."
+      },
+      "quickNav": {
+        "home": "Home",
+        "dashboard": "Dashboard",
+        "components": "Components",
+        "systemManagement": "System",
+        "accessManagement": "Permissions",
+        "charts": "Charts"
+      },
+      "todos": {
+        "codeReview": "Review Frontend Commits",
+        "codeReviewDesc": "Review recent frontend commits in Git to ensure code quality and standards.",
+        "performance": "Optimize System Performance",
+        "performanceDesc": "Profile and optimize system performance to reduce CPU usage.",
+        "securityCheck": "Security Audit",
+        "securityCheckDesc": "Run a system security check to ensure there are no vulnerabilities or unauthorized access.",
+        "dependencyUpdate": "Update Project Dependencies",
+        "dependencyUpdateDesc": "Update npm packages across the project to the latest versions.",
+        "uiBugFix": "Fix UI Display Issues",
+        "uiBugFixDesc": "Resolve user-reported UI issues to ensure consistent rendering across browsers."
+      },
+      "users": {
+        "william": "William",
+        "ivan": "Ivan",
+        "chris": "Chris",
+        "pete": "Pete",
+        "jack": "Jack"
+      },
+      "time": {
+        "justNow": "Just now",
+        "oneHourAgo": "1 hour ago",
+        "oneDayAgo": "1 day ago",
+        "twoDaysAgo": "2 days ago",
+        "threeDaysAgo": "3 days ago",
+        "oneWeekAgo": "1 week ago"
+      },
+      "trends": {
+        "createdProject": "Created project {1} in {0}",
+        "followedUser": "Followed {0}",
+        "publishedPost": "Published {0}",
+        "personalPost": "a personal update",
+        "publishedArticle": "Published article {0}",
+        "articleVitePlugin": "How to Write a Vite Plugin",
+        "articleAdminVben": "How to Build with Admin Vben",
+        "repliedIssue": "Replied to {0}'s question {1}",
+        "questionOptimize": "How to optimize the project?",
+        "closedIssue": "Closed issue {0}",
+        "questionRunProject": "How to run the project",
+        "pushedCode": "Pushed code to {0}"
+      }
+    }
+  }
+}

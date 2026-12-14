@@ -7,7 +7,7 @@ import type {
 
 import type { MenuTreeNode, RoleRecord } from '../../../api/system/role';
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import { AccessControl } from '@vben/access';
 import { ColPage, useVbenDrawer } from '@vben/common-ui';
@@ -43,11 +43,11 @@ const searchKeyword = ref('');
 // 选中的状态
 const selectedStatus = ref<'' | number>('');
 // 状态选项
-const statusOptions = [
-  { label: '全部', value: '' },
-  { label: '启用', value: 1 },
-  { label: '禁用', value: 0 },
-];
+const statusOptions = computed(() => [
+  { label: $t('system.role.allStatus'), value: '' },
+  { label: $t('common.enabled'), value: 1 },
+  { label: $t('common.disabled'), value: 0 },
+]);
 
 // 当前选中的角色
 const selectedRole = ref<null | RoleRecord>(null);
@@ -94,28 +94,28 @@ const gridOptions: VxeGridProps<RoleRecord> = {
   columns: [
     {
       field: 'roleName',
-      title: '角色名称',
+      title: $t('system.role.roleName'),
       width: 150,
     },
     {
       field: 'roleValue',
-      title: '角色编码',
+      title: $t('system.role.roleValue'),
       width: 150,
     },
     {
       field: 'status',
-      title: '状态',
+      title: $t('system.role.status'),
       width: 80,
       slots: { default: 'status' },
     },
     {
       field: 'remark',
-      title: '备注',
+      title: $t('system.role.remark'),
       minWidth: 150,
     },
     {
       field: 'createTime',
-      title: '创建时间',
+      title: $t('system.role.createTime'),
       width: 180,
       formatter: ({ row }) =>
         row.createTime
@@ -125,7 +125,7 @@ const gridOptions: VxeGridProps<RoleRecord> = {
     {
       field: 'action',
       fixed: 'right',
-      title: '操作',
+      title: $t('system.role.operation'),
       width: 200,
       slots: { default: 'action' },
     },
@@ -231,7 +231,7 @@ const loadMenuTree = async () => {
     expandedMenuKeys.value = menuTreeData.value.map((node) => node.key);
   } catch (error) {
     console.error('Failed to load menu tree', error);
-    message.error('加载菜单树失败');
+    message.error($t('system.role.loadMenuTreeFailed'));
   }
 };
 
@@ -244,7 +244,7 @@ const loadRoleMenus = async (roleId: string) => {
     halfCheckedMenuKeys.value = [];
   } catch (error) {
     console.error('Failed to load role menus', error);
-    message.error('加载角色菜单权限失败');
+    message.error($t('system.role.loadRoleMenusFailed'));
   } finally {
     loadingMenu.value = false;
   }
@@ -302,12 +302,12 @@ function handleEdit(row: RoleRecord) {
 
 function handleDelete(row: RoleRecord) {
   Modal.confirm({
-    title: '确认删除',
-    content: `是否确认删除角色 "${row.roleName}"？`,
+    title: $t('system.role.deleteConfirmTitle'),
+    content: $t('system.role.deleteConfirm', [row.roleName]),
     onOk: async () => {
       try {
         await deleteRole(row.id);
-        message.success('删除成功');
+        message.success($t('system.role.deleteSuccess'));
         // 如果删除的是当前选中的角色，清空右侧
         if (selectedRole.value?.id === row.id) {
           selectedRole.value = null;
@@ -329,7 +329,7 @@ function handleSuccess() {
 // 保存角色菜单权限
 async function handleSavePermissions() {
   if (!selectedRole.value) {
-    message.warning('请先选择角色');
+    message.warning($t('system.role.selectRoleFirst'));
     return;
   }
 
@@ -340,7 +340,7 @@ async function handleSavePermissions() {
       ...halfCheckedMenuKeys.value,
     ];
     await saveRoleMenus(selectedRole.value.id, allCheckedKeys);
-    message.success('保存成功');
+    message.success($t('system.role.saveSuccess'));
     // 刷新左侧角色列表，刷新后重新点击当前角色行以更新右侧数据
     const currentRoleId = selectedRole.value?.id;
     await gridApi.reload();
@@ -354,7 +354,7 @@ async function handleSavePermissions() {
     }
   } catch (error) {
     console.error(error);
-    message.error('保存失败');
+    message.error($t('system.role.saveFailed'));
   }
 }
 
@@ -390,7 +390,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 <template>
   <ColPage
     auto-content-height
-    title="角色管理"
+    :title="$t('system.role.title')"
     :left-width="75"
     :left-min-width="50"
     :left-max-width="85"
@@ -403,17 +403,19 @@ const [Drawer, drawerApi] = useVbenDrawer({
       >
         <div class="min-w-[200px] flex-1">
           <label class="mb-1.5 block text-sm text-muted-foreground">
-            关键词搜索
+            {{ $t('system.role.keywordSearch') }}
           </label>
           <Input
             v-model:value="searchKeyword"
-            placeholder="角色名称/编码/备注"
+            :placeholder="$t('system.role.searchPlaceholder')"
             allow-clear
             @press-enter="handleSearch"
           />
         </div>
         <div class="w-[150px]">
-          <label class="mb-1.5 block text-sm text-muted-foreground">状态</label>
+          <label class="mb-1.5 block text-sm text-muted-foreground">
+            {{ $t('system.role.status') }}
+          </label>
           <Select
             v-model:value="selectedStatus"
             :options="statusOptions"
@@ -423,11 +425,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
         <div class="flex gap-2">
           <Button type="primary" @click="handleSearch">
             <span class="i-ant-design:search-outlined mr-1"></span>
-            搜索
+            {{ $t('common.search') }}
           </Button>
           <Button @click="handleReset">
             <span class="i-ant-design:reload-outlined mr-1"></span>
-            重置
+            {{ $t('common.reset') }}
           </Button>
         </div>
       </div>
@@ -462,16 +464,16 @@ const [Drawer, drawerApi] = useVbenDrawer({
                   <AccessControl type="code" :codes="['sys:role:add']">
                     <Button type="primary" @click="handleAdd">
                       <span class="i-ant-design:plus-outlined mr-1"></span>
-                      新增角色
+                      {{ $t('system.role.createRole') }}
                     </Button>
                   </AccessControl>
                 </template>
 
                 <template #status="slotProps">
                   <Tag v-if="slotProps.row.status === 1" color="success">
-                    启用
+                    {{ $t('common.enabled') }}
                   </Tag>
-                  <Tag v-else color="error">禁用</Tag>
+                  <Tag v-else color="error">{{ $t('common.disabled') }}</Tag>
                 </template>
 
                 <template #action="slotProps">
@@ -481,7 +483,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
                       type="link"
                       @click="handleEdit(slotProps.row)"
                     >
-                      编辑
+                      {{ $t('common.edit') }}
                     </Button>
                   </AccessControl>
                   <AccessControl type="code" :codes="['sys:role:delete']">
@@ -491,7 +493,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
                       danger
                       @click="handleDelete(slotProps.row)"
                     >
-                      删除
+                      {{ $t('common.delete') }}
                     </Button>
                   </AccessControl>
                 </template>
@@ -509,18 +511,24 @@ const [Drawer, drawerApi] = useVbenDrawer({
       >
         <div class="flex items-center gap-2">
           <IconifyIcon icon="carbon:security" class="text-primary" />
-          <span class="font-medium">菜单权限</span>
+          <span class="font-medium">{{
+            $t('system.role.menuPermissions')
+          }}</span>
           <Tag v-if="selectedRole" color="processing">
             {{ selectedRole.roleName }}
           </Tag>
-          <Tag v-else color="default"> 请选择角色 </Tag>
+          <Tag v-else color="default"> {{ $t('system.role.selectRole') }} </Tag>
         </div>
         <div class="flex items-center gap-2">
           <Button
             size="small"
             @click="handleCheckAll(checkedMenuKeys.length === 0)"
           >
-            {{ checkedMenuKeys.length > 0 ? '取消全选' : '全选' }}
+            {{
+              checkedMenuKeys.length > 0
+                ? $t('system.role.unselectAll')
+                : $t('system.role.selectAll')
+            }}
           </Button>
           <AccessControl type="code" :codes="['sys:role:edit']">
             <Button
@@ -529,7 +537,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
               @click="handleSavePermissions"
             >
               <span class="i-ant-design:save-outlined mr-1"></span>
-              保存权限
+              {{ $t('system.role.savePermissions') }}
             </Button>
           </AccessControl>
         </div>
@@ -546,7 +554,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           >
             <div class="text-center text-muted-foreground">
               <IconifyIcon icon="carbon:information" class="mb-2 text-3xl" />
-              <p>请选择角色以配置权限</p>
+              <p>{{ $t('system.role.selectRoleTip') }}</p>
             </div>
           </div>
           <Tree
@@ -608,19 +616,19 @@ const [Drawer, drawerApi] = useVbenDrawer({
                   v-if="(node.dataRef?.type || node.type) === 'button'"
                   class="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
                 >
-                  按钮
+                  {{ $t('system.menu.typeButton') }}
                 </span>
                 <span
                   v-else-if="(node.dataRef?.type || node.type) === 'menu'"
                   class="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
                 >
-                  菜单
+                  {{ $t('system.menu.typeMenu') }}
                 </span>
                 <span
                   v-else-if="(node.dataRef?.type || node.type) === 'catalog'"
                   class="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
                 >
-                  目录
+                  {{ $t('system.menu.typeCatalog') }}
                 </span>
               </div>
             </template>

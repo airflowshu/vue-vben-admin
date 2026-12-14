@@ -7,6 +7,7 @@ import type { Component } from 'vue';
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   ApiOutlined,
@@ -25,7 +26,7 @@ import { message, Tag } from 'ant-design-vue';
 
 import CreateConfigModal from './components/create-config-modal.vue';
 import TestConfigModal from './components/test-config-modal.vue';
-import { SMS_SUPPLIER_PRESETS } from './constants';
+import { getSmsSupplierPresets } from './constants';
 
 interface SmsConfigDraft {
   accessKeyId?: string;
@@ -151,11 +152,11 @@ function isExpanded(id: string) {
 
 function getTestTooltip(config: SmsConfig) {
   if (config.testStatus !== 'PASSED') {
-    return config.lastTestMessage || '尚未完成通过测试';
+    return config.lastTestMessage || $t('sms.config.testNotPassedYet');
   }
   return config.lastTestTime
-    ? `最近通过：${config.lastTestTime}`
-    : '最近测试已通过';
+    ? $t('sms.config.lastPassedAt', { time: config.lastTestTime })
+    : $t('sms.config.lastTestPassed');
 }
 
 function getSortScore(config?: SmsConfig) {
@@ -181,24 +182,26 @@ const supplierCards = computed<SupplierCardView[]>(() => {
     configGroupMap.set(supplierType, list);
   }
 
-  return SMS_SUPPLIER_PRESETS.map((preset, index) => {
-    const matchedConfigs = configGroupMap.get(preset.supplierType) ?? [];
-    const primaryConfig = matchedConfigs[0];
-    return {
-      ...preset,
-      config: primaryConfig,
-      configCount: matchedConfigs.length,
-      hasConfig: Boolean(primaryConfig),
-      icon: supplierIconMap[preset.supplierType] ?? CloudServerOutlined,
-      originalIndex: index,
-    };
-  }).toSorted((left, right) => {
-    const scoreDiff = getSortScore(right.config) - getSortScore(left.config);
-    if (scoreDiff !== 0) {
-      return scoreDiff;
-    }
-    return left.originalIndex - right.originalIndex;
-  });
+  return getSmsSupplierPresets()
+    .map((preset, index) => {
+      const matchedConfigs = configGroupMap.get(preset.supplierType) ?? [];
+      const primaryConfig = matchedConfigs[0];
+      return {
+        ...preset,
+        config: primaryConfig,
+        configCount: matchedConfigs.length,
+        hasConfig: Boolean(primaryConfig),
+        icon: supplierIconMap[preset.supplierType] ?? CloudServerOutlined,
+        originalIndex: index,
+      };
+    })
+    .toSorted((left, right) => {
+      const scoreDiff = getSortScore(right.config) - getSortScore(left.config);
+      if (scoreDiff !== 0) {
+        return scoreDiff;
+      }
+      return left.originalIndex - right.originalIndex;
+    });
 });
 
 const configuredCount = computed(
@@ -237,7 +240,7 @@ async function fetchConfigs(withRefresh = false) {
     }
   } catch (error) {
     console.error(error);
-    message.error('加载短信配置失败');
+    message.error($t('sms.config.loadFailed'));
   } finally {
     loading.value = false;
     refreshing.value = false;
@@ -251,10 +254,14 @@ async function handleSwitchStatus(checked: boolean, config: SmsConfig) {
   try {
     await updateSmsConfig(config.id, { ...config, status: nextStatus });
     config.status = nextStatus;
-    message.success(nextStatus === 1 ? '已启用该厂商配置' : '已禁用该厂商配置');
+    message.success(
+      nextStatus === 1
+        ? $t('sms.config.enableSuccess')
+        : $t('sms.config.disableSuccess'),
+    );
   } catch (error) {
     console.error(error);
-    message.error('切换状态失败，请稍后重试');
+    message.error($t('sms.config.toggleStatusFailed'));
   } finally {
     switchingMap[config.id] = false;
   }
@@ -268,7 +275,7 @@ async function handleSave(config: SmsConfig) {
     try {
       JSON.parse(extParams);
     } catch {
-      message.error('扩展参数必须是合法的 JSON 格式');
+      message.error($t('sms.config.invalidExtParamsJson'));
       return;
     }
   }
@@ -285,10 +292,10 @@ async function handleSave(config: SmsConfig) {
     Object.assign(config, payload);
     resetDraft(config.id);
     expandedSet.delete(config.id);
-    message.success('配置保存成功');
+    message.success($t('sms.config.saveSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('保存失败，请稍后重试');
+    message.error($t('sms.config.saveFailedRetry'));
   } finally {
     savingMap[config.id] = false;
   }
@@ -314,22 +321,24 @@ fetchConfigs();
   <Page auto-content-height class="sms-page">
     <section class="sms-hero">
       <div class="hero-copy">
-        <span class="hero-eyebrow">SMS Supplier Types</span>
-        <h2 class="sms-title">短信供应商配置</h2>
-        <p class="sms-subtitle">固定展示 7 家已集成的短信厂商。</p>
+        <span class="hero-eyebrow">{{ $t('sms.config.heroEyebrow') }}</span>
+        <h2 class="sms-title">{{ $t('sms.config.heroTitle') }}</h2>
+        <p class="sms-subtitle">
+          {{ $t('sms.config.heroSubtitle', { count: supplierCards.length }) }}
+        </p>
         <div class="hero-stats">
           <div class="hero-stat">
-            <span class="stat-label">已接入厂商</span>
+            <span class="stat-label">{{ $t('sms.config.statConnected') }}</span>
             <strong class="stat-value"
               >{{ configuredCount }}/{{ supplierCards.length }}</strong
             >
           </div>
           <div class="hero-stat">
-            <span class="stat-label">启用配置</span>
+            <span class="stat-label">{{ $t('sms.config.statEnabled') }}</span>
             <strong class="stat-value">{{ enabledCount }}</strong>
           </div>
           <div class="hero-stat">
-            <span class="stat-label">配置总数</span>
+            <span class="stat-label">{{ $t('sms.config.statTotal') }}</span>
             <strong class="stat-value">{{ configs.length }}</strong>
           </div>
         </div>
@@ -369,19 +378,25 @@ fetchConfigs();
                   class="status-chip"
                   :class="[card.hasConfig ? 'is-connected' : 'is-pending']"
                 >
-                  {{ card.hasConfig ? '已接入' : '待接入' }}
+                  {{
+                    card.hasConfig
+                      ? $t('sms.config.connected')
+                      : $t('sms.config.pending')
+                  }}
                 </span>
                 <span
                   v-if="card.config?.isDefault === 1"
                   class="status-chip is-default"
                 >
-                  默认
+                  {{ $t('sms.config.defaultBadge') }}
                 </span>
                 <a-tooltip
                   v-if="card.config?.testStatus === 'PASSED'"
                   :title="getTestTooltip(card.config)"
                 >
-                  <span class="status-chip is-test-passed">测试通过</span>
+                  <span class="status-chip is-test-passed">
+                    {{ $t('sms.config.testPassedBadge') }}
+                  </span>
                 </a-tooltip>
               </div>
               <p class="brand-description">{{ card.description }}</p>
@@ -394,16 +409,26 @@ fetchConfigs();
         </div>
 
         <div class="summary-pills">
-          <span class="summary-pill">配置 {{ card.configCount }}</span>
-          <span v-if="card.config" class="summary-pill"
-            >权重 {{ card.config.weight ?? '-' }}</span
-          >
+          <span class="summary-pill">
+            {{ $t('sms.config.configCountPill', { count: card.configCount }) }}
+          </span>
+          <span v-if="card.config" class="summary-pill">
+            {{
+              $t('sms.config.weightPill', {
+                weight: card.config.weight ?? '-',
+              })
+            }}
+          </span>
           <span
             v-if="card.config"
             class="status-chip summary-status-tag"
             :class="[card.config.status === 1 ? 'is-enabled' : 'is-disabled']"
           >
-            {{ card.config.status === 1 ? '已启用' : '未启用' }}
+            {{
+              card.config.status === 1
+                ? $t('common.enabled')
+                : $t('sms.config.notEnabled')
+            }}
           </span>
           <a-tooltip v-if="card.config" :title="getTestTooltip(card.config)">
             <span
@@ -414,50 +439,73 @@ fetchConfigs();
                   : 'is-test-pending',
               ]"
             >
-              {{ card.config.testStatus === 'PASSED' ? '已测试' : '未测试' }}
+              {{
+                card.config.testStatus === 'PASSED'
+                  ? $t('sms.config.tested')
+                  : $t('sms.config.untested')
+              }}
             </span>
           </a-tooltip>
-          <span v-else class="summary-pill summary-pill--ghost">待配置</span>
+          <span v-else class="summary-pill summary-pill--ghost">
+            {{ $t('sms.config.unconfigured') }}
+          </span>
         </div>
 
         <div v-if="card.config" class="overview-shell">
           <div class="overview-main">
-            <span class="overview-label">当前主配置</span>
+            <span class="overview-label">
+              {{ $t('sms.config.primaryConfig') }}
+            </span>
             <strong class="overview-title">
-              {{ card.config.configName || `${card.label}配置` }}
+              {{
+                card.config.configName ||
+                $t('sms.config.supplierConfigFallback', {
+                  supplier: card.label,
+                })
+              }}
             </strong>
           </div>
           <div class="overview-grid">
             <div class="overview-item">
-              <span class="overview-item-label">配置 ID</span>
+              <span class="overview-item-label">
+                {{ $t('sms.config.configId') }}
+              </span>
               <strong class="overview-item-value mono">
                 {{ getShortConfigId(card.config.configId) }}
               </strong>
             </div>
             <div class="overview-item">
-              <span class="overview-item-label">AccessKeyId</span>
+              <span class="overview-item-label">
+                {{ $t('sms.config.accessKeyId') }}
+              </span>
               <strong class="overview-item-value">
                 {{ card.config.accessKeyId || '-' }}
               </strong>
             </div>
             <div class="overview-item">
-              <span class="overview-item-label">短信签名</span>
+              <span class="overview-item-label">
+                {{ $t('sms.config.signature') }}
+              </span>
               <strong class="overview-item-value">
                 {{ card.config.signature || '-' }}
               </strong>
             </div>
             <div class="overview-item">
-              <span class="overview-item-label">模板 ID</span>
+              <span class="overview-item-label">
+                {{ $t('sms.config.templateId') }}
+              </span>
               <strong class="overview-item-value">
                 {{ card.config.templateId || '-' }}
               </strong>
             </div>
           </div>
-          <p class="overview-tip">点击“去配置”打开抽屉维护该厂商配置。</p>
+          <p class="overview-tip">{{ $t('sms.config.overviewTip') }}</p>
         </div>
 
         <div v-else class="empty-shell">
-          <p class="empty-title">暂未读取到 {{ card.label }} 配置</p>
+          <p class="empty-title">
+            {{ $t('sms.config.emptyTitle', { supplier: card.label }) }}
+          </p>
           <p class="empty-tip">{{ card.emptyTip }}</p>
           <div class="field-hints">
             <span
@@ -477,14 +525,14 @@ fetchConfigs();
               :checked="card.config.status === 1"
               :loading="switchingMap[card.config.id]"
               size="small"
-              checked-children="开"
-              un-checked-children="关"
+              :checked-children="$t('sms.config.switchOn')"
+              :un-checked-children="$t('sms.config.switchOff')"
               @change="
                 (checked: boolean) => handleSwitchStatus(checked, card.config!)
               "
             />
             <span v-else class="empty-action-tip">
-              点击“去配置”可直接进入该厂商专属创建流程。
+              {{ $t('sms.config.emptyActionTip') }}
             </span>
           </div>
 
@@ -496,7 +544,7 @@ fetchConfigs();
               class="test-action-btn"
               @click="openTestModal(card.config)"
             >
-              测试
+              {{ $t('sms.config.test') }}
             </a-button>
             <a-button
               type="default"
@@ -504,7 +552,7 @@ fetchConfigs();
               class="config-action-btn"
               @click="openCreateModal(card.supplierType, card.config)"
             >
-              去配置
+              {{ $t('sms.config.configureAction') }}
             </a-button>
           </div>
         </div>
@@ -517,22 +565,23 @@ fetchConfigs();
             <a-divider class="form-divider" />
 
             <div v-if="card.configCount > 1" class="card-note">
-              当前厂商存在
-              {{ card.configCount }} 条配置，卡片当前展示排序最靠前的一条。
+              {{
+                $t('sms.config.multiConfigNote', { count: card.configCount })
+              }}
             </div>
 
             <a-form layout="vertical" size="small">
               <a-row :gutter="16">
                 <a-col :span="12">
-                  <a-form-item label="配置名称">
+                  <a-form-item :label="$t('sms.config.configName')">
                     <a-input
                       v-model:value="draftMap[card.config.id]!.configName"
-                      placeholder="例如：阿里云主账号"
+                      :placeholder="$t('sms.config.configNamePlaceholder')"
                     />
                   </a-form-item>
                 </a-col>
                 <a-col :span="12">
-                  <a-form-item label="权重">
+                  <a-form-item :label="$t('sms.config.weight')">
                     <a-input-number
                       v-model:value="draftMap[card.config.id]!.weight"
                       :min="1"
@@ -545,14 +594,14 @@ fetchConfigs();
 
               <a-row :gutter="16">
                 <a-col :span="12">
-                  <a-form-item label="AccessKeyId">
+                  <a-form-item :label="$t('sms.config.accessKeyId')">
                     <a-input
                       v-model:value="draftMap[card.config.id]!.accessKeyId"
                     />
                   </a-form-item>
                 </a-col>
                 <a-col :span="12">
-                  <a-form-item label="AccessKeySecret">
+                  <a-form-item :label="$t('sms.config.accessKeySecret')">
                     <a-input-password
                       v-model:value="draftMap[card.config.id]!.accessKeySecret"
                     />
@@ -562,15 +611,15 @@ fetchConfigs();
 
               <a-row :gutter="16">
                 <a-col :span="12">
-                  <a-form-item label="短信签名">
+                  <a-form-item :label="$t('sms.config.signature')">
                     <a-input
                       v-model:value="draftMap[card.config.id]!.signature"
-                      placeholder="例如：【云途商城】"
+                      :placeholder="$t('sms.config.signaturePlaceholder')"
                     />
                   </a-form-item>
                 </a-col>
                 <a-col :span="12">
-                  <a-form-item label="模板 ID">
+                  <a-form-item :label="$t('sms.config.templateId')">
                     <a-input
                       v-model:value="draftMap[card.config.id]!.templateId"
                     />
@@ -580,21 +629,24 @@ fetchConfigs();
 
               <a-row :gutter="16">
                 <a-col :span="12">
-                  <a-form-item label="SDK AppId">
+                  <a-form-item :label="$t('sms.config.sdkAppId')">
                     <a-input
                       v-model:value="draftMap[card.config.id]!.sdkAppId"
-                      placeholder="部分厂商需要，例如腾讯云"
+                      :placeholder="$t('sms.config.sdkAppIdPlaceholder')"
                     />
                   </a-form-item>
                 </a-col>
                 <a-col :span="12">
-                  <a-form-item label="默认配置" class="default-config-item">
+                  <a-form-item
+                    :label="$t('sms.config.isDefault')"
+                    class="default-config-item"
+                  >
                     <a-radio-group
                       v-model:value="draftMap[card.config.id]!.isDefault"
                       class="default-config-group"
                       :options="[
-                        { label: '是', value: 1 },
-                        { label: '否', value: 0 },
+                        { label: $t('common.yes'), value: 1 },
+                        { label: $t('common.no'), value: 0 },
                       ]"
                       option-type="button"
                       button-style="solid"
@@ -604,7 +656,7 @@ fetchConfigs();
                 </a-col>
               </a-row>
 
-              <a-form-item label="扩展参数 (JSON)">
+              <a-form-item :label="$t('sms.config.extParamsJsonLabel')">
                 <a-textarea
                   v-model:value="draftMap[card.config.id]!.extParams"
                   :auto-size="{ minRows: 2, maxRows: 4 }"
@@ -612,22 +664,24 @@ fetchConfigs();
                 />
               </a-form-item>
 
-              <a-form-item label="备注">
+              <a-form-item :label="$t('sms.config.remark')">
                 <a-textarea
                   v-model:value="draftMap[card.config.id]!.remark"
                   :auto-size="{ minRows: 2, maxRows: 3 }"
-                  placeholder="补充说明（可选）"
+                  :placeholder="$t('sms.config.remarkOptionalPlaceholder')"
                 />
               </a-form-item>
 
               <div class="form-actions">
-                <a-button @click="handleCancel(card.config)">取消</a-button>
+                <a-button @click="handleCancel(card.config)">
+                  {{ $t('common.cancel') }}
+                </a-button>
                 <a-button
                   type="primary"
                   :loading="savingMap[card.config.id]"
                   @click="handleSave(card.config)"
                 >
-                  保存修改
+                  {{ $t('sms.config.saveChanges') }}
                 </a-button>
               </div>
             </a-form>

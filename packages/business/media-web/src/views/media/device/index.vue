@@ -14,6 +14,7 @@ import type {
 import { computed, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { uploadSingleFileApi } from '@flexboot4/admin-web/api/file';
 import {
@@ -93,30 +94,100 @@ const channelForm = reactive<MediaChannel>({
   streamApp: 'rtp',
 });
 
-const deviceColumns = [
-  { title: '设备名称', dataIndex: 'deviceName' },
-  { title: '设备编码', dataIndex: 'deviceCode' },
-  { title: '接入方式', dataIndex: 'accessType' },
-  { title: '在线状态', dataIndex: 'onlineStatus' },
-  { title: '注册状态', dataIndex: 'registerStatus' },
-  { title: '操作', key: 'action', width: 200 },
-];
+const deviceColumns = computed(() => [
+  { title: $t('media.device.deviceName'), dataIndex: 'deviceName' },
+  { title: $t('media.device.deviceCode'), dataIndex: 'deviceCode' },
+  { title: $t('media.device.accessType'), dataIndex: 'accessType' },
+  { title: $t('media.device.onlineStatus'), dataIndex: 'onlineStatus' },
+  { title: $t('media.device.registerStatus'), dataIndex: 'registerStatus' },
+  { title: $t('media.common.action'), key: 'action', width: 200 },
+]);
 
-const channelColumns = [
-  { title: '通道名称', dataIndex: 'channelName' },
-  { title: '通道编码', dataIndex: 'channelCode' },
-  { title: '通道状态', dataIndex: 'status' },
-  { title: '播放状态', dataIndex: 'playStatus' },
-  { title: '固定地址', dataIndex: 'fixedUrl' },
-  { title: '操作', key: 'action', width: 320 },
-];
+const channelColumns = computed(() => [
+  { title: $t('media.device.channelName'), dataIndex: 'channelName' },
+  { title: $t('media.device.channelCode'), dataIndex: 'channelCode' },
+  { title: $t('media.device.channelStatus'), dataIndex: 'status' },
+  { title: $t('media.device.playStatus'), dataIndex: 'playStatus' },
+  { title: $t('media.device.fixedUrl'), dataIndex: 'fixedUrl' },
+  { title: $t('media.common.action'), key: 'action', width: 320 },
+]);
 
-const playbackSegmentColumns = [
-  { title: '录像名称', dataIndex: 'name' },
-  { title: '开始时间', dataIndex: 'startTime' },
-  { title: '结束时间', dataIndex: 'endTime' },
-  { title: '地址', dataIndex: 'address' },
-];
+const playbackSegmentColumns = computed(() => [
+  { title: $t('media.device.recordName'), dataIndex: 'name' },
+  { title: $t('media.device.startTime'), dataIndex: 'startTime' },
+  { title: $t('media.device.endTime'), dataIndex: 'endTime' },
+  { title: $t('media.device.address'), dataIndex: 'address' },
+]);
+
+const accessTypeOptions = computed(() => [
+  { label: 'GB28181', value: 'GB28181' },
+  {
+    label: $t('media.device.accessTypeFixedAddress'),
+    value: 'FIXED_ADDRESS',
+  },
+]);
+
+const channelTypeOptions = computed(() => [
+  { label: $t('media.device.channelTypeVideo'), value: 'VIDEO' },
+  { label: $t('media.device.channelTypeAudio'), value: 'AUDIO' },
+  { label: $t('media.device.channelTypeAlarm'), value: 'ALARM' },
+]);
+
+function getAccessTypeLabel(accessType?: string) {
+  if (accessType === 'FIXED_ADDRESS') {
+    return $t('media.device.accessTypeFixedAddress');
+  }
+  return accessType || '-';
+}
+
+function getOnlineStatusLabel(status?: string) {
+  if (status === 'ONLINE') {
+    return $t('media.common.statusOnline');
+  }
+  if (status === 'OFFLINE') {
+    return $t('media.common.statusOffline');
+  }
+  if (!status || status === 'UNKNOWN') {
+    return $t('media.common.statusUnknown');
+  }
+  return status;
+}
+
+function getRegisterStatusLabel(status?: string) {
+  if (status === 'REGISTERED') {
+    return $t('media.device.statusRegistered');
+  }
+  if (!status || status === 'UNREGISTERED') {
+    return $t('media.device.statusUnregistered');
+  }
+  return status;
+}
+
+function getChannelStatusLabel(status?: string) {
+  if (status === 'ONLINE') {
+    return $t('media.common.statusOnline');
+  }
+  if (!status || status === 'OFFLINE') {
+    return $t('media.common.statusOffline');
+  }
+  return status;
+}
+
+function getPlayStatusLabel(status?: string) {
+  if (status === 'ONLINE') {
+    return $t('media.common.statusOnline');
+  }
+  if (status === 'PLAYING') {
+    return $t('media.device.playStatusPlaying');
+  }
+  if (status === 'STOPPED') {
+    return $t('media.common.statusStopped');
+  }
+  if (!status || status === 'IDLE') {
+    return $t('media.device.playStatusIdle');
+  }
+  return status;
+}
 
 const playerUrls = computed<Record<string, string>>(
   () => currentPlayback.value?.urls ?? currentLive.value?.urls ?? {},
@@ -244,7 +315,7 @@ async function loadMeta() {
     gatewayOptions.value = gateways;
   } catch (error) {
     console.error(error);
-    message.error('加载基础配置失败');
+    message.error($t('media.device.loadMetaFailed'));
   }
 }
 
@@ -256,7 +327,7 @@ async function selectDevice(row: MediaDevice) {
     currentDetail.value = await getMediaDeviceDetail(row.id);
   } catch (error) {
     console.error(error);
-    message.error('加载设备详情失败');
+    message.error($t('media.device.loadDetailFailed'));
   } finally {
     detailLoading.value = false;
   }
@@ -281,7 +352,7 @@ async function loadRows() {
     }
   } catch (error) {
     console.error(error);
-    message.error('加载视频设备失败');
+    message.error($t('media.device.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -294,11 +365,11 @@ async function submitDevice() {
       ? updateMediaDevice(deviceForm.id, deviceForm)
       : createMediaDevice(deviceForm));
     deviceOpen.value = false;
-    message.success('设备保存成功');
+    message.success($t('media.device.saveDeviceSuccess'));
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('设备保存失败');
+    message.error($t('media.device.saveDeviceFailed'));
   } finally {
     savingDevice.value = false;
   }
@@ -309,13 +380,13 @@ async function submitChannel() {
   try {
     await saveMediaChannel(channelForm);
     channelOpen.value = false;
-    message.success('通道保存成功');
+    message.success($t('media.device.saveChannelSuccess'));
     if (currentDetail.value?.device.id) {
       await selectDevice(currentDetail.value.device);
     }
   } catch (error) {
     console.error(error);
-    message.error('通道保存失败');
+    message.error($t('media.device.saveChannelFailed'));
   } finally {
     savingChannel.value = false;
   }
@@ -325,7 +396,7 @@ async function removeDevice(row: MediaDevice) {
   if (!row.id) return;
   try {
     await deleteMediaDevice(row.id);
-    message.success('删除成功');
+    message.success($t('media.common.deleteSuccess'));
     if (currentDetail.value?.device.id === row.id) {
       currentDetail.value = null;
       resetPlayerState();
@@ -333,7 +404,7 @@ async function removeDevice(row: MediaDevice) {
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('删除设备失败');
+    message.error($t('media.device.deleteDeviceFailed'));
   }
 }
 
@@ -344,13 +415,13 @@ async function removeChannel(row: MediaChannel) {
     if (currentChannel.value?.id === row.id) {
       resetPlayerState();
     }
-    message.success('删除成功');
+    message.success($t('media.common.deleteSuccess'));
     if (currentDetail.value?.device.id) {
       await selectDevice(currentDetail.value.device);
     }
   } catch (error) {
     console.error(error);
-    message.error('删除通道失败');
+    message.error($t('media.device.deleteChannelFailed'));
   }
 }
 
@@ -363,10 +434,10 @@ async function playLive(row: MediaChannel) {
       protocol: 'hls',
     });
     currentPlayback.value = null;
-    message.success('实时流已创建');
+    message.success($t('media.device.liveStartSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('创建实时流失败');
+    message.error($t('media.device.liveStartFailed'));
   }
 }
 
@@ -379,7 +450,7 @@ async function playBack(row: MediaChannel) {
       endTime: playbackRange.value[1].format('YYYY-MM-DD HH:mm:ss'),
     });
     if (records.length === 0) {
-      message.warning('当前时间范围内未查询到录像片段');
+      message.warning($t('media.device.noPlaybackSegments'));
       return;
     }
     pendingPlaybackChannel.value = row;
@@ -391,7 +462,7 @@ async function playBack(row: MediaChannel) {
     playbackSelectOpen.value = true;
   } catch (error) {
     console.error(error);
-    message.error('查询录像片段失败');
+    message.error($t('media.device.queryPlaybackFailed'));
   }
 }
 
@@ -399,7 +470,7 @@ async function startSelectedPlayback() {
   const row = pendingPlaybackChannel.value;
   const selected = selectedPlaybackSegment.value;
   if (!row?.id || !selected) {
-    message.warning('请先选择回放片段');
+    message.warning($t('media.device.selectPlaybackSegmentTip'));
     return;
   }
   selectingPlayback.value = true;
@@ -413,10 +484,10 @@ async function startSelectedPlayback() {
     });
     currentLive.value = null;
     closePlaybackSelector();
-    message.success('回放流已创建');
+    message.success($t('media.device.playbackStartSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('创建回放流失败');
+    message.error($t('media.device.playbackStartFailed'));
   } finally {
     selectingPlayback.value = false;
   }
@@ -427,10 +498,10 @@ async function stopCurrentLive() {
   try {
     await stopChannelLive(currentLive.value.sessionId);
     currentLive.value = null;
-    message.success('实时流已停止');
+    message.success($t('media.device.liveStopSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('停止实时流失败');
+    message.error($t('media.device.liveStopFailed'));
   }
 }
 
@@ -439,16 +510,16 @@ async function stopCurrentPlayback() {
   try {
     await stopChannelPlayback(currentPlayback.value.sessionId);
     currentPlayback.value = null;
-    message.success('回放已停止');
+    message.success($t('media.device.playbackStopSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('停止回放失败');
+    message.error($t('media.device.playbackStopFailed'));
   }
 }
 
 async function sendPtz(command: string) {
   if (!currentChannel.value?.id) {
-    message.warning('请先选择正在播放的通道');
+    message.warning($t('media.device.selectPlayingChannelTip'));
     return;
   }
   try {
@@ -458,20 +529,20 @@ async function sendPtz(command: string) {
       speed: 100,
     });
     if (!ok) {
-      message.warning('当前通道不支持云台控制');
+      message.warning($t('media.device.ptzUnsupported'));
       return;
     }
-    message.success(`已发送 PTZ 指令：${command}`);
+    message.success($t('media.device.ptzSent', { command }));
   } catch (error) {
     console.error(error);
-    message.error('发送 PTZ 指令失败');
+    message.error($t('media.device.ptzSendFailed'));
   }
 }
 
 async function captureSnapshot() {
   const video = videoRef.value;
   if (!video || !currentChannel.value?.id) {
-    message.warning('当前没有可截图的视频画面');
+    message.warning($t('media.device.noSnapshotFrame'));
     return;
   }
   try {
@@ -487,7 +558,7 @@ async function captureSnapshot() {
       canvas.toBlob(resolve, 'image/png'),
     );
     if (!blob) {
-      message.warning('截图生成失败');
+      message.warning($t('media.device.snapshotGenerateFailed'));
       return;
     }
 
@@ -502,10 +573,10 @@ async function captureSnapshot() {
       bizType: 'media_snapshot',
       bizId: currentChannel.value.id,
     });
-    message.success('截图已上传到文件中心');
+    message.success($t('media.device.snapshotUploadSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('截图上传失败');
+    message.error($t('media.device.snapshotUploadFailed'));
   }
 }
 
@@ -519,22 +590,21 @@ onMounted(async () => {
     <div class="device-page">
       <div class="device-page__header">
         <div>
-          <h3>视频设备</h3>
-          <p>
-            统一管理 GB28181
-            与固定地址设备，并在同一工作台完成直播、回放、云台和截图操作。
-          </p>
+          <h3>{{ $t('media.device.title') }}</h3>
+          <p>{{ $t('media.device.description') }}</p>
         </div>
         <Space>
-          <Button @click="loadRows">刷新</Button>
-          <Button type="primary" @click="openDeviceModal()">新增设备</Button>
+          <Button @click="loadRows">{{ $t('common.refresh') }}</Button>
+          <Button type="primary" @click="openDeviceModal()">
+            {{ $t('media.device.addDevice') }}
+          </Button>
         </Space>
       </div>
 
       <div class="device-page__layout">
         <div class="device-page__panel">
           <div class="device-page__panel-header">
-            <span>设备列表</span>
+            <span>{{ $t('media.device.deviceList') }}</span>
           </div>
           <Table
             :columns="deviceColumns"
@@ -556,13 +626,16 @@ onMounted(async () => {
             "
           >
             <template #bodyCell="{ column, record }">
-              <template v-if="column.dataIndex === 'onlineStatus'">
+              <template v-if="column.dataIndex === 'accessType'">
+                {{ getAccessTypeLabel(record.accessType) }}
+              </template>
+              <template v-else-if="column.dataIndex === 'onlineStatus'">
                 <Tag
                   :color="
                     record.onlineStatus === 'ONLINE' ? 'success' : 'default'
                   "
                 >
-                  {{ record.onlineStatus || 'UNKNOWN' }}
+                  {{ getOnlineStatusLabel(record.onlineStatus) }}
                 </Tag>
               </template>
               <template v-else-if="column.dataIndex === 'registerStatus'">
@@ -573,16 +646,21 @@ onMounted(async () => {
                       : 'default'
                   "
                 >
-                  {{ record.registerStatus || 'UNREGISTERED' }}
+                  {{ getRegisterStatusLabel(record.registerStatus) }}
                 </Tag>
               </template>
               <template v-else-if="column.key === 'action'">
                 <Space>
                   <Button size="small" @click.stop="openDeviceModal(record)">
-                    编辑
+                    {{ $t('media.common.edit') }}
                   </Button>
-                  <Popconfirm title="确认删除?" @confirm="removeDevice(record)">
-                    <Button size="small" danger @click.stop>删除</Button>
+                  <Popconfirm
+                    :title="$t('media.common.deleteConfirm')"
+                    @confirm="removeDevice(record)"
+                  >
+                    <Button size="small" danger @click.stop>
+                      {{ $t('common.delete') }}
+                    </Button>
                   </Popconfirm>
                 </Space>
               </template>
@@ -592,21 +670,28 @@ onMounted(async () => {
 
         <div class="device-page__panel device-page__panel--detail">
           <div class="device-page__panel-header">
-            <span>{{ currentDetail?.device?.deviceName || '设备详情' }}</span>
+            <span>
+              {{
+                currentDetail?.device?.deviceName ||
+                $t('media.device.deviceDetail')
+              }}
+            </span>
             <Button
               type="primary"
               size="small"
               :disabled="!currentDetail?.device?.id"
               @click="openChannelModal()"
             >
-              新增通道
+              {{ $t('media.device.addChannel') }}
             </Button>
           </div>
 
           <template v-if="currentDetail">
             <div class="device-page__detail">
               <div class="device-page__meta">
-                <Tag>{{ currentDetail.device.accessType || '-' }}</Tag>
+                <Tag>
+                  {{ getAccessTypeLabel(currentDetail.device.accessType) }}
+                </Tag>
                 <Tag>{{ currentDetail.device.deviceCode || '-' }}</Tag>
                 <Tag
                   :color="
@@ -615,7 +700,7 @@ onMounted(async () => {
                       : 'default'
                   "
                 >
-                  {{ currentDetail.device.onlineStatus || 'UNKNOWN' }}
+                  {{ getOnlineStatusLabel(currentDetail.device.onlineStatus) }}
                 </Tag>
                 <Tag
                   :color="
@@ -624,7 +709,9 @@ onMounted(async () => {
                       : 'default'
                   "
                 >
-                  {{ currentDetail.device.registerStatus || 'UNREGISTERED' }}
+                  {{
+                    getRegisterStatusLabel(currentDetail.device.registerStatus)
+                  }}
                 </Tag>
               </div>
 
@@ -643,7 +730,7 @@ onMounted(async () => {
                         record.status === 'ONLINE' ? 'success' : 'default'
                       "
                     >
-                      {{ record.status || 'OFFLINE' }}
+                      {{ getChannelStatusLabel(record.status) }}
                     </Tag>
                   </template>
                   <template v-else-if="column.dataIndex === 'playStatus'">
@@ -654,25 +741,27 @@ onMounted(async () => {
                           : 'default'
                       "
                     >
-                      {{ record.playStatus || 'IDLE' }}
+                      {{ getPlayStatusLabel(record.playStatus) }}
                     </Tag>
                   </template>
                   <template v-else-if="column.key === 'action'">
                     <Space wrap>
                       <Button size="small" @click="openChannelModal(record)">
-                        编辑
+                        {{ $t('media.common.edit') }}
                       </Button>
                       <Button size="small" @click="playLive(record)">
-                        直播
+                        {{ $t('media.device.liveAction') }}
                       </Button>
                       <Button size="small" @click="playBack(record)">
-                        回放
+                        {{ $t('media.device.playbackAction') }}
                       </Button>
                       <Popconfirm
-                        title="确认删除?"
+                        :title="$t('media.common.deleteConfirm')"
                         @confirm="removeChannel(record)"
                       >
-                        <Button size="small" danger>删除</Button>
+                        <Button size="small" danger>
+                          {{ $t('common.delete') }}
+                        </Button>
                       </Popconfirm>
                     </Space>
                   </template>
@@ -682,7 +771,7 @@ onMounted(async () => {
               <div class="device-page__player">
                 <div class="device-page__player-toolbar">
                   <div>
-                    <strong>当前通道：</strong>
+                    <strong>{{ $t('media.device.currentChannel') }}</strong>
                     {{ currentChannel?.channelName || '-' }}
                   </div>
                   <Space wrap>
@@ -692,20 +781,20 @@ onMounted(async () => {
                       show-time
                     />
                     <Button :disabled="!currentLive" @click="stopCurrentLive">
-                      停止直播
+                      {{ $t('media.device.stopLive') }}
                     </Button>
                     <Button
                       :disabled="!currentPlayback"
                       @click="stopCurrentPlayback"
                     >
-                      停止回放
+                      {{ $t('media.device.stopPlayback') }}
                     </Button>
                     <Button
                       type="primary"
                       :disabled="!previewUrl"
                       @click="captureSnapshot"
                     >
-                      截图
+                      {{ $t('media.device.snapshot') }}
                     </Button>
                   </Space>
                 </div>
@@ -719,19 +808,28 @@ onMounted(async () => {
                     class="device-page__video"
                     controls
                   ></video>
-                  <Empty
-                    v-else
-                    description="发起直播或回放后，会在这里显示播放画面。"
-                  />
+                  <Empty v-else :description="$t('media.device.playerEmpty')" />
                 </div>
 
                 <div class="device-page__actions">
-                  <Button @click="sendPtz('UP')">上</Button>
-                  <Button @click="sendPtz('LEFT')">左</Button>
-                  <Button @click="sendPtz('RIGHT')">右</Button>
-                  <Button @click="sendPtz('DOWN')">下</Button>
-                  <Button @click="sendPtz('ZOOM_IN')">放大</Button>
-                  <Button @click="sendPtz('ZOOM_OUT')">缩小</Button>
+                  <Button @click="sendPtz('UP')">
+                    {{ $t('media.device.ptzUp') }}
+                  </Button>
+                  <Button @click="sendPtz('LEFT')">
+                    {{ $t('media.device.ptzLeft') }}
+                  </Button>
+                  <Button @click="sendPtz('RIGHT')">
+                    {{ $t('media.device.ptzRight') }}
+                  </Button>
+                  <Button @click="sendPtz('DOWN')">
+                    {{ $t('media.device.ptzDown') }}
+                  </Button>
+                  <Button @click="sendPtz('ZOOM_IN')">
+                    {{ $t('media.device.ptzZoomIn') }}
+                  </Button>
+                  <Button @click="sendPtz('ZOOM_OUT')">
+                    {{ $t('media.device.ptzZoomOut') }}
+                  </Button>
                 </div>
 
                 <div
@@ -739,7 +837,13 @@ onMounted(async () => {
                   class="device-page__urls"
                 >
                   <div v-for="(value, key) in playerUrls" :key="key">
-                    <strong>{{ key }}：</strong>
+                    <strong>
+                      {{
+                        $t('media.device.urlItemLabel', {
+                          protocol: String(key),
+                        })
+                      }}
+                    </strong>
                     <a :href="value" rel="noreferrer" target="_blank">{{
                       value
                     }}</a>
@@ -749,14 +853,14 @@ onMounted(async () => {
             </div>
           </template>
 
-          <Empty v-else description="请选择左侧设备查看详情" />
+          <Empty v-else :description="$t('media.device.selectDeviceTip')" />
         </div>
       </div>
 
       <Modal
         v-model:open="playbackSelectOpen"
         :confirm-loading="selectingPlayback"
-        title="回放片段选择"
+        :title="$t('media.device.playbackSelectTitle')"
         width="920px"
         @cancel="closePlaybackSelector"
         @ok="startSelectedPlayback"
@@ -775,12 +879,16 @@ onMounted(async () => {
         v-model:open="deviceOpen"
         :loading="savingDevice"
         :mask-closable="false"
-        :title="deviceForm.id ? '编辑视频设备' : '新增视频设备'"
+        :title="
+          deviceForm.id
+            ? $t('media.device.editDeviceTitle')
+            : $t('media.device.createDeviceTitle')
+        "
         width="560px"
       >
         <Form class="drawer-form-label" layout="horizontal">
           <div class="device-page__grid">
-            <Form.Item label="所属流媒体">
+            <Form.Item :label="$t('media.common.server')">
               <Select
                 v-model:value="deviceForm.serverId"
                 :options="
@@ -792,7 +900,7 @@ onMounted(async () => {
                 allow-clear
               />
             </Form.Item>
-            <Form.Item label="所属网关">
+            <Form.Item :label="$t('media.common.gateway')">
               <Select
                 v-model:value="deviceForm.gatewayId"
                 :options="
@@ -807,34 +915,31 @@ onMounted(async () => {
           </div>
 
           <div class="device-page__grid">
-            <Form.Item label="设备名称">
+            <Form.Item :label="$t('media.device.deviceName')">
               <Input v-model:value="deviceForm.deviceName" />
             </Form.Item>
-            <Form.Item label="设备编码">
+            <Form.Item :label="$t('media.device.deviceCode')">
               <Input v-model:value="deviceForm.deviceCode" />
             </Form.Item>
           </div>
 
           <div class="device-page__grid">
-            <Form.Item label="接入方式">
+            <Form.Item :label="$t('media.device.accessType')">
               <Select
                 v-model:value="deviceForm.accessType"
-                :options="[
-                  { label: 'GB28181', value: 'GB28181' },
-                  { label: '固定地址', value: 'FIXED_ADDRESS' },
-                ]"
+                :options="accessTypeOptions"
               />
             </Form.Item>
-            <Form.Item label="流模式">
+            <Form.Item :label="$t('media.device.streamMode')">
               <Input v-model:value="deviceForm.streamMode" />
             </Form.Item>
           </div>
 
           <div class="device-page__grid">
-            <Form.Item label="IP">
+            <Form.Item :label="$t('media.device.ip')">
               <Input v-model:value="deviceForm.ip" />
             </Form.Item>
-            <Form.Item label="端口">
+            <Form.Item :label="$t('media.common.port')">
               <InputNumber
                 v-model:value="deviceForm.port"
                 class="w-full"
@@ -844,32 +949,34 @@ onMounted(async () => {
           </div>
 
           <div class="device-page__grid">
-            <Form.Item label="用户名">
+            <Form.Item :label="$t('media.device.username')">
               <Input v-model:value="deviceForm.username" />
             </Form.Item>
-            <Form.Item label="密码">
+            <Form.Item :label="$t('media.device.password')">
               <Input.Password v-model:value="deviceForm.password" />
             </Form.Item>
           </div>
 
-          <Form.Item label="固定地址 / 媒体 URL">
+          <Form.Item :label="$t('media.device.mediaUrl')">
             <Input v-model:value="deviceForm.mediaUrl" />
           </Form.Item>
 
-          <Form.Item label="备注">
+          <Form.Item :label="$t('media.common.remark')">
             <Input.TextArea v-model:value="deviceForm.remark" :rows="3" />
           </Form.Item>
         </Form>
 
         <template #footer>
           <Space>
-            <Button @click="deviceOpen = false">取消</Button>
+            <Button @click="deviceOpen = false">
+              {{ $t('common.cancel') }}
+            </Button>
             <Button
               type="primary"
               :loading="savingDevice"
               @click="submitDevice"
             >
-              保存
+              {{ $t('media.common.save') }}
             </Button>
           </Space>
         </template>
@@ -879,66 +986,68 @@ onMounted(async () => {
         v-model:open="channelOpen"
         :loading="savingChannel"
         :mask-closable="false"
-        :title="channelForm.id ? '编辑视频通道' : '新增视频通道'"
+        :title="
+          channelForm.id
+            ? $t('media.device.editChannelTitle')
+            : $t('media.device.createChannelTitle')
+        "
         width="560px"
       >
         <Form class="drawer-form-label" layout="horizontal">
           <div class="device-page__grid">
-            <Form.Item label="通道名称">
+            <Form.Item :label="$t('media.device.channelName')">
               <Input v-model:value="channelForm.channelName" />
             </Form.Item>
-            <Form.Item label="通道编码">
+            <Form.Item :label="$t('media.device.channelCode')">
               <Input v-model:value="channelForm.channelCode" />
             </Form.Item>
           </div>
 
           <div class="device-page__grid">
-            <Form.Item label="通道类型">
+            <Form.Item :label="$t('media.device.channelType')">
               <Select
                 v-model:value="channelForm.channelType"
-                :options="[
-                  { label: '视频', value: 'VIDEO' },
-                  { label: '音频', value: 'AUDIO' },
-                  { label: '告警', value: 'ALARM' },
-                ]"
+                :options="channelTypeOptions"
               />
             </Form.Item>
-            <Form.Item label="云台类型">
+            <Form.Item :label="$t('media.device.ptzType')">
               <Input v-model:value="channelForm.ptzType" />
             </Form.Item>
           </div>
 
-          <Form.Item label="固定地址">
+          <Form.Item :label="$t('media.device.fixedUrl')">
             <Input v-model:value="channelForm.fixedUrl" />
           </Form.Item>
 
           <div class="device-page__grid">
-            <Form.Item label="Stream App">
+            <Form.Item :label="$t('media.device.streamApp')">
               <Input v-model:value="channelForm.streamApp" />
             </Form.Item>
-            <Form.Item label="Stream ID">
+            <Form.Item :label="$t('media.device.streamId')">
               <Input v-model:value="channelForm.streamId" />
             </Form.Item>
           </div>
 
-          <Form.Item label="支持录像">
+          <Form.Item :label="$t('media.device.hasRecord')">
             <Switch v-model:checked="channelForm.hasRecord" />
           </Form.Item>
 
-          <Form.Item label="备注">
+          <Form.Item :label="$t('media.common.remark')">
             <Input.TextArea v-model:value="channelForm.remark" :rows="3" />
           </Form.Item>
         </Form>
 
         <template #footer>
           <Space>
-            <Button @click="channelOpen = false">取消</Button>
+            <Button @click="channelOpen = false">
+              {{ $t('common.cancel') }}
+            </Button>
             <Button
               type="primary"
               :loading="savingChannel"
               @click="submitChannel"
             >
-              保存
+              {{ $t('media.common.save') }}
             </Button>
           </Space>
         </template>

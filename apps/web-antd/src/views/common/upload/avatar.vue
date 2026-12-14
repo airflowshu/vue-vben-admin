@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 
+import { $t } from '@vben/locales';
+
 import {
   CameraOutlined,
   DeleteOutlined,
@@ -65,14 +67,14 @@ const handlePreview = () => {
 // 删除头像
 const handleDelete = () => {
   Modal.confirm({
-    content: '确定要删除头像吗？',
-    okText: '删除',
+    content: $t('app.upload.avatar.deleteConfirm'),
+    okText: $t('app.upload.common.delete'),
     okType: 'danger',
     onOk: () => {
       imageUrl.value = '';
       emit('update:value', '');
       emit('update:fileId', '');
-      message.success('头像已删除');
+      message.success($t('app.upload.avatar.deleteSuccess'));
     },
   });
 };
@@ -81,14 +83,14 @@ const handleDelete = () => {
 const handleBeforeUpload = (file: File) => {
   // 验证文件类型
   if (!acceptTypes.has(file.type)) {
-    message.error('仅支持 JPG/PNG/GIF/WEBP 格式的图片');
+    message.error($t('app.upload.avatar.invalidFormat'));
     return false;
   }
 
   // 验证文件大小 (2MB)
   const isLt2M = file.size / 1024 / 1024 < 2;
   if (!isLt2M) {
-    message.error('图片大小必须小于 2MB!');
+    message.error($t('app.upload.common.imageSizeLimit2M'));
     return false;
   }
 
@@ -110,7 +112,7 @@ const handleBeforeUpload = (file: File) => {
 const handleUpload = async () => {
   if (!pendingFile.value) {
     if (modalVisible.value) {
-      message.warning('请先选择图片');
+      message.warning($t('app.upload.avatar.selectImageFirst'));
     }
     return;
   }
@@ -128,10 +130,10 @@ const handleUpload = async () => {
       if (uploadResult.fileId) {
         emit('update:fileId', uploadResult.fileId);
       }
-      message.success('头像上传成功');
+      message.success($t('app.upload.avatar.uploadSuccess'));
       closeModal();
     } else {
-      message.error('获取文件地址失败');
+      message.error($t('app.upload.avatar.getFileUrlFailed'));
     }
   } catch (error) {
     console.error('上传失败:', error);
@@ -147,22 +149,29 @@ const handleUpload = async () => {
     <!-- 头像展示区域 -->
     <div class="avatar-wrapper" @click="!imageUrl ? openModal() : undefined">
       <div class="avatar-image-wrapper">
-        <img v-if="imageUrl" :src="imageUrl" alt="头像" class="avatar-image" />
+        <img
+          v-if="imageUrl"
+          :src="imageUrl"
+          :alt="$t('app.upload.avatar.alt')"
+          class="avatar-image"
+        />
         <div v-else class="avatar-placeholder">
           <PlusOutlined class="placeholder-icon" />
-          <span class="placeholder-text">上传头像</span>
+          <span class="placeholder-text">
+            {{ $t('app.upload.avatar.uploadAvatar') }}
+          </span>
         </div>
       </div>
 
       <!-- 悬浮操作按钮 -->
       <div v-if="imageUrl" class="avatar-actions">
-        <Tooltip title="预览">
+        <Tooltip :title="$t('app.upload.common.preview')">
           <EyeOutlined class="action-icon" @click.stop="handlePreview" />
         </Tooltip>
-        <Tooltip title="支持 JPG/PNG/GIF/WEBP，大小不超过 2MB">
+        <Tooltip :title="$t('app.upload.avatar.formatHint')">
           <CameraOutlined class="action-icon" @click.stop="openModal" />
         </Tooltip>
-        <Tooltip title="删除">
+        <Tooltip :title="$t('app.upload.common.delete')">
           <DeleteOutlined class="action-icon" @click.stop="handleDelete" />
         </Tooltip>
       </div>
@@ -171,10 +180,14 @@ const handleUpload = async () => {
     <!-- 更换头像弹窗 -->
     <Modal
       v-model:open="modalVisible"
-      title="更换头像"
+      :title="$t('app.upload.avatar.changeAvatar')"
       :confirm-loading="uploadLoading"
-      :ok-text="pendingFile ? '上传' : undefined"
-      :cancel-text="pendingFile ? '取消' : '关闭'"
+      :ok-text="pendingFile ? $t('app.upload.common.upload') : undefined"
+      :cancel-text="
+        pendingFile
+          ? $t('app.upload.common.cancel')
+          : $t('app.upload.common.close')
+      "
       @ok="handleUpload"
       @cancel="closeModal"
     >
@@ -184,19 +197,21 @@ const handleUpload = async () => {
           <img
             v-if="imageUrl && !pendingFile"
             :src="imageUrl"
-            alt="当前头像"
+            :alt="$t('app.upload.avatar.currentAvatarAlt')"
             class="current-avatar"
           />
           <div v-else-if="!pendingFile" class="no-image">
             <CameraOutlined style="font-size: 64px; color: #d9d9d9" />
-            <p class="mt-2 text-gray-500">选择一张图片</p>
+            <p class="mt-2 text-gray-500">
+              {{ $t('app.upload.avatar.chooseOneImage') }}
+            </p>
           </div>
           <div v-else class="pending-preview-content">
             <img
               v-if="previewImage"
               :src="previewImage"
               class="current-avatar"
-              alt="待上传头像"
+              :alt="$t('app.upload.avatar.pendingAvatarAlt')"
             />
             <FileImageOutlined v-else style="font-size: 32px; color: #1677ff" />
             <p v-if="!previewImage" class="mt-2">{{ pendingFile.name }}</p>
@@ -211,9 +226,11 @@ const handleUpload = async () => {
             :before-upload="handleBeforeUpload"
             accept="image/*"
           >
-            <Button type="primary" ghost>选择图片</Button>
+            <Button type="primary" ghost>
+              {{ $t('app.upload.avatar.chooseImage') }}
+            </Button>
           </Upload>
-          <p class="hint-text">支持 JPG/PNG/GIF/WEBP，大小不超过 2MB</p>
+          <p class="hint-text">{{ $t('app.upload.avatar.formatHint') }}</p>
         </div>
 
         <!-- 待上传预览操作 -->
@@ -227,7 +244,7 @@ const handleUpload = async () => {
               }
             "
           >
-            重新选择
+            {{ $t('app.upload.avatar.reselect') }}
           </Button>
         </div>
       </div>
@@ -236,7 +253,7 @@ const handleUpload = async () => {
     <!-- 图片预览弹窗 -->
     <Modal
       v-model:open="previewVisible"
-      title="头像预览"
+      :title="$t('app.upload.avatar.previewTitle')"
       :footer="null"
       :width="400"
     >
@@ -244,7 +261,7 @@ const handleUpload = async () => {
         v-if="previewImage"
         style="display: block; width: 100%"
         :src="previewImage"
-        alt="头像预览"
+        :alt="$t('app.upload.avatar.previewTitle')"
       />
     </Modal>
   </div>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+import { $t } from '@vben/locales';
+
 import { UploadOutlined } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import Upload from 'ant-design-vue/es/upload';
@@ -18,7 +20,7 @@ const handleUpload = () => {
   // 模拟上传请求
   setTimeout(() => {
     uploading.value = false;
-    message.success('上传成功');
+    message.success($t('app.upload.common.uploadSuccess'));
     fileList.value = [];
   }, 1500);
 };
@@ -38,7 +40,7 @@ const handleChange = (info: any) => {
 const beforeUpload = (file: any) => {
   const isLt2M = file.size / 1024 / 1024 < 2;
   if (!isLt2M) {
-    message.error('文件大小必须小于 2MB!');
+    message.error($t('app.upload.common.fileSizeLimit2M'));
   }
   return false; // 阻止自动上传
 };
@@ -57,7 +59,7 @@ const beforeUpload = (file: any) => {
     >
       <a-button type="primary" ghost>
         <UploadOutlined />
-        选择文件
+        {{ $t('app.upload.manual.selectFiles') }}
       </a-button>
     </Upload>
 
@@ -68,11 +70,15 @@ const beforeUpload = (file: any) => {
       class="mt-4"
       @click="handleUpload"
     >
-      {{ uploading ? '上传中...' : '开始上传' }}
+      {{
+        uploading
+          ? $t('app.upload.common.uploadingEllipsis')
+          : $t('app.upload.manual.startUpload')
+      }}
     </a-button>
 
     <div class="mt-4 text-gray-500">
-      <p>已选择 {{ fileList.length }} 个文件</p>
+      <p>{{ $t('app.upload.manual.selectedCount', [fileList.length]) }}</p>
     </div>
   </div>
 </template>

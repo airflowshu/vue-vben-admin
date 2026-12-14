@@ -24,6 +24,7 @@
     "@flexboot4/admin-web": "workspace:*",
     "@flexboot4/web-kit": "workspace:*",
     "@vben/common-ui": "workspace:*",
+    "@vben/locales": "workspace:*",
     "@vben/types": "workspace:*",
     "ant-design-vue": "catalog:",
     "dayjs": "catalog:",

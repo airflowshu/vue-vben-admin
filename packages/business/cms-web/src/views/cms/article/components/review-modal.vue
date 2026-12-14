@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
 
+import { $t } from '@vben/locales';
+
 import { Modal } from 'ant-design-vue';
 
 interface Props {
@@ -42,14 +44,18 @@ function handleCancel() {
   <Modal
     :open="open"
     :confirm-loading="loading"
-    :title="action === 'approve' ? '审核通过' : '驳回文章'"
+    :title="
+      action === 'approve'
+        ? $t('cms.article.reviewApproveTitle')
+        : $t('cms.article.reviewRejectTitle')
+    "
     @ok="handleOk"
     @cancel="handleCancel"
   >
     <a-textarea
       v-model:value="reviewComment"
       :rows="4"
-      placeholder="请输入审核意见（可选）"
+      :placeholder="$t('cms.article.reviewCommentPlaceholder')"
     />
   </Modal>
 </template>

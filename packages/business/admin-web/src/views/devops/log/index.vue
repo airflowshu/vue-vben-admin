@@ -3,10 +3,10 @@ import type { SearchRequest } from '@flexboot4/web-kit';
 import type { VbenFormProps } from '@flexboot4/web-kit/adapter/form';
 import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
 
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 import { Page, useVbenDrawer } from '@vben/common-ui';
-import { $t } from '@vben/locales';
+import { $t, i18n } from '@vben/locales';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import { Tag } from 'ant-design-vue';
@@ -20,60 +20,83 @@ const [DetailModal, detailApi] = useVbenDrawer({
 });
 
 // 业务类型翻译
-const businessTypeMap: Record<number, string> = {
-  0: '其它',
-  1: '新增',
-  2: '修改',
-  3: '删除',
-  4: '调用API',
-  5: '导出',
-  6: '导入',
-  7: '查询',
-  8: '登录',
-  9: '登出',
+const businessTypeKeys: Record<number, string> = {
+  0: 'devops.log.businessTypes.other',
+  1: 'devops.log.businessTypes.insert',
+  2: 'devops.log.businessTypes.update',
+  3: 'devops.log.businessTypes.delete',
+  4: 'devops.log.businessTypes.api',
+  5: 'devops.log.businessTypes.export',
+  6: 'devops.log.businessTypes.import',
+  7: 'devops.log.businessTypes.query',
+  8: 'devops.log.businessTypes.login',
+  9: 'devops.log.businessTypes.logout',
+  10: 'devops.log.businessTypes.upload',
 };
 
-const formOptions: VbenFormProps = {
-  collapsed: false,
-  schema: [
+const operatorTypeKeys: Record<number, string> = {
+  0: 'devops.log.operatorTypes.other',
+  1: 'devops.log.operatorTypes.manage',
+  2: 'devops.log.operatorTypes.mobile',
+};
+
+function getBusinessTypeOptions() {
+  return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((value) => {
+    const key = businessTypeKeys[value];
+    return {
+      value,
+      label: key ? $t(key) : String(value),
+    };
+  });
+}
+
+function getBusinessTypeLabel(type?: number, fallback?: string): string {
+  const key = type === undefined ? undefined : businessTypeKeys[type];
+  return key ? $t(key) : (fallback ?? '-');
+}
+
+function getOperatorTypeLabel(type?: number, fallback?: string): string {
+  const key = type === undefined ? undefined : operatorTypeKeys[type];
+  return key ? $t(key) : (fallback ?? '-');
+}
+
+function createFormSchema(): NonNullable<VbenFormProps['schema']> {
+  return [
     {
       component: 'Input',
       fieldName: 'title',
-      label: '操作模块',
+      label: $t('devops.log.moduleTitle'),
       componentProps: {
-        placeholder: '请输入操作模块',
+        placeholder: $t('devops.log.modulePlaceholder'),
       },
     },
     {
       component: 'Input',
       fieldName: 'operName',
-      label: '操作人员',
+      label: $t('devops.log.operName'),
       componentProps: {
-        placeholder: '请输入操作人员',
+        placeholder: $t('devops.log.operNamePlaceholder'),
       },
     },
     {
       component: 'Select',
       fieldName: 'businessType',
-      label: '业务类型',
+      label: $t('devops.log.businessType'),
       componentProps: {
-        placeholder: '请选择业务类型',
-        options: Object.entries(businessTypeMap).map(([value, label]) => ({
-          value: Number(value),
-          label,
-        })),
+        placeholder: $t('devops.log.businessTypePlaceholder'),
+        options: getBusinessTypeOptions(),
         allowClear: true,
       },
     },
     {
       component: 'Select',
       fieldName: 'status',
-      label: '操作状态',
+      label: $t('devops.log.operStatus'),
       componentProps: {
-        placeholder: '请选择状态',
+        placeholder: $t('devops.log.statusPlaceholder'),
         options: [
-          { value: 0, label: '正常' },
-          { value: 1, label: '异常' },
+          { value: 0, label: $t('devops.log.statusNormal') },
+          { value: 1, label: $t('devops.log.statusAbnormal') },
         ],
         allowClear: true,
       },
@@ -81,13 +104,54 @@ const formOptions: VbenFormProps = {
     {
       component: 'RangePicker',
       fieldName: 'operTime',
-      label: '操作时间',
+      label: $t('devops.log.operTime'),
       componentProps: {
         format: 'YYYY-MM-DD HH:mm:ss',
         showTime: { format: 'HH:mm:ss' },
       },
     },
-  ],
+  ];
+}
+
+function createGridColumns(): NonNullable<VxeGridProps['columns']> {
+  return [
+    { field: 'title', title: $t('devops.log.moduleTitle'), minWidth: 120 },
+    {
+      field: 'businessType',
+      title: $t('devops.log.businessType'),
+      width: 100,
+      slots: { default: 'businessType' },
+    },
+    {
+      field: 'operatorType',
+      title: $t('devops.log.operatorType'),
+      width: 100,
+      slots: { default: 'operatorType' },
+    },
+    { field: 'operName', title: $t('devops.log.operName'), width: 100 },
+    {
+      field: 'requestMethod',
+      title: $t('devops.log.requestMethod'),
+      width: 100,
+      slots: { default: 'requestMethod' },
+    },
+    { field: 'operUrl', title: $t('devops.log.operUrl'), minWidth: 180 },
+    { field: 'operIp', title: $t('devops.log.operIp'), width: 140 },
+    { field: 'operLocation', title: $t('devops.log.operLocation'), width: 120 },
+    {
+      field: 'status',
+      title: $t('devops.log.status'),
+      width: 80,
+      slots: { default: 'status' },
+    },
+    { field: 'operTime', title: $t('devops.log.operTime'), width: 180 },
+    { field: 'costTime', title: $t('devops.log.costTime'), width: 90 },
+  ];
+}
+
+const formOptions: VbenFormProps = {
+  collapsed: false,
+  schema: createFormSchema(),
   showCollapseButton: true,
   submitOnChange: true,
   submitOnEnter: true,
@@ -97,39 +161,7 @@ const formOptions: VbenFormProps = {
 const selectedRowId = ref<string>('');
 
 const gridOptions: VxeGridProps = {
-  columns: [
-    { field: 'title', title: '操作模块', minWidth: 120 },
-    {
-      field: 'businessType',
-      title: '业务类型',
-      width: 100,
-      slots: { default: 'businessType' },
-    },
-    {
-      field: 'operatorType',
-      title: '操作类型',
-      width: 100,
-      slots: { default: 'operatorType' },
-    },
-    { field: 'operName', title: '操作人员', width: 100 },
-    {
-      field: 'requestMethod',
-      title: '请求方式',
-      width: 100,
-      slots: { default: 'requestMethod' },
-    },
-    { field: 'operUrl', title: '请求地址', minWidth: 180 },
-    { field: 'operIp', title: '操作IP', width: 140 },
-    { field: 'operLocation', title: '操作地点', width: 120 },
-    {
-      field: 'status',
-      title: '状态',
-      width: 80,
-      slots: { default: 'status' },
-    },
-    { field: 'operTime', title: '操作时间', width: 180 },
-    { field: 'costTime', title: '耗时(ms)', width: 90 },
-  ],
+  columns: createGridColumns(),
   pagerConfig: {
     enabled: true,
   },
@@ -271,27 +303,41 @@ const gridEvents = {
   },
 };
 
-const [Grid] = useVbenVxeGrid({
+const [Grid, gridApi] = useVbenVxeGrid({
   formOptions,
   gridOptions,
   gridEvents,
 } as any);
+
+watch(
+  () => i18n.global.locale.value,
+  () => {
+    gridApi.setGridOptions({ columns: createGridColumns() });
+    gridApi.formApi?.setState?.({ schema: createFormSchema() });
+  },
+);
 </script>
 
 <template>
   <Page auto-content-height>
     <Grid :table-title="$t('devops.log.title')">
       <template #businessType="{ row }">
-        <Tag color="blue">{{ row.businessTypeStr }}</Tag>
+        <Tag color="blue">
+          {{ getBusinessTypeLabel(row.businessType, row.businessTypeStr) }}
+        </Tag>
       </template>
 
       <template #operatorType="{ row }">
-        <Tag color="cyan">{{ row.operatorTypeStr }}</Tag>
+        <Tag color="cyan">
+          {{ getOperatorTypeLabel(row.operatorType, row.operatorTypeStr) }}
+        </Tag>
       </template>
 
       <template #status="{ row }">
-        <Tag v-if="row.status === 0" color="success">正常</Tag>
-        <Tag v-else color="error">异常</Tag>
+        <Tag v-if="row.status === 0" color="success">
+          {{ $t('devops.log.statusNormal') }}
+        </Tag>
+        <Tag v-else color="error">{{ $t('devops.log.statusAbnormal') }}</Tag>
       </template>
 
       <template #requestMethod="{ row }">

@@ -22,6 +22,7 @@
     "@ant-design/icons-vue": "catalog:",
     "@flexboot4/web-kit": "workspace:*",
     "@vben/common-ui": "workspace:*",
+    "@vben/locales": "workspace:*",
     "@vben/types": "workspace:*",
     "ant-design-vue": "catalog:",
     "vue": "catalog:"

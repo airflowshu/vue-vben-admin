@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import type { VbenFormSchema } from '@vben/common-ui';
+
 import type { SmsConfig } from '../../../../api/sms';
 
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 
 import { useVbenDrawer, useVbenForm, z } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { message } from 'ant-design-vue';
 
@@ -37,172 +40,199 @@ const currentSupplier = computed(() =>
 
 const isEditMode = computed(() => Boolean(props.initialConfig?.id));
 
-const drawerTitle = computed(() =>
-  currentSupplier.value
-    ? `${isEditMode.value ? '编辑' : '新增'}${currentSupplier.value.label}配置`
-    : `${isEditMode.value ? '编辑' : '新增'}短信供应商配置`,
-);
+const extParamsExample = '{"region":"cn-hangzhou"}';
 
-const [Form, formApi] = useVbenForm({
-  showDefaultActions: false,
-  commonConfig: {
-    componentProps: {
-      class: 'w-full',
-    },
-    labelClass: 'w-1/4',
-  },
-  layout: 'horizontal',
-  schema: [
-    {
-      component: 'Input',
-      fieldName: 'supplierLabel',
-      label: '厂商类型',
-      componentProps: {
-        disabled: true,
-      },
-    },
-    {
-      component: 'Input',
-      fieldName: 'configName',
-      label: '配置名称',
-      rules: z.string().min(1, '请输入配置名称').max(50, '名称最多 50 个字符'),
-      componentProps: {
-        placeholder: '例如：阿里云主账号',
-      },
-    },
-    {
-      component: 'Input',
-      fieldName: 'accessKeyId',
-      label: 'AccessKeyId',
-      rules: z.string().max(100, '最多 100 个字符').optional(),
-      componentProps: {
-        placeholder: '请输入 AccessKeyId',
-      },
-    },
-    {
-      component: 'InputPassword',
-      fieldName: 'accessKeySecret',
-      label: 'AccessKeySecret',
-      rules: z.string().max(200, '最多 200 个字符').optional(),
-      componentProps: {
-        placeholder: '请输入 AccessKeySecret',
-      },
-    },
-    {
-      component: 'Input',
-      fieldName: 'signature',
-      label: '短信签名',
-      rules: z.string().max(20, '签名最多 20 个字符').optional(),
-      componentProps: {
-        placeholder: '例如：【云途商城】',
-      },
-    },
-    {
-      component: 'Input',
-      fieldName: 'templateId',
-      label: '模板 ID',
-      rules: z.string().max(50, '最多 50 个字符').optional(),
-      componentProps: {
-        placeholder: '请输入模板 ID',
-      },
-    },
-    {
-      component: 'Input',
-      fieldName: 'sdkAppId',
-      label: 'SDK AppId',
-      rules: z.string().max(50, '最多 50 个字符').optional(),
-      componentProps: {
-        placeholder: '部分厂商需要，例如腾讯云',
-      },
-    },
-    {
-      component: 'InputNumber',
-      fieldName: 'weight',
-      label: '权重',
-      rules: 'required',
-      componentProps: {
-        min: 1,
-        max: 100,
-        placeholder: '权重越高越优先',
-      },
-    },
-    {
-      component: 'RadioGroup',
-      fieldName: 'isDefault',
-      label: '默认配置',
-      defaultValue: 0,
-      componentProps: {
-        options: [
-          { label: '是', value: 1 },
-          { label: '否', value: 0 },
-        ],
-      },
-    },
-    {
-      component: 'RadioGroup',
-      fieldName: 'status',
-      label: '状态',
-      defaultValue: 0,
-      componentProps: {
-        options: [
-          { label: '启用', value: 1 },
-          { label: '禁用', value: 0 },
-        ],
-      },
-    },
-    {
-      component: 'Textarea',
-      fieldName: 'extParams',
-      label: '扩展参数',
-      componentProps: {
-        rows: 3,
-        placeholder: 'JSON 格式，例如：{"region":"cn-hangzhou"}',
-      },
-    },
-    {
-      component: 'Textarea',
-      fieldName: 'remark',
-      label: '备注',
-      componentProps: {
-        rows: 2,
-        maxlength: 200,
-        showCount: true,
-        placeholder: '可选，补充说明',
-      },
-    },
-  ],
-  wrapperClass: 'grid-cols-1',
+const drawerTitle = computed(() => {
+  if (currentSupplier.value) {
+    return isEditMode.value
+      ? $t('sms.config.editSupplierTitle', {
+          supplier: currentSupplier.value.label,
+        })
+      : $t('sms.config.createSupplierTitle', {
+          supplier: currentSupplier.value.label,
+        });
+  }
+  return isEditMode.value
+    ? $t('sms.config.editTitle')
+    : $t('sms.config.createTitle');
 });
 
-function syncFormPreset() {
-  const supplier = currentSupplier.value;
-
-  formApi.updateSchema([
-    {
-      fieldName: 'supplierLabel',
+const [Form, formApi] = useVbenForm(
+  reactive({
+    showDefaultActions: false,
+    commonConfig: {
       componentProps: {
-        placeholder: supplier?.label ?? '请选择厂商',
+        class: 'w-full',
       },
+      labelClass: 'w-1/4',
     },
-    {
-      fieldName: 'configName',
-      componentProps: {
-        placeholder: supplier
-          ? `例如：${supplier.label}主账号`
-          : '例如：短信主账号',
-      },
-    },
-    {
-      fieldName: 'sdkAppId',
-      componentProps: {
-        placeholder:
-          supplier?.supplierType === 'tencent'
-            ? '腾讯云场景通常需要填写 SDK AppId'
-            : '部分厂商需要，例如腾讯云',
-      },
-    },
-  ]);
-}
+    layout: 'horizontal' as const,
+    schema: computed<VbenFormSchema[]>(() => {
+      const supplier = currentSupplier.value;
+      return [
+        {
+          component: 'Input',
+          fieldName: 'supplierLabel',
+          label: $t('sms.config.supplierType'),
+          componentProps: {
+            disabled: true,
+            placeholder:
+              supplier?.label ?? $t('sms.config.selectSupplierPlaceholder'),
+          },
+        },
+        {
+          component: 'Input',
+          fieldName: 'configName',
+          label: $t('sms.config.configName'),
+          rules: z
+            .string()
+            .min(1, $t('ui.formRules.required', [$t('sms.config.configName')]))
+            .max(
+              50,
+              $t('ui.formRules.maxLength', [$t('sms.config.configName'), 50]),
+            ),
+          componentProps: {
+            placeholder: supplier
+              ? $t('sms.config.configNameExampleWithSupplier', {
+                  supplier: supplier.label,
+                })
+              : $t('sms.config.configNameExampleDefault'),
+          },
+        },
+        {
+          component: 'Input',
+          fieldName: 'accessKeyId',
+          label: $t('sms.config.accessKeyId'),
+          rules: z
+            .string()
+            .max(100, $t('sms.config.maxChars', { max: 100 }))
+            .optional(),
+          componentProps: {
+            placeholder: $t('ui.formRules.required', [
+              $t('sms.config.accessKeyId'),
+            ]),
+          },
+        },
+        {
+          component: 'InputPassword',
+          fieldName: 'accessKeySecret',
+          label: $t('sms.config.accessKeySecret'),
+          rules: z
+            .string()
+            .max(200, $t('sms.config.maxChars', { max: 200 }))
+            .optional(),
+          componentProps: {
+            placeholder: $t('ui.formRules.required', [
+              $t('sms.config.accessKeySecret'),
+            ]),
+          },
+        },
+        {
+          component: 'Input',
+          fieldName: 'signature',
+          label: $t('sms.config.signature'),
+          rules: z
+            .string()
+            .max(
+              20,
+              $t('ui.formRules.maxLength', [$t('sms.config.signature'), 20]),
+            )
+            .optional(),
+          componentProps: {
+            placeholder: $t('sms.config.signaturePlaceholder'),
+          },
+        },
+        {
+          component: 'Input',
+          fieldName: 'templateId',
+          label: $t('sms.config.templateId'),
+          rules: z
+            .string()
+            .max(50, $t('sms.config.maxChars', { max: 50 }))
+            .optional(),
+          componentProps: {
+            placeholder: $t('ui.formRules.required', [
+              $t('sms.config.templateId'),
+            ]),
+          },
+        },
+        {
+          component: 'Input',
+          fieldName: 'sdkAppId',
+          label: $t('sms.config.sdkAppId'),
+          rules: z
+            .string()
+            .max(50, $t('sms.config.maxChars', { max: 50 }))
+            .optional(),
+          componentProps: {
+            placeholder:
+              supplier?.supplierType === 'tencent'
+                ? $t('sms.config.sdkAppIdTencentPlaceholder')
+                : $t('sms.config.sdkAppIdPlaceholder'),
+          },
+        },
+        {
+          component: 'InputNumber',
+          fieldName: 'weight',
+          label: $t('sms.config.weight'),
+          rules: 'required',
+          componentProps: {
+            min: 1,
+            max: 100,
+            placeholder: $t('sms.config.weightPlaceholder'),
+          },
+        },
+        {
+          component: 'RadioGroup',
+          fieldName: 'isDefault',
+          label: $t('sms.config.isDefault'),
+          defaultValue: 0,
+          componentProps: {
+            options: [
+              { label: $t('common.yes'), value: 1 },
+              { label: $t('common.no'), value: 0 },
+            ],
+          },
+        },
+        {
+          component: 'RadioGroup',
+          fieldName: 'status',
+          label: $t('sms.config.status'),
+          defaultValue: 0,
+          componentProps: {
+            options: [
+              { label: $t('sms.config.enableOption'), value: 1 },
+              { label: $t('sms.config.disableOption'), value: 0 },
+            ],
+          },
+        },
+        {
+          component: 'Textarea',
+          fieldName: 'extParams',
+          label: $t('sms.config.extParams'),
+          componentProps: {
+            rows: 3,
+            placeholder: $t('sms.config.extParamsPlaceholder', {
+              example: extParamsExample,
+            }),
+          },
+        },
+        {
+          component: 'Textarea',
+          fieldName: 'remark',
+          label: $t('sms.config.remark'),
+          componentProps: {
+            rows: 2,
+            maxlength: 200,
+            showCount: true,
+            placeholder: $t('sms.config.remarkPlaceholder'),
+          },
+        },
+      ];
+    }),
+    wrapperClass: 'grid-cols-1',
+  }),
+);
 
 async function applyFormValuesFromProps() {
   const supplier = currentSupplier.value;
@@ -212,7 +242,10 @@ async function applyFormValuesFromProps() {
     accessKeyId: current?.accessKeyId ?? '',
     accessKeySecret: current?.accessKeySecret ?? '',
     configName:
-      current?.configName ?? (supplier ? `${supplier.label}主账号` : ''),
+      current?.configName ??
+      (supplier
+        ? $t('sms.config.defaultConfigName', { supplier: supplier.label })
+        : ''),
     extParams:
       current?.extParams && typeof current.extParams === 'object'
         ? JSON.stringify(current.extParams)
@@ -235,7 +268,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   onConfirm: async () => {
     const supplier = currentSupplier.value;
     if (!supplier) {
-      message.warning('请从对应厂商卡片进入配置流程');
+      message.warning($t('sms.config.openFromCardTip'));
       return;
     }
 
@@ -251,7 +284,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         try {
           extParams = JSON.parse(rawExtParams);
         } catch {
-          message.error('扩展参数必须是合法的 JSON 格式');
+          message.error($t('sms.config.invalidExtParamsJson'));
           return;
         }
       }
@@ -276,17 +309,25 @@ const [Drawer, drawerApi] = useVbenDrawer({
           ...props.initialConfig,
           ...payload,
         });
-        message.success(`${supplier.label}配置更新成功`);
+        message.success(
+          $t('sms.config.updateSuccess', { supplier: supplier.label }),
+        );
       } else {
         await createSmsConfig(payload);
-        message.success(`${supplier.label}配置创建成功`);
+        message.success(
+          $t('sms.config.createSuccess', { supplier: supplier.label }),
+        );
       }
 
       emit('success');
       await drawerApi.close();
     } catch (error) {
       console.error(error);
-      message.error(isEditMode.value ? '更新失败' : '创建失败');
+      message.error(
+        isEditMode.value
+          ? $t('sms.config.updateFailed')
+          : $t('sms.config.createFailed'),
+      );
     } finally {
       loading.value = false;
     }
@@ -299,8 +340,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
 
     await formApi.resetForm();
-    await nextTick();
-    syncFormPreset();
     await nextTick();
     await applyFormValuesFromProps();
   },
@@ -322,7 +361,6 @@ watch(
   () => props.initialConfig,
   async () => {
     if (!props.open) return;
-    syncFormPreset();
     await nextTick();
     await applyFormValuesFromProps();
   },
@@ -332,9 +370,16 @@ watch(
   () => props.defaultSupplierType,
   async () => {
     if (!props.open) return;
-    syncFormPreset();
     await nextTick();
     await applyFormValuesFromProps();
+  },
+);
+
+watch(
+  () => currentSupplier.value?.label,
+  (label) => {
+    if (!props.open) return;
+    void formApi.setFieldValue('supplierLabel', label ?? '');
   },
 );
 </script>
@@ -342,9 +387,9 @@ watch(
 <template>
   <Drawer :title="drawerTitle" :loading="loading">
     <div class="create-tip">
-      <div class="tip-title">单厂商配置流程</div>
+      <div class="tip-title">{{ $t('sms.config.singleSupplierTipTitle') }}</div>
       <div class="tip-description">
-        当前抽屉只针对一个短信厂商进行配置维护，厂商类型已固定。
+        {{ $t('sms.config.singleSupplierTipDesc') }}
       </div>
     </div>
     <Form />

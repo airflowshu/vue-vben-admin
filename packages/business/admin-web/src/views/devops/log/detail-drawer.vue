@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 
 import { JsonViewer, useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   DesktopOutlined,
@@ -153,10 +154,10 @@ const [Drawer, drawerApi] = useVbenDrawer<OperLogDetail>({
 </script>
 
 <template>
-  <Drawer title="操作详情" class="w-[600px]">
+  <Drawer :title="$t('devops.log.detailTitle')" class="w-[600px]">
     <div class="flex flex-col gap-4">
       <!-- 请求参数 -->
-      <Card title="请求参数" size="small">
+      <Card :title="$t('devops.log.requestParams')" size="small">
         <JsonViewer
           v-if="operParamValue && Object.keys(operParamValue).length > 0"
           :value="operParamValue"
@@ -164,30 +165,42 @@ const [Drawer, drawerApi] = useVbenDrawer<OperLogDetail>({
           :expand-depth="2"
           boxed
         />
-        <Empty v-else description="无请求参数" />
+        <Empty v-else :description="$t('devops.log.noRequestParams')" />
       </Card>
 
       <!-- 返回结果 -->
       <Card
         v-if="jsonResultValue && Object.keys(jsonResultValue).length > 0"
-        title="返回结果"
+        :title="$t('devops.log.responseResult')"
         size="small"
       >
         <JsonViewer :value="jsonResultValue" copyable :expand-depth="2" boxed />
       </Card>
 
       <!-- 错误信息 -->
-      <Card v-if="errorMsgValue" title="错误信息" size="small">
+      <Card
+        v-if="errorMsgValue"
+        :title="$t('devops.log.errorMessage')"
+        size="small"
+      >
         <div class="error-message text-red-600">{{ errorMsgValue }}</div>
       </Card>
 
       <!-- 扩展参数 -->
-      <Card v-if="extParamsValue" title="扩展参数" size="small">
+      <Card
+        v-if="extParamsValue"
+        :title="$t('devops.log.extParams')"
+        size="small"
+      >
         <JsonViewer :value="extParamsValue" copyable :expand-depth="2" boxed />
       </Card>
 
       <!-- 终端信息 -->
-      <Card v-if="terminalValue" title="终端信息" size="small">
+      <Card
+        v-if="terminalValue"
+        :title="$t('devops.log.terminalInfo')"
+        size="small"
+      >
         <div class="terminal-card">
           <div class="terminal-header">
             <div class="terminal-icon" :class="`icon-${terminalType}`">
@@ -206,7 +219,7 @@ const [Drawer, drawerApi] = useVbenDrawer<OperLogDetail>({
           </div>
           <div class="terminal-info">
             <div class="info-item">
-              <span class="label">操作系统</span>
+              <span class="label">{{ $t('devops.log.operatingSystem') }}</span>
               <span class="value"
                 >{{ terminalValue.osName }} {{ terminalValue.osVersion }}</span
               >

@@ -5,6 +5,7 @@ import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
 import type { CmsTag } from '../../../api/cms/tag';
 
 import { Page, useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import { Tag as ATag, Button, Modal } from 'ant-design-vue';
@@ -20,18 +21,18 @@ const [FormDrawer, formDrawerApi] = useVbenDrawer({
 
 const gridOptions: VxeGridProps<CmsTag> = {
   columns: [
-    { field: 'tagName', title: '标签名称', minWidth: 160 },
+    { field: 'tagName', title: $t('cms.tag.tagName'), minWidth: 160 },
     {
       field: 'tagColor',
-      title: '标签颜色',
+      title: $t('cms.tag.tagColor'),
       width: 150,
       slots: { default: 'tagColor' },
     },
-    { field: 'useCount', title: '使用次数', width: 100 },
-    { field: 'createTime', title: '创建时间', width: 180 },
+    { field: 'useCount', title: $t('cms.tag.useCount'), width: 100 },
+    { field: 'createTime', title: $t('cms.common.createTime'), width: 180 },
     {
       field: 'action',
-      title: '操作',
+      title: $t('cms.common.action'),
       width: 160,
       fixed: 'right',
       slots: { default: 'action' },
@@ -75,8 +76,8 @@ function handleEdit(row: CmsTag) {
 
 function handleDelete(row: CmsTag) {
   Modal.confirm({
-    title: '确认删除',
-    content: `是否删除标签「${row.tagName}」？`,
+    title: $t('cms.common.confirmDelete'),
+    content: $t('cms.tag.deleteConfirm', [row.tagName]),
     onOk: async () => {
       await deleteTag(row.id);
       gridApi.reload();
@@ -91,21 +92,25 @@ function handleSuccess() {
 
 <template>
   <Page auto-content-height>
-    <Grid table-title="标签管理">
+    <Grid :table-title="$t('cms.tag.title')">
       <template #toolbar-tools>
-        <Button type="primary" @click="handleCreate">新增标签</Button>
+        <Button type="primary" @click="handleCreate">
+          {{ $t('cms.tag.create') }}
+        </Button>
       </template>
 
       <template #tagColor="{ row }">
         <ATag :color="row.tagColor || '#1677ff'">
-          {{ row.tagColor || '默认色' }}
+          {{ row.tagColor || $t('cms.tag.defaultColor') }}
         </ATag>
       </template>
 
       <template #action="{ row }">
-        <Button type="link" size="small" @click="handleEdit(row)">编辑</Button>
+        <Button type="link" size="small" @click="handleEdit(row)">
+          {{ $t('common.edit') }}
+        </Button>
         <Button danger type="link" size="small" @click="handleDelete(row)">
-          删除
+          {{ $t('common.delete') }}
         </Button>
       </template>
     </Grid>

@@ -4,9 +4,10 @@ import type {
   MediaServerHookInfo,
 } from '../../../api/media/types';
 
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   Button,
@@ -48,23 +49,39 @@ const formModel = reactive<MediaServer>({
   serverType: 'ZLMEDIAKIT',
 });
 
-const columns = [
-  { title: '名称', dataIndex: 'serverName' },
-  { title: '地址', dataIndex: 'baseUrl' },
-  { title: '播放域名', dataIndex: 'playDomain' },
-  { title: '状态', dataIndex: 'status' },
-  { title: '默认 App', dataIndex: 'defaultStreamApp' },
-  { title: '最近测试', dataIndex: 'lastTestTime' },
-  { title: '操作', key: 'action', width: 360 },
-];
+const columns = computed(() => [
+  { title: $t('media.server.name'), dataIndex: 'serverName' },
+  { title: $t('media.server.address'), dataIndex: 'baseUrl' },
+  { title: $t('media.server.playDomain'), dataIndex: 'playDomain' },
+  { title: $t('media.common.status'), dataIndex: 'status' },
+  { title: $t('media.server.defaultApp'), dataIndex: 'defaultStreamApp' },
+  { title: $t('media.server.lastTestTime'), dataIndex: 'lastTestTime' },
+  { title: $t('media.common.action'), key: 'action', width: 360 },
+]);
 
-const streamColumns = [
-  { title: 'Schema', dataIndex: 'schema' },
-  { title: 'App', dataIndex: 'app' },
-  { title: 'Stream', dataIndex: 'stream' },
-  { title: 'Reader', dataIndex: 'readerCount' },
-  { title: 'Alive', dataIndex: 'aliveSecond' },
-];
+const streamColumns = computed(() => [
+  { title: $t('media.server.streamSchema'), dataIndex: 'schema' },
+  { title: $t('media.server.streamApp'), dataIndex: 'app' },
+  { title: $t('media.server.streamId'), dataIndex: 'stream' },
+  { title: $t('media.server.streamReader'), dataIndex: 'readerCount' },
+  { title: $t('media.server.streamAlive'), dataIndex: 'aliveSecond' },
+]);
+
+function getServerStatusLabel(status?: string) {
+  if (status === 'HEALTHY') {
+    return $t('media.server.statusHealthy');
+  }
+  if (status === 'UNHEALTHY') {
+    return $t('media.server.statusUnhealthy');
+  }
+  if (status === 'OFFLINE') {
+    return $t('media.common.statusOffline');
+  }
+  if (!status || status === 'UNKNOWN') {
+    return $t('media.common.statusUnknown');
+  }
+  return status;
+}
 
 function createSearch() {
   return {
@@ -82,7 +99,7 @@ async function loadRows() {
     rows.value = await getMediaServerList(createSearch());
   } catch (error) {
     console.error(error);
-    message.error('加载流媒体服务失败');
+    message.error($t('media.server.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -123,11 +140,11 @@ async function submitForm() {
       ? updateMediaServer(formModel.id, formModel)
       : createMediaServer(formModel));
     open.value = false;
-    message.success('保存成功');
+    message.success($t('media.common.saveSuccess'));
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('保存失败');
+    message.error($t('media.common.saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -137,11 +154,11 @@ async function removeRow(row: MediaServer) {
   if (!row.id) return;
   try {
     await deleteMediaServer(row.id);
-    message.success('删除成功');
+    message.success($t('media.common.deleteSuccess'));
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('删除失败');
+    message.error($t('media.common.deleteFailed'));
   }
 }
 
@@ -149,12 +166,17 @@ async function testRow(row: MediaServer) {
   try {
     const result = await testMediaServer({ serverId: row.id });
     message[result.success ? 'success' : 'warning'](
-      `${result.message}${result.version ? ` | version: ${result.version}` : ''}`,
+      result.version
+        ? $t('media.server.testResultWithVersion', {
+            message: result.message,
+            version: result.version,
+          })
+        : result.message,
     );
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('测试失败');
+    message.error($t('media.server.testFailed'));
   }
 }
 
@@ -165,7 +187,7 @@ async function viewStreams(row: MediaServer) {
     streamOpen.value = true;
   } catch (error) {
     console.error(error);
-    message.error('读取流列表失败');
+    message.error($t('media.server.loadStreamsFailed'));
   }
 }
 
@@ -176,7 +198,7 @@ async function viewHookInfo(row: MediaServer) {
     hookOpen.value = true;
   } catch (error) {
     console.error(error);
-    message.error('读取 Hook 配置失败');
+    message.error($t('media.server.loadHookFailed'));
   }
 }
 
@@ -184,11 +206,11 @@ async function syncHook(row: MediaServer) {
   if (!row.id) return;
   try {
     await syncMediaServerHook(row.id);
-    message.success('Hook 配置已同步到 ZLM');
+    message.success($t('media.server.syncHookSuccess'));
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('同步 Hook 配置失败');
+    message.error($t('media.server.syncHookFailed'));
   }
 }
 
@@ -202,12 +224,14 @@ onMounted(() => {
     <div class="media-page">
       <div class="media-page__header">
         <div>
-          <h3>流媒体服务</h3>
-          <p>管理 ZLMediaKit 服务配置、连通性测试和当前流状态。</p>
+          <h3>{{ $t('media.server.title') }}</h3>
+          <p>{{ $t('media.server.description') }}</p>
         </div>
         <Space>
-          <Button @click="loadRows">刷新</Button>
-          <Button type="primary" @click="editRow()">新增流媒体服务</Button>
+          <Button @click="loadRows">{{ $t('common.refresh') }}</Button>
+          <Button type="primary" @click="editRow()">
+            {{ $t('media.server.addServer') }}
+          </Button>
         </Space>
       </div>
 
@@ -220,18 +244,31 @@ onMounted(() => {
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'status'">
             <Tag :color="record.status === 'HEALTHY' ? 'success' : 'default'">
-              {{ record.status || 'UNKNOWN' }}
+              {{ getServerStatusLabel(record.status) }}
             </Tag>
           </template>
           <template v-else-if="column.key === 'action'">
             <Space>
-              <Button size="small" @click="editRow(record)">编辑</Button>
-              <Button size="small" @click="testRow(record)">测试</Button>
-              <Button size="small" @click="viewStreams(record)">流列表</Button>
-              <Button size="small" @click="viewHookInfo(record)">Hook</Button>
-              <Button size="small" @click="syncHook(record)">同步 Hook</Button>
-              <Popconfirm title="确认删除?" @confirm="removeRow(record)">
-                <Button size="small" danger>删除</Button>
+              <Button size="small" @click="editRow(record)">
+                {{ $t('media.common.edit') }}
+              </Button>
+              <Button size="small" @click="testRow(record)">
+                {{ $t('media.common.test') }}
+              </Button>
+              <Button size="small" @click="viewStreams(record)">
+                {{ $t('media.server.streamsAction') }}
+              </Button>
+              <Button size="small" @click="viewHookInfo(record)">
+                {{ $t('media.server.hookAction') }}
+              </Button>
+              <Button size="small" @click="syncHook(record)">
+                {{ $t('media.server.syncHookAction') }}
+              </Button>
+              <Popconfirm
+                :title="$t('media.common.deleteConfirm')"
+                @confirm="removeRow(record)"
+              >
+                <Button size="small" danger>{{ $t('common.delete') }}</Button>
               </Popconfirm>
             </Space>
           </template>
@@ -240,53 +277,57 @@ onMounted(() => {
 
       <Drawer
         v-model:open="open"
-        :title="formModel.id ? '编辑流媒体服务' : '新增流媒体服务'"
+        :title="
+          formModel.id
+            ? $t('media.server.editTitle')
+            : $t('media.server.createTitle')
+        "
         :loading="saving"
         width="560px"
         @confirm="submitForm"
       >
         <Form layout="horizontal" label-class="drawer-form-label">
-          <Form.Item label="服务名称">
+          <Form.Item :label="$t('media.server.serverName')">
             <Input v-model:value="formModel.serverName" />
           </Form.Item>
-          <Form.Item label="Base URL">
+          <Form.Item :label="$t('media.server.baseUrl')">
             <Input v-model:value="formModel.baseUrl" />
           </Form.Item>
-          <Form.Item label="API Secret">
+          <Form.Item :label="$t('media.server.apiSecret')">
             <Input v-model:value="formModel.apiSecret" />
           </Form.Item>
-          <Form.Item label="Hook Secret">
+          <Form.Item :label="$t('media.server.hookSecret')">
             <Input v-model:value="formModel.hookSecret" />
           </Form.Item>
-          <Form.Item label="播放域名">
+          <Form.Item :label="$t('media.server.playDomain')">
             <Input v-model:value="formModel.playDomain" />
           </Form.Item>
-          <Form.Item label="公网主机">
+          <Form.Item :label="$t('media.server.publicHost')">
             <Input v-model:value="formModel.publicHost" />
           </Form.Item>
-          <Form.Item label="默认 Stream App">
+          <Form.Item :label="$t('media.server.defaultStreamApp')">
             <Input v-model:value="formModel.defaultStreamApp" />
           </Form.Item>
-          <Form.Item label="RTP IP">
+          <Form.Item :label="$t('media.common.rtpIp')">
             <Input v-model:value="formModel.rtpIp" />
           </Form.Item>
           <div class="media-page__inline">
-            <Form.Item label="RTP 起始端口">
+            <Form.Item :label="$t('media.common.rtpPortStart')">
               <Input v-model:value="formModel.rtpPortStart" />
             </Form.Item>
-            <Form.Item label="RTP 结束端口">
+            <Form.Item :label="$t('media.common.rtpPortEnd')">
               <Input v-model:value="formModel.rtpPortEnd" />
             </Form.Item>
           </div>
           <div class="media-page__inline">
-            <Form.Item label="启用">
+            <Form.Item :label="$t('media.common.enabled')">
               <Switch v-model:checked="formModel.enabled" />
             </Form.Item>
-            <Form.Item label="启用 Hook">
+            <Form.Item :label="$t('media.server.hookEnabled')">
               <Switch v-model:checked="formModel.hookEnabled" />
             </Form.Item>
           </div>
-          <Form.Item label="备注">
+          <Form.Item :label="$t('media.common.remark')">
             <Input.TextArea v-model:value="formModel.remark" :rows="3" />
           </Form.Item>
         </Form>
@@ -294,7 +335,7 @@ onMounted(() => {
 
       <Modal
         v-model:open="streamOpen"
-        title="当前流列表"
+        :title="$t('media.server.streamListTitle')"
         width="960px"
         footer=""
       >
@@ -307,7 +348,7 @@ onMounted(() => {
 
       <Modal
         v-model:open="hookOpen"
-        title="ZLM Hook 配置"
+        :title="$t('media.server.hookConfigTitle')"
         width="860px"
         footer=""
       >

@@ -4,6 +4,7 @@ import type { SysVersionLog } from '../../../api/system/versionlog';
 import { ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { useVbenForm, z } from '@flexboot4/web-kit/adapter/form';
 import { message } from 'ant-design-vue';
@@ -46,85 +47,113 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       componentProps: {
-        placeholder: '请输入版本号 (e.g. 1.0.0)',
+        placeholder: $t('system.versionlog.versionNoPlaceholder'),
       },
       fieldName: 'versionNo',
-      label: '版本号',
-      rules: z.string().min(1, '请输入版本号'),
+      label: $t('system.versionlog.versionNo'),
+      rules: z
+        .string()
+        .min(
+          1,
+          $t('ui.formRules.required', [$t('system.versionlog.versionNo')]),
+        ),
     },
     {
       component: 'DatePicker',
       componentProps: {
         format: 'YYYY-MM-DD HH:mm:ss',
-        placeholder: '请选择发布日期',
+        placeholder: $t('ui.formRules.selectRequired', [
+          $t('system.versionlog.releaseDate'),
+        ]),
         showTime: true,
         valueFormat: 'YYYY-MM-DDTHH:mm:ss',
       },
       fieldName: 'releaseDate',
-      label: '发布日期',
-      rules: z.string().min(1, '请选择发布日期'),
+      label: $t('system.versionlog.releaseDate'),
+      rules: z
+        .string()
+        .min(
+          1,
+          $t('ui.formRules.selectRequired', [
+            $t('system.versionlog.releaseDate'),
+          ]),
+        ),
     },
     {
       component: 'Select',
       componentProps: {
         options: [
-          { label: 'Major (重大更新)', value: 'major' },
-          { label: 'Minor (次要更新)', value: 'minor' },
-          { label: 'Patch (补丁修复)', value: 'patch' },
+          { label: $t('system.versionlog.typeMajorOption'), value: 'major' },
+          { label: $t('system.versionlog.typeMinorOption'), value: 'minor' },
+          { label: $t('system.versionlog.typePatchOption'), value: 'patch' },
         ],
-        placeholder: '请选择更新类型',
+        placeholder: $t('ui.formRules.selectRequired', [
+          $t('system.versionlog.updateType'),
+        ]),
       },
       fieldName: 'type',
-      label: '更新类型',
-      rules: z.string().min(1, '请选择更新类型'),
+      label: $t('system.versionlog.updateType'),
+      rules: z
+        .string()
+        .min(
+          1,
+          $t('ui.formRules.selectRequired', [
+            $t('system.versionlog.updateType'),
+          ]),
+        ),
     },
     {
       component: 'Input',
       componentProps: {
-        placeholder: '请输入更新标题',
+        placeholder: $t('system.versionlog.logTitlePlaceholder'),
       },
       fieldName: 'title',
-      label: '标题',
-      rules: z.string().min(1, '请输入标题'),
+      label: $t('system.versionlog.logTitle'),
+      rules: z
+        .string()
+        .min(
+          1,
+          $t('ui.formRules.required', [$t('system.versionlog.logTitle')]),
+        ),
     },
     {
       component: 'Textarea',
       componentProps: {
-        placeholder: '请输入更新描述',
+        placeholder: $t('system.versionlog.descriptionPlaceholder'),
         rows: 3,
       },
       fieldName: 'description',
-      label: '描述',
+      label: $t('system.versionlog.description'),
     },
     {
       component: 'Textarea',
       componentProps: {
-        placeholder: '请输入新特性，每行一条',
+        placeholder: $t('system.versionlog.featuresPlaceholder'),
         rows: 4,
       },
       fieldName: 'features',
-      label: '新特性 (每行一条)',
+      label: $t('system.versionlog.featuresLabel'),
     },
     {
       component: 'Textarea',
       componentProps: {
-        placeholder: '请输入修复的问题，每行一条',
+        placeholder: $t('system.versionlog.fixesPlaceholder'),
         rows: 4,
       },
       fieldName: 'fixes',
-      label: '修复问题 (每行一条)',
+      label: $t('system.versionlog.fixesLabel'),
     },
     {
       component: 'RadioGroup',
       componentProps: {
         options: [
-          { label: '草稿', value: 0 },
-          { label: '已发布', value: 1 },
+          { label: $t('system.versionlog.statusDraft'), value: 0 },
+          { label: $t('system.versionlog.statusPublished'), value: 1 },
         ],
       },
       defaultValue: 1,
       fieldName: 'status',
-      label: '状态',
+      label: $t('system.versionlog.status'),
     },
   ],
 });
@@ -143,7 +172,7 @@ const [Drawer, drawerApi] = useVbenDrawer<{ record?: SysVersionLog }>({
       if (record) {
         isUpdate.value = true;
         recordId.value = record.id || null;
-        drawerApi.setState({ title: '编辑版本' });
+        drawerApi.setState({ title: $t('system.versionlog.editVersion') });
 
         // Transform arrays to strings for Textarea
         const featuresStr = Array.isArray(record.features)
@@ -164,7 +193,7 @@ const [Drawer, drawerApi] = useVbenDrawer<{ record?: SysVersionLog }>({
       } else {
         isUpdate.value = false;
         recordId.value = null;
-        drawerApi.setState({ title: '新增版本' });
+        drawerApi.setState({ title: $t('system.versionlog.createVersion') });
         formApi.resetForm();
         // Set default values if needed
         formApi.setValues({
@@ -189,10 +218,10 @@ async function onSubmit(values: Record<string, any>) {
 
     if (isUpdate.value && recordId.value) {
       await updateVersionLog(recordId.value, payload);
-      message.success('更新成功');
+      message.success($t('system.versionlog.updateSuccess'));
     } else {
       await createVersionLog(payload);
-      message.success('新增成功');
+      message.success($t('system.versionlog.createSuccess'));
     }
     emit('success');
     await drawerApi.close();

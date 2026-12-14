@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 
 import { useVbenDrawer, useVbenForm } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { message } from 'ant-design-vue';
 
@@ -19,43 +20,43 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       fieldName: 'itemText',
-      label: '名称',
+      label: $t('system.dict.itemName'),
       rules: 'required',
     },
     {
       component: 'Input',
       fieldName: 'itemValue',
-      label: '数据值',
+      label: $t('system.dict.itemValue'),
       rules: 'required',
     },
     {
       component: 'Input',
       fieldName: 'itemCode',
-      label: '编码',
+      label: $t('system.dict.itemCode'),
       // rules: 'required', // Optional based on json
     },
     {
       component: 'InputNumber',
       fieldName: 'orderNo',
-      label: '排序',
+      label: $t('system.dict.orderNo'),
       defaultValue: 0,
     },
     {
       component: 'RadioGroup',
       fieldName: 'status',
-      label: '状态',
+      label: $t('system.dict.status'),
       defaultValue: 1,
       componentProps: {
         options: [
-          { label: '启用', value: 1 },
-          { label: '禁用', value: 0 },
+          { label: $t('common.enabled'), value: 1 },
+          { label: $t('common.disabled'), value: 0 },
         ],
       },
     },
     {
       component: 'Textarea',
       fieldName: 'remark',
-      label: '备注',
+      label: $t('system.dict.remark'),
     },
   ],
 });
@@ -75,10 +76,10 @@ const [Drawer, drawerApi] = useVbenDrawer<any>({
 
       if (isUpdate.value) {
         await updateDictItem(recordId.value, data);
-        message.success('修改成功');
+        message.success($t('system.dict.updateSuccess'));
       } else {
         await createDictItem({ ...data, typeId: typeId.value });
-        message.success('新增成功');
+        message.success($t('system.dict.createSuccess'));
       }
 
       emit('success');
@@ -106,7 +107,11 @@ const [Drawer, drawerApi] = useVbenDrawer<any>({
 </script>
 
 <template>
-  <Drawer :title="isUpdate ? '编辑字典项' : '新增字典项'">
+  <Drawer
+    :title="
+      isUpdate ? $t('system.dict.editItem') : $t('system.dict.createItem')
+    "
+  >
     <Form />
   </Drawer>
 </template>

@@ -7,9 +7,10 @@ import type {
   MediaServer,
 } from '../../../api/media/types';
 
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   Button,
@@ -62,14 +63,24 @@ const formModel = reactive<MediaCascadePlatform>({
   registerExpiresSeconds: 3600,
 });
 
-const columns = [
-  { title: '平台名称', dataIndex: 'platformName' },
-  { title: '平台编码', dataIndex: 'platformCode' },
-  { title: 'SIP ID', dataIndex: 'sipId' },
-  { title: '主机', dataIndex: 'host' },
-  { title: '状态', dataIndex: 'onlineStatus' },
-  { title: '操作', key: 'action', width: 320 },
-];
+const columns = computed(() => [
+  { title: $t('media.cascade.platformName'), dataIndex: 'platformName' },
+  { title: $t('media.cascade.platformCode'), dataIndex: 'platformCode' },
+  { title: $t('media.common.sipId'), dataIndex: 'sipId' },
+  { title: $t('media.cascade.host'), dataIndex: 'host' },
+  { title: $t('media.common.status'), dataIndex: 'onlineStatus' },
+  { title: $t('media.common.action'), key: 'action', width: 320 },
+]);
+
+function getOnlineStatusLabel(status?: string) {
+  if (status === 'ONLINE') {
+    return $t('media.common.statusOnline');
+  }
+  if (!status || status === 'OFFLINE') {
+    return $t('media.common.statusOffline');
+  }
+  return status;
+}
 
 function createSearch() {
   return {
@@ -101,7 +112,7 @@ async function loadRows() {
     }
   } catch (error) {
     console.error(error);
-    message.error('加载级联平台失败');
+    message.error($t('media.cascade.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -143,11 +154,11 @@ async function submitForm() {
       ? updateMediaCascadePlatform(formModel.id, formModel)
       : createMediaCascadePlatform(formModel));
     open.value = false;
-    message.success('级联平台已保存');
+    message.success($t('media.cascade.saveSuccess'));
     await loadRows();
   } catch (error) {
     console.error(error);
-    message.error('保存失败');
+    message.error($t('media.common.saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -156,21 +167,21 @@ async function submitForm() {
 async function removeRow(row: MediaCascadePlatform) {
   if (!row.id) return;
   await deleteMediaCascadePlatform(row.id);
-  message.success('删除成功');
+  message.success($t('media.common.deleteSuccess'));
   await loadRows();
 }
 
 async function doRegister(row: MediaCascadePlatform) {
   if (!row.id) return;
   await registerCascadePlatform(row.id);
-  message.success('已触发级联注册');
+  message.success($t('media.cascade.registerSuccess'));
   await loadRows();
 }
 
 async function doStop(row: MediaCascadePlatform) {
   if (!row.id) return;
   await stopCascadePlatform(row.id);
-  message.success('已停止级联平台');
+  message.success($t('media.cascade.stopSuccess'));
   await loadRows();
 }
 
@@ -206,11 +217,11 @@ async function saveBindings() {
         }))
         .filter((item) => item.enabled),
     });
-    message.success('绑定已保存');
+    message.success($t('media.cascade.bindingSaveSuccess'));
     bindOpen.value = false;
   } catch (error) {
     console.error(error);
-    message.error('保存绑定失败');
+    message.error($t('media.cascade.bindingSaveFailed'));
   } finally {
     bindSaving.value = false;
   }
@@ -226,12 +237,14 @@ onMounted(async () => {
     <div class="cascade-page">
       <div class="cascade-page__header">
         <div>
-          <h3>国标级联</h3>
-          <p>维护上级平台配置、通道映射以及级联注册入口。</p>
+          <h3>{{ $t('media.cascade.title') }}</h3>
+          <p>{{ $t('media.cascade.description') }}</p>
         </div>
         <Space>
-          <Button @click="loadRows">刷新</Button>
-          <Button type="primary" @click="editRow()">新增平台</Button>
+          <Button @click="loadRows">{{ $t('common.refresh') }}</Button>
+          <Button type="primary" @click="editRow()">
+            {{ $t('media.cascade.addPlatform') }}
+          </Button>
         </Space>
       </div>
 
@@ -246,17 +259,28 @@ onMounted(async () => {
             <Tag
               :color="record.onlineStatus === 'ONLINE' ? 'success' : 'default'"
             >
-              {{ record.onlineStatus || 'OFFLINE' }}
+              {{ getOnlineStatusLabel(record.onlineStatus) }}
             </Tag>
           </template>
           <template v-else-if="column.key === 'action'">
             <Space>
-              <Button size="small" @click="editRow(record)">编辑</Button>
-              <Button size="small" @click="openBindings(record)">绑定</Button>
-              <Button size="small" @click="doRegister(record)">注册</Button>
-              <Button size="small" @click="doStop(record)">停止</Button>
-              <Popconfirm title="确认删除?" @confirm="removeRow(record)">
-                <Button size="small" danger>删除</Button>
+              <Button size="small" @click="editRow(record)">
+                {{ $t('media.common.edit') }}
+              </Button>
+              <Button size="small" @click="openBindings(record)">
+                {{ $t('media.cascade.bindAction') }}
+              </Button>
+              <Button size="small" @click="doRegister(record)">
+                {{ $t('media.cascade.registerAction') }}
+              </Button>
+              <Button size="small" @click="doStop(record)">
+                {{ $t('media.common.stop') }}
+              </Button>
+              <Popconfirm
+                :title="$t('media.common.deleteConfirm')"
+                @confirm="removeRow(record)"
+              >
+                <Button size="small" danger>{{ $t('common.delete') }}</Button>
               </Popconfirm>
             </Space>
           </template>
@@ -265,14 +289,18 @@ onMounted(async () => {
 
       <Drawer
         v-model:open="open"
-        :title="formModel.id ? '编辑级联平台' : '新增级联平台'"
+        :title="
+          formModel.id
+            ? $t('media.cascade.editTitle')
+            : $t('media.cascade.createTitle')
+        "
         :loading="saving"
         width="560px"
         @confirm="submitForm"
       >
         <Form layout="horizontal" label-class="drawer-form-label">
           <div class="cascade-page__grid">
-            <Form.Item label="所属流媒体">
+            <Form.Item :label="$t('media.common.server')">
               <Select
                 v-model:value="formModel.serverId"
                 :options="
@@ -284,7 +312,7 @@ onMounted(async () => {
                 allow-clear
               />
             </Form.Item>
-            <Form.Item label="所属网关">
+            <Form.Item :label="$t('media.common.gateway')">
               <Select
                 v-model:value="formModel.gatewayId"
                 :options="
@@ -298,34 +326,34 @@ onMounted(async () => {
             </Form.Item>
           </div>
           <div class="cascade-page__grid">
-            <Form.Item label="平台名称">
+            <Form.Item :label="$t('media.cascade.platformName')">
               <Input v-model:value="formModel.platformName" />
             </Form.Item>
-            <Form.Item label="平台编码">
+            <Form.Item :label="$t('media.cascade.platformCode')">
               <Input v-model:value="formModel.platformCode" />
             </Form.Item>
           </div>
           <div class="cascade-page__grid">
-            <Form.Item label="SIP ID">
+            <Form.Item :label="$t('media.common.sipId')">
               <Input v-model:value="formModel.sipId" />
             </Form.Item>
-            <Form.Item label="SIP 域">
+            <Form.Item :label="$t('media.common.sipDomain')">
               <Input v-model:value="formModel.sipDomain" />
             </Form.Item>
           </div>
-          <Form.Item label="SIP 密码">
+          <Form.Item :label="$t('media.common.sipPassword')">
             <Input v-model:value="formModel.sipPassword" />
           </Form.Item>
           <div class="cascade-page__grid">
-            <Form.Item label="主机">
+            <Form.Item :label="$t('media.cascade.host')">
               <Input v-model:value="formModel.host" />
             </Form.Item>
-            <Form.Item label="端口">
+            <Form.Item :label="$t('media.common.port')">
               <Input v-model:value="formModel.port" />
             </Form.Item>
           </div>
           <div class="cascade-page__grid">
-            <Form.Item label="传输协议">
+            <Form.Item :label="$t('media.common.transport')">
               <Select
                 v-model:value="formModel.transport"
                 :options="[
@@ -334,22 +362,22 @@ onMounted(async () => {
                 ]"
               />
             </Form.Item>
-            <Form.Item label="厂商">
+            <Form.Item :label="$t('media.common.manufacturer')">
               <Input v-model:value="formModel.manufacturer" />
             </Form.Item>
           </div>
           <div class="cascade-page__grid">
-            <Form.Item label="心跳间隔">
+            <Form.Item :label="$t('media.cascade.heartbeatInterval')">
               <Input v-model:value="formModel.heartbeatIntervalSeconds" />
             </Form.Item>
-            <Form.Item label="注册有效期">
+            <Form.Item :label="$t('media.cascade.registerExpires')">
               <Input v-model:value="formModel.registerExpiresSeconds" />
             </Form.Item>
           </div>
-          <Form.Item label="启用">
+          <Form.Item :label="$t('media.common.enabled')">
             <Switch v-model:checked="formModel.enabled" />
           </Form.Item>
-          <Form.Item label="备注">
+          <Form.Item :label="$t('media.common.remark')">
             <Input.TextArea v-model:value="formModel.remark" :rows="3" />
           </Form.Item>
         </Form>
@@ -357,7 +385,7 @@ onMounted(async () => {
 
       <Drawer
         v-model:open="bindOpen"
-        title="级联绑定"
+        :title="$t('media.cascade.bind')"
         :loading="bindSaving"
         width="560px"
         @confirm="saveBindings"
@@ -415,7 +443,7 @@ onMounted(async () => {
             </div>
           </div>
         </template>
-        <Empty v-else description="暂无可绑定通道" />
+        <Empty v-else :description="$t('media.cascade.noChannelsToBind')" />
       </Drawer>
     </div>
   </Page>

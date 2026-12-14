@@ -6,6 +6,7 @@ import type { VbenFormSchema } from '#/adapter/form';
 import { computed, ref } from 'vue';
 
 import { ProfilePasswordSetting, z } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { updateCurrentUserPasswordApi } from '@flexboot4/admin-web';
 import { message } from 'ant-design-vue';
@@ -19,43 +20,49 @@ const formSchema = computed((): VbenFormSchema[] => {
   return [
     {
       fieldName: 'oldPassword',
-      label: '旧密码',
+      label: $t('app.profile.password.oldPassword'),
       component: 'VbenInputPassword',
       componentProps: {
-        placeholder: '请输入旧密码',
-      },
-      rules: z.string().min(1, { message: '请输入旧密码' }),
-    },
-    {
-      fieldName: 'newPassword',
-      label: '新密码',
-      component: 'VbenInputPassword',
-      componentProps: {
-        passwordStrength: true,
-        placeholder: '请输入新密码',
+        placeholder: $t('app.profile.password.oldPasswordPlaceholder'),
       },
       rules: z
         .string()
-        .min(1, { message: '请输入新密码' })
-        .min(8, { message: '密码长度至少8位' }),
+        .min(1, { message: $t('app.profile.password.oldPasswordPlaceholder') }),
     },
     {
-      fieldName: 'confirmPassword',
-      label: '确认密码',
+      fieldName: 'newPassword',
+      label: $t('app.profile.password.newPassword'),
       component: 'VbenInputPassword',
       componentProps: {
         passwordStrength: true,
-        placeholder: '请再次输入新密码',
+        placeholder: $t('app.profile.password.newPasswordPlaceholder'),
+      },
+      rules: z
+        .string()
+        .min(1, { message: $t('app.profile.password.newPasswordPlaceholder') })
+        .min(8, { message: $t('app.profile.password.minLength') }),
+    },
+    {
+      fieldName: 'confirmPassword',
+      label: $t('app.profile.password.confirmPassword'),
+      component: 'VbenInputPassword',
+      componentProps: {
+        passwordStrength: true,
+        placeholder: $t('app.profile.password.confirmPasswordPlaceholder'),
       },
       dependencies: {
         rules(values) {
           const { newPassword } = values;
           return z
-            .string({ error: '请再次输入新密码' })
-            .min(1, { message: '请再次输入新密码' })
-            .min(8, { message: '密码长度至少8位' })
+            .string({
+              error: $t('app.profile.password.confirmPasswordPlaceholder'),
+            })
+            .min(1, {
+              message: $t('app.profile.password.confirmPasswordPlaceholder'),
+            })
+            .min(8, { message: $t('app.profile.password.minLength') })
             .refine((value) => value === newPassword, {
-              message: '两次输入的密码不一致',
+              message: $t('app.profile.password.passwordMismatch'),
             });
         },
         triggerFields: ['newPassword'],
@@ -72,7 +79,7 @@ async function handleSubmit(values: Recordable<any>) {
       newPassword: values.newPassword,
       oldPassword: values.oldPassword,
     });
-    message.success('密码修改成功，请重新登录');
+    message.success($t('app.profile.password.updateSuccess'));
     await authStore.logout(false);
   } finally {
     loading.value = false;

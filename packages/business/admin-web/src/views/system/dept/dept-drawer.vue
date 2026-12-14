@@ -4,6 +4,7 @@ import type { DeptRecord } from '@flexboot4/admin-web/api/system/dept';
 import { ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { createDept, updateDept } from '@flexboot4/admin-web/api/system/dept';
 import { useVbenForm } from '@flexboot4/web-kit/adapter/form';
@@ -106,7 +107,7 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       fieldName: 'deptName',
-      label: '部门名称',
+      label: $t('system.dept.deptName'),
       rules: 'required',
     },
     {
@@ -120,30 +121,30 @@ const [Form, formApi] = useVbenForm({
         treeData: [],
       },
       fieldName: 'parentId',
-      label: '上级部门',
+      label: $t('system.dept.parentDept'),
     },
     {
       component: 'InputNumber',
       defaultValue: 0,
       fieldName: 'orderNo',
-      label: '排序',
+      label: $t('system.dept.orderNo'),
     },
     {
       component: 'RadioGroup',
       componentProps: {
         options: [
-          { label: '启用', value: 1 },
-          { label: '禁用', value: 0 },
+          { label: $t('common.enabled'), value: 1 },
+          { label: $t('common.disabled'), value: 0 },
         ],
       },
       defaultValue: 1,
       fieldName: 'status',
-      label: '状态',
+      label: $t('system.dept.status'),
     },
     {
       component: 'Textarea',
       fieldName: 'remark',
-      label: '备注',
+      label: $t('system.dept.remark'),
     },
   ],
 });
@@ -164,10 +165,10 @@ const [Drawer, drawerApi] = useVbenDrawer<{
 
       if (isUpdate.value) {
         await updateDept(recordId.value, values);
-        message.success('修改成功');
+        message.success($t('system.dept.updateSuccess'));
       } else {
         await createDept(values);
-        message.success('新增成功');
+        message.success($t('system.dept.createSuccess'));
       }
 
       emit('success');
@@ -208,12 +209,17 @@ const [Drawer, drawerApi] = useVbenDrawer<{
       }
     }
   },
-  title: '部门管理',
 });
 </script>
 
 <template>
-  <Drawer>
+  <Drawer
+    :title="
+      isUpdate
+        ? $t('ui.actionTitle.edit', [$t('system.dept.name')])
+        : $t('ui.actionTitle.create', [$t('system.dept.name')])
+    "
+  >
     <Form />
   </Drawer>
 </template>

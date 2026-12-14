@@ -7,6 +7,7 @@ import type { CmsArticleFile } from '../../../api/cms/article-file';
 import { reactive } from 'vue';
 
 import { Page, useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import { Button, Input, message, Modal } from 'ant-design-vue';
@@ -27,25 +28,29 @@ const [LinkDrawer, linkDrawerApi] = useVbenDrawer({
 
 const gridOptions: VxeGridProps<CmsArticleFile> = {
   columns: [
-    { field: 'articleId', title: '文章ID', minWidth: 180 },
+    {
+      field: 'articleId',
+      title: $t('cms.articleFile.articleId'),
+      minWidth: 180,
+    },
     {
       field: 'article',
-      title: '文章标题',
+      title: $t('cms.article.articleTitle'),
       minWidth: 220,
       formatter: ({ row }) => row.article?.title || '-',
     },
-    { field: 'fileId', title: '文件ID', minWidth: 180 },
+    { field: 'fileId', title: $t('cms.articleFile.fileId'), minWidth: 180 },
     {
       field: 'file',
-      title: '文件名',
+      title: $t('cms.articleFile.fileName'),
       minWidth: 220,
       formatter: ({ row }) => row.file?.fileName || '-',
     },
-    { field: 'sortOrder', title: '排序', width: 80 },
-    { field: 'createTime', title: '创建时间', width: 180 },
+    { field: 'sortOrder', title: $t('cms.common.sortOrder'), width: 80 },
+    { field: 'createTime', title: $t('cms.common.createTime'), width: 180 },
     {
       field: 'action',
-      title: '操作',
+      title: $t('cms.common.action'),
       fixed: 'right',
       width: 120,
       slots: { default: 'action' },
@@ -91,11 +96,11 @@ function handleCreate() {
 
 function handleDelete(row: CmsArticleFile) {
   Modal.confirm({
-    title: '确认删除',
-    content: `是否解除附件关联（${row.id}）？`,
+    title: $t('cms.common.confirmDelete'),
+    content: $t('cms.articleFile.unlinkConfirm', [row.id]),
     onOk: async () => {
       await deleteArticleFile(row.id);
-      message.success('删除成功');
+      message.success($t('cms.common.deleteSuccess'));
       gridApi.reload();
     },
   });
@@ -113,21 +118,25 @@ function handleDrawerSuccess() {
         v-model:value="filters.articleId"
         class="w-72"
         allow-clear
-        placeholder="按文章ID筛选"
+        :placeholder="$t('cms.articleFile.filterArticleIdPlaceholder')"
         @press-enter="handleSearch"
       />
-      <Button type="primary" @click="handleSearch">搜索</Button>
-      <Button @click="handleReset">重置</Button>
+      <Button type="primary" @click="handleSearch">
+        {{ $t('common.search') }}
+      </Button>
+      <Button @click="handleReset">{{ $t('common.reset') }}</Button>
     </div>
 
-    <Grid table-title="文章附件管理">
+    <Grid :table-title="$t('cms.articleFile.manageTitle')">
       <template #toolbar-tools>
-        <Button type="primary" @click="handleCreate">关联附件</Button>
+        <Button type="primary" @click="handleCreate">
+          {{ $t('cms.articleFile.linkAttachment') }}
+        </Button>
       </template>
 
       <template #action="{ row }">
         <Button danger type="link" size="small" @click="handleDelete(row)">
-          删除
+          {{ $t('common.delete') }}
         </Button>
       </template>
     </Grid>

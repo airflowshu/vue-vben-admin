@@ -4,7 +4,7 @@
 import type { RequestClientOptions } from '@vben/request';
 
 import { useAppConfig } from '@vben/hooks';
-import { i18n } from '@vben/locales';
+import { $t, i18n } from '@vben/locales';
 import { preferences } from '@vben/preferences';
 import {
   authenticateResponseInterceptor,
@@ -22,7 +22,6 @@ import { refreshTokenApi } from './core';
 
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 const REFRESHED_ACCESS_TOKEN_HEADER = 'x-access-token';
-const LOGIN_EXPIRED_MESSAGE = '登录已过期，请重新登录';
 
 function getResponseMessage(error: any) {
   const data = error?.response?.data ?? error?.data ?? error;
@@ -41,7 +40,9 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
    */
   async function doReAuthenticate(error?: any) {
     console.warn('Access token or refresh token is invalid or expired. ');
-    message.warning(getResponseMessage(error) || LOGIN_EXPIRED_MESSAGE);
+    message.warning(
+      getResponseMessage(error) || $t('app.request.loginExpired'),
+    );
     const accessStore = useAccessStore();
     const authStore = useAuthStore();
     accessStore.setAccessToken(null);

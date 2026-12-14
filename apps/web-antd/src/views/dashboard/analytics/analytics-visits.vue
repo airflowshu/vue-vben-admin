@@ -1,14 +1,15 @@
 <script lang="ts" setup>
 import type { EchartsUIType } from '@vben/plugins/echarts';
 
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 
+import { $t, i18n } from '@vben/locales';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 
 const chartRef = ref<EchartsUIType>();
 const { renderEcharts } = useEcharts(chartRef);
 
-onMounted(() => {
+function renderChart() {
   renderEcharts({
     grid: {
       bottom: 0,
@@ -38,7 +39,20 @@ onMounted(() => {
       trigger: 'axis',
     },
     xAxis: {
-      data: Array.from({ length: 12 }).map((_item, index) => `${index + 1}月`),
+      data: [
+        $t('app.dashboard.analytics.months.jan'),
+        $t('app.dashboard.analytics.months.feb'),
+        $t('app.dashboard.analytics.months.mar'),
+        $t('app.dashboard.analytics.months.apr'),
+        $t('app.dashboard.analytics.months.may'),
+        $t('app.dashboard.analytics.months.jun'),
+        $t('app.dashboard.analytics.months.jul'),
+        $t('app.dashboard.analytics.months.aug'),
+        $t('app.dashboard.analytics.months.sep'),
+        $t('app.dashboard.analytics.months.oct'),
+        $t('app.dashboard.analytics.months.nov'),
+        $t('app.dashboard.analytics.months.dec'),
+      ],
       type: 'category',
     },
     yAxis: {
@@ -47,7 +61,18 @@ onMounted(() => {
       type: 'value',
     },
   });
+}
+
+onMounted(() => {
+  renderChart();
 });
+
+watch(
+  () => i18n.global.locale.value,
+  () => {
+    renderChart();
+  },
+);
 </script>
 
 <template>

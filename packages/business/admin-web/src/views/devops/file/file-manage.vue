@@ -9,11 +9,12 @@ import type {
   VxeGridProps,
 } from '@flexboot4/web-kit/adapter/vxe-table';
 
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 import { AccessControl } from '@vben/access';
 import { Page } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
+import { $t, i18n } from '@vben/locales';
 
 import {
   deleteFiles,
@@ -29,21 +30,21 @@ interface FileCategory {
   exts?: string[];
   icon: string;
   id: string;
+  labelKey: string;
   mimes?: string[];
-  name: string;
 }
 
 const categories: FileCategory[] = [
-  { id: 'all', name: '全部文件', icon: 'carbon:document' },
+  { id: 'all', labelKey: 'devops.file.categoryAll', icon: 'carbon:document' },
   {
     id: 'image',
-    name: '图片',
+    labelKey: 'devops.file.categoryImage',
     icon: 'carbon:image',
     exts: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'],
   },
   {
     id: 'document',
-    name: '文档',
+    labelKey: 'devops.file.categoryDocument',
     icon: 'carbon:document-pdf',
     exts: [
       'pdf',
@@ -60,42 +61,42 @@ const categories: FileCategory[] = [
   },
   {
     id: 'video',
-    name: '视频',
+    labelKey: 'devops.file.categoryVideo',
     icon: 'carbon:video',
     exts: ['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv'],
   },
   {
     id: 'audio',
-    name: '音频',
+    labelKey: 'devops.file.categoryAudio',
     icon: 'carbon:music',
     exts: ['mp3', 'wav', 'ogg', 'flac', 'aac'],
   },
   {
     id: 'archive',
-    name: '压缩包',
+    labelKey: 'devops.file.categoryArchive',
     icon: 'carbon:zip',
     exts: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2'],
   },
-  { id: 'other', name: '其他', icon: 'carbon:help' },
+  { id: 'other', labelKey: 'devops.file.categoryOther', icon: 'carbon:help' },
 ];
 
 const activeCategory = ref('all');
 const searchKeyword = ref('');
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
-const gridOptions: VxeGridProps = {
-  columns: [
+function createGridColumns(): NonNullable<VxeGridProps['columns']> {
+  return [
     { type: 'checkbox', width: 50 },
     {
       field: 'fileName',
-      title: '文件名',
+      title: $t('devops.file.fileName'),
       minWidth: 200,
       slots: { default: 'fileName' },
     },
-    { field: 'fileExt', title: '类型', width: 80 },
+    { field: 'fileExt', title: $t('devops.file.fileType'), width: 80 },
     {
       field: 'fileSize',
-      title: '大小',
+      title: $t('devops.file.fileSize'),
       width: 100,
       formatter: ({ cellValue }) => {
         if (!cellValue) return '-';
@@ -111,18 +112,22 @@ const gridOptions: VxeGridProps = {
     },
     {
       field: 'lastModifyTime',
-      title: '上传时间',
+      title: $t('devops.file.uploadTime'),
       width: 180,
       formatter: ({ cellValue }) =>
         cellValue ? dayjs(cellValue).format('YYYY-MM-DD HH:mm:ss') : '-',
     },
     {
-      title: '操作',
+      title: $t('devops.file.action'),
       width: 150,
       fixed: 'right',
       slots: { default: 'action' },
     },
-  ],
+  ];
+}
+
+const gridOptions: VxeGridProps = {
+  columns: createGridColumns(),
   pagerConfig: {
     enabled: true,
   },
@@ -219,11 +224,11 @@ async function handleRowClick(row: FileObject) {
       const previewUrl = buildPreviewUrl(data.url, row.fileName);
       window.open(previewUrl, '_blank');
     } else {
-      message.error('无法获取文件访问地址');
+      message.error($t('devops.file.accessUrlUnavailable'));
     }
   } catch (error) {
     console.error('获取预览地址失败:', error);
-    message.error('获取预览地址失败');
+    message.error($t('devops.file.previewUrlFailed'));
   }
 }
 
@@ -234,6 +239,13 @@ const gridEvents: VxeGridListeners = {
 };
 
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, gridEvents });
+
+watch(
+  () => i18n.global.locale.value,
+  () => {
+    gridApi.setGridOptions({ columns: createGridColumns() });
+  },
+);
 
 function handleCategoryChange(id: string) {
   activeCategory.value = id;
@@ -275,27 +287,27 @@ async function handleDownload(row: FileObject) {
     if (data.url) {
       window.open(data.url, '_blank');
     } else {
-      message.error('无法获取文件下载地址');
+      message.error($t('devops.file.downloadUrlUnavailable'));
     }
   } catch (error) {
     console.error('获取下载地址失败:', error);
-    message.error('获取下载地址失败');
+    message.error($t('devops.file.downloadUrlFailed'));
   }
 }
 
 function handleDelete(row: FileObject) {
   const id = row.id;
   if (!id) {
-    message.error('文件ID为空，无法删除');
+    message.error($t('devops.file.missingFileId'));
     return;
   }
   Modal.confirm({
-    title: '确认删除',
-    content: `是否确认删除文件 "${row.fileName}"？`,
+    title: $t('devops.file.deleteConfirmTitle'),
+    content: $t('devops.file.deleteConfirmContent', { name: row.fileName }),
     onOk: async () => {
       try {
         await deleteFiles([id]);
-        message.success('删除成功');
+        message.success($t('devops.file.deleteSuccess'));
         await gridApi.reload();
       } catch (error) {
         console.error(error);
@@ -307,22 +319,24 @@ function handleDelete(row: FileObject) {
 function handleBatchDelete() {
   const selected = gridApi.grid?.getCheckboxRecords();
   if (!selected?.length) {
-    message.warning('请先选择要删除的文件');
+    message.warning($t('devops.file.selectFilesToDelete'));
     return;
   }
 
   const ids = selected.flatMap((item) => (item.id ? [item.id] : []));
   if (ids.length === 0) {
-    message.warning('所选文件缺少ID，无法删除');
+    message.warning($t('devops.file.selectedFilesMissingId'));
     return;
   }
   Modal.confirm({
-    title: '确认删除',
-    content: `是否确认删除选中的 ${ids.length} 个文件？`,
+    title: $t('devops.file.deleteConfirmTitle'),
+    content: $t('devops.file.batchDeleteConfirmContent', {
+      count: ids.length,
+    }),
     onOk: async () => {
       try {
         await deleteFiles(ids);
-        message.success('删除成功');
+        message.success($t('devops.file.deleteSuccess'));
         gridApi.reload();
       } catch (error) {
         console.error(error);
@@ -341,12 +355,18 @@ async function handleFileSelect(e: Event) {
 
   const file = files[0] as File;
   try {
-    message.loading({ content: '上传中...', key: 'uploading' });
+    message.loading({ content: $t('devops.file.uploading'), key: 'uploading' });
     await uploadSingleFileApi({ file });
-    message.success({ content: '上传成功', key: 'uploading' });
+    message.success({
+      content: $t('devops.file.uploadSuccess'),
+      key: 'uploading',
+    });
     await gridApi.reload();
   } catch (error) {
-    message.error({ content: '上传失败', key: 'uploading' });
+    message.error({
+      content: $t('devops.file.uploadFailed'),
+      key: 'uploading',
+    });
     console.error(error);
   } finally {
     if (fileInputRef.value) fileInputRef.value.value = '';
@@ -361,7 +381,9 @@ async function handleFileSelect(e: Event) {
       <div
         class="w-64 flex-shrink-0 rounded-[var(--radius)] border border-border bg-card p-4"
       >
-        <div class="mb-4 text-lg font-bold">文件分类</div>
+        <div class="mb-4 text-lg font-bold">
+          {{ $t('devops.file.categoryTitle') }}
+        </div>
         <div class="flex flex-col gap-1">
           <div
             v-for="cat in categories"
@@ -371,7 +393,7 @@ async function handleFileSelect(e: Event) {
             @click="handleCategoryChange(cat.id)"
           >
             <IconifyIcon :icon="cat.icon" class="text-xl" />
-            <span>{{ cat.name }}</span>
+            <span>{{ $t(cat.labelKey) }}</span>
           </div>
         </div>
       </div>
@@ -385,7 +407,7 @@ async function handleFileSelect(e: Event) {
           <div class="flex items-center gap-2">
             <Input
               v-model:value="searchKeyword"
-              placeholder="搜索文件名"
+              :placeholder="$t('devops.file.searchPlaceholder')"
               allow-clear
               class="w-64"
               @press-enter="handleSearch"
@@ -394,13 +416,13 @@ async function handleFileSelect(e: Event) {
               <template #icon>
                 <IconifyIcon icon="ant-design:reload-outlined" />
               </template>
-              重置
+              {{ $t('common.reset') }}
             </Button>
             <Button type="primary" @click="handleSearch">
               <template #icon>
                 <IconifyIcon icon="ant-design:search-outlined" />
               </template>
-              搜索
+              {{ $t('common.search') }}
             </Button>
           </div>
           <div class="flex items-center gap-2">
@@ -415,7 +437,7 @@ async function handleFileSelect(e: Event) {
                 <template #icon>
                   <IconifyIcon icon="ant-design:cloud-upload-outlined" />
                 </template>
-                上传文件
+                {{ $t('devops.file.uploadFile') }}
               </Button>
             </AccessControl>
             <AccessControl type="code" :codes="['sys:file:delete']">
@@ -423,7 +445,7 @@ async function handleFileSelect(e: Event) {
                 <template #icon>
                   <IconifyIcon icon="ant-design:delete-outlined" />
                 </template>
-                批量删除
+                {{ $t('devops.file.batchDelete') }}
               </Button>
             </AccessControl>
           </div>
@@ -444,7 +466,7 @@ async function handleFileSelect(e: Event) {
             <template #action="{ row }">
               <div class="flex items-center gap-2" @click.stop>
                 <AccessControl type="code" :codes="['sys:file:download']">
-                  <Tooltip title="下载">
+                  <Tooltip :title="$t('common.download')">
                     <Button
                       type="link"
                       size="small"
@@ -456,12 +478,12 @@ async function handleFileSelect(e: Event) {
                           class="text-lg"
                         />
                       </template>
-                      下载
+                      {{ $t('common.download') }}
                     </Button>
                   </Tooltip>
                 </AccessControl>
                 <AccessControl type="code" :codes="['sys:file:delete']">
-                  <Tooltip title="删除">
+                  <Tooltip :title="$t('common.delete')">
                     <Button
                       type="link"
                       size="small"
@@ -474,7 +496,7 @@ async function handleFileSelect(e: Event) {
                           class="text-lg"
                         />
                       </template>
-                      删除
+                      {{ $t('common.delete') }}
                     </Button>
                   </Tooltip>
                 </AccessControl>

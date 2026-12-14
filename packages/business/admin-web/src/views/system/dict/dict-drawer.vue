@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 
 import { useVbenDrawer, useVbenForm } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { message } from 'ant-design-vue';
 
@@ -18,13 +19,13 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       fieldName: 'name',
-      label: '字典名称',
+      label: $t('system.dict.dictName'),
       rules: 'required',
     },
     {
       component: 'Input',
       fieldName: 'code',
-      label: '字典编码',
+      label: $t('system.dict.dictCode'),
       rules: 'required',
       componentProps: {
         disabled: false, // Will be disabled in update mode if needed
@@ -33,25 +34,25 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'InputNumber',
       fieldName: 'orderNo',
-      label: '排序',
+      label: $t('system.dict.orderNo'),
       defaultValue: 0,
     },
     {
       component: 'RadioGroup',
       fieldName: 'status',
-      label: '状态',
+      label: $t('system.dict.status'),
       defaultValue: 1,
       componentProps: {
         options: [
-          { label: '启用', value: 1 },
-          { label: '禁用', value: 0 },
+          { label: $t('common.enabled'), value: 1 },
+          { label: $t('common.disabled'), value: 0 },
         ],
       },
     },
     {
       component: 'Textarea',
       fieldName: 'remark',
-      label: '备注',
+      label: $t('system.dict.remark'),
     },
   ],
 });
@@ -64,10 +65,10 @@ const [Drawer, drawerApi] = useVbenDrawer<any>({
 
       if (isUpdate.value) {
         await updateDictType(recordId.value, data);
-        message.success('修改成功');
+        message.success($t('system.dict.updateSuccess'));
       } else {
         await createDictType(data);
-        message.success('新增成功');
+        message.success($t('system.dict.createSuccess'));
       }
 
       emit('success');
@@ -96,7 +97,13 @@ const [Drawer, drawerApi] = useVbenDrawer<any>({
 </script>
 
 <template>
-  <Drawer :title="isUpdate ? '编辑字典类型' : '新增字典类型'">
+  <Drawer
+    :title="
+      isUpdate
+        ? $t('system.dict.editDictType')
+        : $t('system.dict.createDictType')
+    "
+  >
     <Form />
   </Drawer>
 </template>

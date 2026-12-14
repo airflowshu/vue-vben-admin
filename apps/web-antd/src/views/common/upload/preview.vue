@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+import { $t } from '@vben/locales';
+
 import {
   DeleteOutlined,
   DownloadOutlined,
@@ -27,9 +29,11 @@ const handleChange = (info: any) => {
   fileList.value = newFileList;
 
   if (info.file.status === 'done') {
-    message.success(`${info.file.name} 上传成功`);
+    message.success(
+      $t('app.upload.common.fileUploadSuccess', [info.file.name]),
+    );
   } else if (info.file.status === 'error') {
-    message.error(`${info.file.name} 上传失败`);
+    message.error($t('app.upload.common.fileUploadFailed', [info.file.name]));
   }
 };
 
@@ -63,14 +67,14 @@ const downloadFile = (file: any) => {
     >
       <a-button type="primary">
         <UploadOutlined />
-        点击上传（带预览）
+        {{ $t('app.upload.preview.clickToUploadWithPreview') }}
       </a-button>
     </Upload>
 
     <!-- 预览弹窗 -->
     <a-modal
       :open="previewVisible"
-      title="图片预览"
+      :title="$t('app.upload.preview.imagePreviewTitle')"
       :footer="null"
       @cancel="handleCancel"
     >
@@ -78,13 +82,13 @@ const downloadFile = (file: any) => {
         v-if="previewImage"
         style="width: 100%"
         :src="previewImage"
-        alt="预览"
+        :alt="$t('app.upload.common.preview')"
       />
     </a-modal>
 
     <!-- 自定义文件列表操作 -->
     <div v-if="fileList.length > 0" class="mt-4">
-      <h4>已上传文件：</h4>
+      <h4>{{ $t('app.upload.common.uploadedFiles') }}</h4>
       <div v-for="file in fileList" :key="file.uid" class="file-item">
         <span>{{ file.name }}</span>
         <div class="file-actions">

@@ -3,6 +3,7 @@ import type { UserMfaTotpSetupResult } from '@flexboot4/admin-web';
 
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 
+import { $t } from '@vben/locales';
 import { useUserStore } from '@vben/stores';
 
 import {
@@ -56,7 +57,7 @@ const formModel = reactive({
 
 const mfaBindForm = reactive({
   code: '',
-  deviceName: '认证器应用',
+  deviceName: $t('app.profile.security.defaultAuthenticatorApp'),
 });
 
 const mfaDisableForm = reactive({
@@ -74,8 +75,10 @@ const securityPhoneBound = computed(
 
 const securityPhoneText = computed(() =>
   securityPhoneBound.value
-    ? `已绑定手机：${userStore.userInfo?.securityPhoneMasked ?? '-'}`
-    : '未绑定密保手机，绑定后可用于手机号验证码登录',
+    ? $t('app.profile.security.phoneBoundDesc', [
+        userStore.userInfo?.securityPhoneMasked ?? '-',
+      ])
+    : $t('app.profile.security.phoneUnboundDesc'),
 );
 
 const securityEmailBound = computed(
@@ -84,16 +87,21 @@ const securityEmailBound = computed(
 
 const securityEmailText = computed(() =>
   securityEmailBound.value
-    ? `已绑定邮箱：${userStore.userInfo?.securityEmailMasked ?? '-'}`
-    : '未绑定备用邮箱，绑定后可用于密码找回等安全操作',
+    ? $t('app.profile.security.emailBoundDesc', [
+        userStore.userInfo?.securityEmailMasked ?? '-',
+      ])
+    : $t('app.profile.security.emailUnboundDesc'),
 );
 
 const mfaEnabled = computed(() => userStore.userInfo?.mfaEnabled === true);
 
 const mfaText = computed(() =>
   mfaEnabled.value
-    ? `已绑定认证器：${userStore.userInfo?.mfaDeviceName ?? '认证器应用'}；解绑后再次启用需重新扫码绑定`
-    : '未绑定 MFA 设备，绑定后登录需输入认证器动态码',
+    ? $t('app.profile.security.mfaBoundDesc', [
+        userStore.userInfo?.mfaDeviceName ??
+          $t('app.profile.security.defaultAuthenticatorApp'),
+      ])
+    : $t('app.profile.security.mfaUnboundDesc'),
 );
 
 const mfaOtpAuthUri = computed(
@@ -114,33 +122,47 @@ const cooldownSeconds = computed(() =>
 );
 
 const sendButtonText = computed(() =>
-  countdown.value > 0 ? `${countdown.value}s 后重试` : '发送验证码',
+  countdown.value > 0
+    ? $t('app.profile.security.retryAfterSeconds', [countdown.value])
+    : $t('app.profile.security.sendCode'),
 );
 
 const securityItems = computed(() => [
   {
-    action: securityPhoneBound.value ? '更换' : '绑定',
+    action: securityPhoneBound.value
+      ? $t('app.profile.security.actionChange')
+      : $t('app.profile.security.actionBind'),
     description: securityPhoneText.value,
     key: 'securityPhone',
-    status: securityPhoneBound.value ? '已绑定' : '未绑定',
+    status: securityPhoneBound.value
+      ? $t('app.profile.security.statusBound')
+      : $t('app.profile.security.statusUnbound'),
     statusColor: securityPhoneBound.value ? 'success' : 'warning',
-    title: '密保手机',
+    title: $t('app.profile.security.phoneTitle'),
   },
   {
-    action: securityEmailBound.value ? '更换' : '绑定',
+    action: securityEmailBound.value
+      ? $t('app.profile.security.actionChange')
+      : $t('app.profile.security.actionBind'),
     description: securityEmailText.value,
     key: 'securityEmail',
-    status: securityEmailBound.value ? '已绑定' : '未绑定',
+    status: securityEmailBound.value
+      ? $t('app.profile.security.statusBound')
+      : $t('app.profile.security.statusUnbound'),
     statusColor: securityEmailBound.value ? 'success' : 'warning',
-    title: '备用邮箱',
+    title: $t('app.profile.security.emailTitle'),
   },
   {
-    action: mfaEnabled.value ? '解绑' : '绑定',
+    action: mfaEnabled.value
+      ? $t('app.profile.security.actionUnbind')
+      : $t('app.profile.security.actionBind'),
     description: mfaText.value,
     key: 'securityMfa',
-    status: mfaEnabled.value ? '已绑定' : '未绑定',
+    status: mfaEnabled.value
+      ? $t('app.profile.security.statusBound')
+      : $t('app.profile.security.statusUnbound'),
     statusColor: mfaEnabled.value ? 'success' : 'warning',
-    title: 'MFA 设备',
+    title: $t('app.profile.security.mfaTitle'),
   },
 ]);
 
@@ -164,23 +186,31 @@ watch(mfaDisableOpen, (open) => {
 
 const modalTitle = computed(() => {
   if (activeBindType.value === 'email') {
-    return securityEmailBound.value ? '更换备用邮箱' : '绑定备用邮箱';
+    return securityEmailBound.value
+      ? $t('app.profile.security.changeEmailModalTitle')
+      : $t('app.profile.security.bindEmailModalTitle');
   }
-  return securityPhoneBound.value ? '更换密保手机' : '绑定密保手机';
+  return securityPhoneBound.value
+    ? $t('app.profile.security.changePhoneModalTitle')
+    : $t('app.profile.security.bindPhoneModalTitle');
 });
 
 const inputLabel = computed(() =>
-  activeBindType.value === 'email' ? '邮箱' : '手机号',
+  activeBindType.value === 'email'
+    ? $t('app.profile.security.emailLabel')
+    : $t('app.profile.security.phoneLabel'),
 );
 
 const inputPlaceholder = computed(() =>
   activeBindType.value === 'email'
-    ? '请输入要绑定的邮箱'
-    : '请输入要绑定的手机号',
+    ? $t('app.profile.security.emailPlaceholder')
+    : $t('app.profile.security.phonePlaceholder'),
 );
 
 const codePlaceholder = computed(() =>
-  activeBindType.value === 'email' ? '请输入邮箱验证码' : '请输入短信验证码',
+  activeBindType.value === 'email'
+    ? $t('app.profile.security.emailCodePlaceholder')
+    : $t('app.profile.security.smsCodePlaceholder'),
 );
 
 function openBindModal(type: BindType) {
@@ -217,6 +247,7 @@ function handleItemAction(key: string) {
 }
 
 async function openMfaSetupModal() {
+  mfaBindForm.deviceName = $t('app.profile.security.defaultAuthenticatorApp');
   mfaSetupOpen.value = true;
   mfaSettingUp.value = true;
   try {
@@ -233,7 +264,7 @@ function normalizePhone(value: string) {
 function validatePhone() {
   const phone = normalizePhone(formModel.phone);
   if (!/^1[3-9]\d{9}$/.test(phone)) {
-    message.warning('请输入正确的手机号');
+    message.warning($t('app.profile.security.invalidPhone'));
     return '';
   }
   formModel.phone = phone;
@@ -247,7 +278,7 @@ function normalizeEmail(value: string) {
 function validateEmail() {
   const email = normalizeEmail(formModel.email);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    message.warning('请输入正确的邮箱地址');
+    message.warning($t('app.profile.security.invalidEmail'));
     return '';
   }
   formModel.email = email;
@@ -265,7 +296,7 @@ async function handleSendCode() {
     await (activeBindType.value === 'email'
       ? sendSecurityEmailCodeApi(target)
       : sendSecurityPhoneCodeApi(target));
-    message.success('验证码已发送，请注意查收');
+    message.success($t('app.profile.security.codeSent'));
     startCountdown();
   } finally {
     sending.value = false;
@@ -280,7 +311,9 @@ async function handleBindPhone() {
   }
   const code = formModel.code.trim();
   if (code.length !== codeLength.value) {
-    message.warning(`请输入 ${codeLength.value} 位验证码`);
+    message.warning(
+      $t('app.profile.security.codeLengthRequired', [codeLength.value]),
+    );
     return;
   }
 
@@ -290,12 +323,20 @@ async function handleBindPhone() {
       const wasBound = securityEmailBound.value;
       await bindSecurityEmailApi({ code, email: target });
       await authStore.fetchUserInfo();
-      message.success(wasBound ? '备用邮箱已更新' : '备用邮箱已绑定');
+      message.success(
+        wasBound
+          ? $t('app.profile.security.emailUpdated')
+          : $t('app.profile.security.emailBoundSuccess'),
+      );
     } else {
       const wasBound = securityPhoneBound.value;
       await bindSecurityPhoneApi({ code, phone: target });
       await authStore.fetchUserInfo();
-      message.success(wasBound ? '密保手机已更新' : '密保手机已绑定');
+      message.success(
+        wasBound
+          ? $t('app.profile.security.phoneUpdated')
+          : $t('app.profile.security.phoneBoundSuccess'),
+      );
     }
     modalOpen.value = false;
   } finally {
@@ -306,7 +347,7 @@ async function handleBindPhone() {
 async function handleConfirmMfa() {
   const code = mfaBindForm.code.trim();
   if (!/^\d{6}$/.test(code)) {
-    message.warning('请输入 6 位动态验证码');
+    message.warning($t('app.auth.mfaCodeRequired'));
     return;
   }
 
@@ -314,10 +355,12 @@ async function handleConfirmMfa() {
     mfaConfirming.value = true;
     await confirmMfaTotpApi({
       code,
-      deviceName: mfaBindForm.deviceName.trim() || '认证器应用',
+      deviceName:
+        mfaBindForm.deviceName.trim() ||
+        $t('app.profile.security.defaultAuthenticatorApp'),
     });
     await authStore.fetchUserInfo();
-    message.success('MFA 设备已绑定');
+    message.success($t('app.profile.security.mfaBoundSuccess'));
     mfaSetupOpen.value = false;
   } finally {
     mfaConfirming.value = false;
@@ -328,11 +371,11 @@ async function handleDisableMfa() {
   const password = mfaDisableForm.password;
   const code = mfaDisableForm.code.trim();
   if (!password) {
-    message.warning('请输入当前密码');
+    message.warning($t('app.profile.security.currentPasswordRequired'));
     return;
   }
   if (!/^\d{6}$/.test(code)) {
-    message.warning('请输入 6 位动态验证码');
+    message.warning($t('app.auth.mfaCodeRequired'));
     return;
   }
 
@@ -340,7 +383,7 @@ async function handleDisableMfa() {
     mfaDisabling.value = true;
     await disableMfaTotpApi({ code, password });
     await authStore.fetchUserInfo();
-    message.success('MFA 设备已解绑');
+    message.success($t('app.profile.security.mfaUnboundSuccess'));
     mfaDisableOpen.value = false;
   } finally {
     mfaDisabling.value = false;
@@ -384,7 +427,7 @@ function resetForm() {
 function resetMfaBindForm() {
   mfaSetup.value = null;
   mfaBindForm.code = '';
-  mfaBindForm.deviceName = '认证器应用';
+  mfaBindForm.deviceName = $t('app.profile.security.defaultAuthenticatorApp');
   mfaSettingUp.value = false;
   mfaConfirming.value = false;
 }
@@ -426,7 +469,7 @@ onBeforeUnmount(() => {
       :confirm-loading="binding"
       :title="modalTitle"
       destroy-on-close
-      ok-text="确认绑定"
+      :ok-text="$t('app.profile.security.confirmBind')"
       @ok="handleBindPhone"
     >
       <Form layout="vertical" class="pt-2">
@@ -448,7 +491,7 @@ onBeforeUnmount(() => {
             :placeholder="inputPlaceholder"
           />
         </Form.Item>
-        <Form.Item label="验证码" required>
+        <Form.Item :label="$t('app.profile.security.codeLabel')" required>
           <Space.Compact class="w-full">
             <Input
               v-model:value="formModel.code"
@@ -471,57 +514,58 @@ onBeforeUnmount(() => {
     <Drawer
       v-model:open="mfaSetupOpen"
       destroy-on-close
-      title="绑定 MFA 设备"
+      :title="$t('app.profile.security.bindMfaTitle')"
       width="560px"
     >
       <div v-if="mfaSettingUp" class="security-settings__mfa-loading">
-        正在生成认证器二维码...
+        {{ $t('app.profile.security.generatingMfaQr') }}
       </div>
       <div v-else-if="mfaSetup" class="security-settings__mfa-setup">
         <Alert
-          message="如认证器应用中已有旧的 FlexBoot4 条目，建议先在手机端删除旧条目后再扫码绑定，避免后续使用时混淆。"
+          :message="$t('app.profile.security.mfaReplaceNotice')"
           show-icon
           type="info"
         />
         <div class="security-settings__mfa-qr">
-          <img :src="mfaQrCode" alt="MFA QR Code" />
+          <img :src="mfaQrCode" :alt="$t('app.profile.security.mfaQrAlt')" />
         </div>
         <div class="security-settings__mfa-copy">
-          使用 Microsoft Authenticator、Google Authenticator
-          等认证器扫描二维码。
+          {{ $t('app.profile.security.mfaScanTip') }}
         </div>
-        <Divider>账户名</Divider>
+        <Divider>{{ $t('app.profile.security.mfaAccountName') }}</Divider>
         <Input :value="mfaSetup.accountName" readonly />
-        <Divider>手动输入密钥</Divider>
+        <Divider>{{ $t('app.profile.security.mfaManualKey') }}</Divider>
         <Input :value="mfaSetup.manualKey" readonly />
         <Form class="mt-4" layout="vertical">
-          <Form.Item label="设备名称">
+          <Form.Item :label="$t('app.profile.security.mfaDeviceName')">
             <Input
               v-model:value="mfaBindForm.deviceName"
               :maxlength="120"
-              placeholder="例如：Microsoft Authenticator"
+              :placeholder="$t('app.profile.security.mfaDeviceNamePlaceholder')"
             />
           </Form.Item>
-          <Form.Item label="动态验证码" required>
+          <Form.Item :label="$t('app.profile.security.mfaCodeLabel')" required>
             <Input
               v-model:value="mfaBindForm.code"
               :maxlength="6"
               autocomplete="one-time-code"
-              placeholder="请输入认证器中的 6 位动态码"
+              :placeholder="$t('app.auth.mfaCodePlaceholder')"
             />
           </Form.Item>
         </Form>
       </div>
       <template #footer>
         <Space>
-          <Button @click="mfaSetupOpen = false">取消</Button>
+          <Button @click="mfaSetupOpen = false">
+            {{ $t('app.profile.security.cancel') }}
+          </Button>
           <Button
             :disabled="disabledMfaOkButtonProps.disabled"
             :loading="mfaConfirming"
             type="primary"
             @click="handleConfirmMfa"
           >
-            确认绑定
+            {{ $t('app.profile.security.confirmBind') }}
           </Button>
         </Space>
       </template>
@@ -531,30 +575,33 @@ onBeforeUnmount(() => {
       v-model:open="mfaDisableOpen"
       :confirm-loading="mfaDisabling"
       destroy-on-close
-      ok-text="确认解绑"
-      title="解绑 MFA 设备"
+      :ok-text="$t('app.profile.security.confirmUnbind')"
+      :title="$t('app.profile.security.unbindMfaTitle')"
       @ok="handleDisableMfa"
     >
       <Form class="pt-2" layout="vertical">
         <Alert
           class="mb-4"
-          message="解绑后当前认证器将不再用于登录二次验证；如需再次启用，需要重新扫码绑定。"
+          :message="$t('app.profile.security.mfaUnbindWarning')"
           show-icon
           type="warning"
         />
-        <Form.Item label="当前密码" required>
+        <Form.Item
+          :label="$t('app.profile.security.currentPasswordLabel')"
+          required
+        >
           <Input.Password
             v-model:value="mfaDisableForm.password"
             autocomplete="current-password"
-            placeholder="请输入当前登录密码"
+            :placeholder="$t('app.profile.security.currentPasswordPlaceholder')"
           />
         </Form.Item>
-        <Form.Item label="动态验证码" required>
+        <Form.Item :label="$t('app.profile.security.mfaCodeLabel')" required>
           <Input
             v-model:value="mfaDisableForm.code"
             :maxlength="6"
             autocomplete="one-time-code"
-            placeholder="请输入认证器中的 6 位动态码"
+            :placeholder="$t('app.auth.mfaCodePlaceholder')"
           />
         </Form.Item>
       </Form>

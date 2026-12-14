@@ -8,12 +8,12 @@ import type {
 
 import type { SysConfig } from '../../../api/devops/sysconfig';
 
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 import { AccessControl } from '@vben/access';
 import { Page, useVbenDrawer } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
-import { $t } from '@vben/locales';
+import { $t, i18n } from '@vben/locales';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import { Button, message, Modal, Popconfirm, Tag } from 'ant-design-vue';
@@ -24,6 +24,7 @@ import {
   getConfigPage,
   toggleConfigStatus,
 } from '../../../api/devops/sysconfig';
+import { getConfigTypeLabel, getConfigTypeOptions } from './config-value';
 import CreateConfigModal from './create-config-modal.vue';
 import DetailDrawer from './detail-drawer.vue';
 import EditConfigModal from './edit-config-modal.vue';
@@ -48,73 +49,74 @@ function refreshGrid() {
 }
 
 // 状态选项
-const statusOptions = [
-  { value: 0, label: '禁用', color: 'error' },
-  { value: 1, label: '启用', color: 'success' },
-];
+function getStatusOptions() {
+  return [
+    { value: 0, label: $t('common.disabled'), color: 'error' },
+    { value: 1, label: $t('common.enabled'), color: 'success' },
+  ];
+}
 
-// 配置类型选项
-const typeOptions = [
-  { value: 'STRING', label: '字符串' },
-  { value: 'NUMBER', label: '数字' },
-  { value: 'BOOLEAN', label: '布尔值' },
-  { value: 'JSON', label: 'JSON' },
-  { value: 'ARRAY', label: '数组' },
-];
-
-const formOptions: VbenFormProps = {
-  collapsed: true,
-  schema: [
+function createFormSchema(): NonNullable<VbenFormProps['schema']> {
+  return [
     {
       component: 'Input',
       fieldName: 'configKey',
-      label: '配置键',
+      label: $t('devops.config.configKey'),
       componentProps: {
-        placeholder: '请输入配置键',
+        placeholder: $t('devops.config.configKeySearchPlaceholder'),
       },
     },
     {
       component: 'Select',
       fieldName: 'configType',
-      label: '配置类型',
+      label: $t('devops.config.configType'),
       componentProps: {
-        placeholder: '请选择配置类型',
-        options: typeOptions,
+        placeholder: $t('devops.config.configTypeRequired'),
+        options: getConfigTypeOptions(),
         allowClear: true,
       },
     },
     {
       component: 'Select',
       fieldName: 'status',
-      label: '状态',
+      label: $t('devops.config.status'),
       componentProps: {
-        placeholder: '请选择状态',
-        options: statusOptions,
+        placeholder: $t('devops.config.statusPlaceholder'),
+        options: getStatusOptions(),
         allowClear: true,
       },
     },
-  ],
-  showCollapseButton: false,
-  submitOnChange: true,
-  submitOnEnter: true,
-  wrapperClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
-};
+  ];
+}
 
-const gridOptions: VxeGridProps<SysConfig> = {
-  columns: [
-    { field: 'configKey', title: '配置键', minWidth: 180 },
-    { field: 'configValue', title: '配置值', minWidth: 200 },
-    { field: 'configType', title: '类型', width: 100 },
-    { field: 'description', title: '描述', minWidth: 150 },
+function createGridColumns(): NonNullable<VxeGridProps<SysConfig>['columns']> {
+  return [
+    { field: 'configKey', title: $t('devops.config.configKey'), minWidth: 180 },
+    {
+      field: 'configValue',
+      title: $t('devops.config.configValue'),
+      minWidth: 200,
+    },
+    {
+      field: 'configType',
+      title: $t('devops.config.type'),
+      width: 100,
+      formatter: ({ cellValue }) => getConfigTypeLabel(cellValue),
+    },
+    {
+      field: 'description',
+      title: $t('devops.config.description'),
+      minWidth: 150,
+    },
     {
       field: 'status',
-      title: '状态',
+      title: $t('devops.config.status'),
       width: 100,
       slots: { default: 'status' },
     },
     {
       field: 'lastModifyTime',
-      title: '更新时间',
+      title: $t('devops.config.updateTime'),
       width: 180,
       formatter: ({ row }) =>
         row.lastModifyTime
@@ -123,12 +125,25 @@ const gridOptions: VxeGridProps<SysConfig> = {
     },
     {
       field: 'action',
-      title: '操作',
+      title: $t('devops.config.action'),
       width: 250,
       fixed: 'right',
       slots: { default: 'action' },
     },
-  ],
+  ];
+}
+
+const formOptions: VbenFormProps = {
+  collapsed: true,
+  schema: createFormSchema(),
+  showCollapseButton: false,
+  submitOnChange: true,
+  submitOnEnter: true,
+  wrapperClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
+};
+
+const gridOptions: VxeGridProps<SysConfig> = {
+  columns: createGridColumns(),
   pagerConfig: {
     enabled: true,
   },
@@ -222,27 +237,29 @@ async function handleStatusChange(row: SysConfig) {
   const newStatus = row.status === 1 ? 0 : 1;
   try {
     await toggleConfigStatus(row.id, newStatus);
-    message.success(newStatus === 1 ? '已启用' : '已禁用');
+    message.success(
+      newStatus === 1 ? $t('common.enabled') : $t('common.disabled'),
+    );
     await gridApi.reload();
   } catch (error) {
     console.error(error);
-    message.error('操作失败');
+    message.error($t('ui.actionMessage.operationFailed'));
   }
 }
 
 // 删除
 async function handleDelete(row: SysConfig) {
   Modal.confirm({
-    title: '确认删除',
-    content: `确定要删除配置 "${row.configKey}" 吗？`,
+    title: $t('devops.config.deleteConfirmTitle'),
+    content: $t('devops.config.deleteConfirmContent', { key: row.configKey }),
     onOk: async () => {
       try {
         await deleteConfig(row.id);
-        message.success('删除成功');
+        message.success($t('devops.config.deleteSuccess'));
         await gridApi.reload();
       } catch (error) {
         console.error(error);
-        message.error('删除失败');
+        message.error($t('devops.config.deleteFailed'));
       }
     },
   });
@@ -265,42 +282,56 @@ const [Grid, gridApi] = useVbenVxeGrid<SysConfig>({
   gridOptions,
   gridEvents,
 });
+
+watch(
+  () => i18n.global.locale.value,
+  () => {
+    gridApi.setGridOptions({ columns: createGridColumns() });
+    gridApi.formApi?.setState?.({ schema: createFormSchema() });
+  },
+);
 </script>
 
 <template>
   <Page auto-content-height>
     <Grid :table-title="$t('devops.config.title')">
       <template #status="{ row }">
-        <Tag v-if="row.status === 1" color="success">启用</Tag>
-        <Tag v-else color="error">禁用</Tag>
+        <Tag v-if="row.status === 1" color="success">
+          {{ $t('common.enabled') }}
+        </Tag>
+        <Tag v-else color="error">{{ $t('common.disabled') }}</Tag>
       </template>
 
       <template #action="{ row }">
         <AccessControl type="code" :codes="['sys:config:edit']">
           <Button type="link" size="small" @click.stop="() => handleEdit(row)">
-            编辑
+            {{ $t('common.edit') }}
           </Button>
         </AccessControl>
         <AccessControl type="code" :codes="['sys:config:edit']">
           <Popconfirm
-            title="确定要切换状态吗？"
+            :title="$t('devops.config.toggleStatusConfirm')"
             @confirm="handleStatusChange(row)"
           >
             <Tag
-              :color="row.statusStr === '启用' ? 'warning' : 'processing'"
+              :color="row.status === 1 ? 'warning' : 'processing'"
               class="cursor-pointer hover:opacity-80"
               @click.stop
             >
               <template #icon>
                 <IconifyIcon
                   :icon="
-                    row.statusStr === '启用'
+                    row.status === 1
                       ? 'ant-design:close-circle'
                       : 'ant-design:check-circle'
                   "
                 />
               </template>
-              {{ row.statusStr === '启用' ? '禁用' : '启用' }}
+              {{
+                row.status === 1
+                  ? $t('devops.config.disable')
+                  : $t('devops.config.enable')
+              }}
             </Tag>
           </Popconfirm>
         </AccessControl>
@@ -311,14 +342,16 @@ const [Grid, gridApi] = useVbenVxeGrid<SysConfig>({
             danger
             @click.stop="() => handleDelete(row)"
           >
-            删除
+            {{ $t('common.delete') }}
           </Button>
         </AccessControl>
       </template>
 
       <template #toolbar-tools>
         <AccessControl type="code" :codes="['sys:config:add']">
-          <Button type="primary" @click="createApi.open()"> 新增配置 </Button>
+          <Button type="primary" @click="createApi.open()">
+            {{ $t('devops.config.createTitle') }}
+          </Button>
         </AccessControl>
       </template>
     </Grid>

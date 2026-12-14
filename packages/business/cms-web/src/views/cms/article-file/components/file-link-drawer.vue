@@ -7,6 +7,7 @@ import type { CmsArticle } from '../../../../api/cms/article';
 import { reactive, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   Button,
@@ -67,10 +68,10 @@ async function handleFileChange(event: Event) {
       tenantId: '1',
     });
     model.fileId = result.id || '';
-    message.success('附件上传成功');
+    message.success($t('cms.articleFile.uploadSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('附件上传失败');
+    message.error($t('cms.articleFile.uploadFailed'));
   } finally {
     uploadLoading.value = false;
     if (fileInputRef.value) {
@@ -88,7 +89,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
         fileId: model.fileId,
         sortOrder: model.sortOrder,
       });
-      message.success('附件关联成功');
+      message.success($t('cms.articleFile.linkSuccess'));
       emit('success');
       drawerApi.close();
     } catch (error) {
@@ -104,16 +105,18 @@ const [Drawer, drawerApi] = useVbenDrawer({
 </script>
 
 <template>
-  <Drawer title="关联附件">
+  <Drawer :title="$t('cms.articleFile.linkAttachment')">
     <Form ref="formRef" layout="vertical" :model="model">
       <Form.Item
-        label="文章"
+        :label="$t('cms.articleFile.article')"
         name="articleId"
-        :rules="[{ required: true, message: '请选择文章' }]"
+        :rules="[
+          { required: true, message: $t('cms.articleFile.articlePlaceholder') },
+        ]"
       >
         <Select
           v-model:value="model.articleId"
-          placeholder="请选择文章"
+          :placeholder="$t('cms.articleFile.articlePlaceholder')"
           :options="
             articleOptions.map((item) => ({
               value: item.id,
@@ -124,12 +127,17 @@ const [Drawer, drawerApi] = useVbenDrawer({
       </Form.Item>
 
       <Form.Item
-        label="文件ID"
+        :label="$t('cms.articleFile.fileId')"
         name="fileId"
-        :rules="[{ required: true, message: '请上传文件或填写文件ID' }]"
+        :rules="[
+          { required: true, message: $t('cms.articleFile.fileIdRequired') },
+        ]"
       >
         <div class="flex items-center gap-2">
-          <Input v-model:value="model.fileId" placeholder="文件ID" />
+          <Input
+            v-model:value="model.fileId"
+            :placeholder="$t('cms.articleFile.fileId')"
+          />
           <input
             ref="fileInputRef"
             type="file"
@@ -137,12 +145,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
             @change="handleFileChange"
           />
           <Button :loading="uploadLoading" @click="triggerUpload">
-            上传文件
+            {{ $t('cms.articleFile.uploadFile') }}
           </Button>
         </div>
       </Form.Item>
 
-      <Form.Item label="排序" name="sortOrder">
+      <Form.Item :label="$t('cms.common.sortOrder')" name="sortOrder">
         <InputNumber v-model:value="model.sortOrder" :min="0" />
       </Form.Item>
     </Form>

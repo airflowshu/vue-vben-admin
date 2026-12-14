@@ -96,7 +96,7 @@ export function useColumns(
         options: [
           {
             code: 'append',
-            text: '新增下级',
+            text: $t('system.menu.append'),
           },
           'edit', // 默认的编辑按钮
           'delete', // 默认的删除按钮

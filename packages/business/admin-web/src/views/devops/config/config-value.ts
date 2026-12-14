@@ -1,4 +1,5 @@
 import { z } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 export type ConfigValueType =
   | 'ARRAY'
@@ -7,16 +8,23 @@ export type ConfigValueType =
   | 'NUMBER'
   | 'STRING';
 
-export const CONFIG_TYPE_OPTIONS: Array<{
+export function getConfigTypeOptions(): Array<{
   label: string;
   value: ConfigValueType;
-}> = [
-  { value: 'STRING', label: '字符串' },
-  { value: 'NUMBER', label: '数字' },
-  { value: 'BOOLEAN', label: '布尔值' },
-  { value: 'JSON', label: 'JSON' },
-  { value: 'ARRAY', label: '数组' },
-];
+}> {
+  return [
+    { value: 'STRING', label: $t('devops.config.typeString') },
+    { value: 'NUMBER', label: $t('devops.config.typeNumber') },
+    { value: 'BOOLEAN', label: $t('devops.config.typeBoolean') },
+    { value: 'JSON', label: $t('devops.config.typeJson') },
+    { value: 'ARRAY', label: $t('devops.config.typeArray') },
+  ];
+}
+
+export function getConfigTypeLabel(type?: string): string {
+  const matched = getConfigTypeOptions().find((item) => item.value === type);
+  return matched?.label ?? type ?? '-';
+}
 
 export function normalizeConfigValueType(type?: string): ConfigValueType {
   if (
@@ -39,19 +47,19 @@ export function isStructuredConfigValueType(type?: string) {
 export function getConfigValuePlaceholder(type?: string) {
   switch (normalizeConfigValueType(type)) {
     case 'ARRAY': {
-      return '请输入JSON数组格式，如：["a", "b", "c"]';
+      return $t('devops.config.valuePlaceholderArray');
     }
     case 'BOOLEAN': {
-      return '请输入 true、false、0 或 1';
+      return $t('devops.config.valuePlaceholderBoolean');
     }
     case 'JSON': {
-      return '请输入JSON格式，如：{"key": "value"}';
+      return $t('devops.config.valuePlaceholderJson');
     }
     case 'NUMBER': {
-      return '请输入数字，如：100、-5.5';
+      return $t('devops.config.valuePlaceholderNumber');
     }
     default: {
-      return '请输入配置值';
+      return $t('devops.config.valuePlaceholderString');
     }
   }
 }
@@ -94,45 +102,60 @@ export function getConfigValueRules(
 
   switch (normalizeConfigValueType(type)) {
     case 'ARRAY': {
-      const rule = getConfigValueStringRule(required, '请输入数组');
+      const rule = getConfigValueStringRule(
+        required,
+        $t('devops.config.enterArray'),
+      );
       return rule.refine(
         (value) =>
           (!required && isEmptyConfigValue(value)) || isValidArray(value),
         {
-          message: '请输入有效的JSON数组格式',
+          message: $t('devops.config.invalidArray'),
         },
       );
     }
     case 'BOOLEAN': {
-      const rule = getConfigValueStringRule(required, '请输入布尔值');
+      const rule = getConfigValueStringRule(
+        required,
+        $t('devops.config.enterBoolean'),
+      );
       return rule.refine(
         (value) =>
           (!required && isEmptyConfigValue(value)) ||
           /^(?:true|false|0|1)$/i.test(value),
-        '请输入 true、false、0 或 1',
+        $t('devops.config.valuePlaceholderBoolean'),
       );
     }
     case 'JSON': {
-      const rule = getConfigValueStringRule(required, '请输入JSON');
+      const rule = getConfigValueStringRule(
+        required,
+        $t('devops.config.enterJson'),
+      );
       return rule.refine(
         (value) =>
           (!required && isEmptyConfigValue(value)) || isValidJson(value),
         {
-          message: '请输入有效的JSON格式',
+          message: $t('devops.config.invalidJson'),
         },
       );
     }
     case 'NUMBER': {
-      const rule = getConfigValueStringRule(required, '请输入数字');
+      const rule = getConfigValueStringRule(
+        required,
+        $t('devops.config.enterNumber'),
+      );
       return rule.refine(
         (value) =>
           (!required && isEmptyConfigValue(value)) ||
           /^-?\d+(?:\.\d+)?$/.test(value),
-        '请输入有效的数字',
+        $t('devops.config.invalidNumber'),
       );
     }
     default: {
-      return getConfigValueStringRule(required, '请输入配置值');
+      return getConfigValueStringRule(
+        required,
+        $t('devops.config.valuePlaceholderString'),
+      );
     }
   }
 }
@@ -192,19 +215,19 @@ export function validateConfigValue(
 export function getConfigValueInvalidMessage(type?: string) {
   switch (normalizeConfigValueType(type)) {
     case 'ARRAY': {
-      return '配置值格式不正确，请检查是否为有效的 JSON 数组格式';
+      return $t('devops.config.invalidValueArray');
     }
     case 'BOOLEAN': {
-      return '配置值格式不正确，请输入 true、false、0 或 1';
+      return $t('devops.config.invalidValueBoolean');
     }
     case 'JSON': {
-      return '配置值格式不正确，请检查是否为有效的 JSON 格式';
+      return $t('devops.config.invalidValueJson');
     }
     case 'NUMBER': {
-      return '配置值格式不正确，请输入有效的数字';
+      return $t('devops.config.invalidValueNumber');
     }
     default: {
-      return '请输入配置值';
+      return $t('devops.config.valuePlaceholderString');
     }
   }
 }
@@ -216,13 +239,16 @@ export function formatStructuredConfigValue(
 ): { message: string; success: false } | { success: true; value: string } {
   const normalizedType = normalizeConfigValueType(type);
   if (!isStructuredConfigValueType(normalizedType)) {
-    return { success: false, message: '当前配置类型不支持格式化' };
+    return {
+      success: false,
+      message: $t('devops.config.formatUnsupported'),
+    };
   }
 
   try {
     const parsed = JSON.parse(value);
     if (normalizedType === 'ARRAY' && !Array.isArray(parsed)) {
-      return { success: false, message: '请输入有效的 JSON 数组格式' };
+      return { success: false, message: $t('devops.config.invalidArray') };
     }
     return {
       success: true,
@@ -233,8 +259,8 @@ export function formatStructuredConfigValue(
       success: false,
       message:
         normalizedType === 'ARRAY'
-          ? '请输入有效的 JSON 数组格式'
-          : '请输入有效的 JSON 格式',
+          ? $t('devops.config.invalidArray')
+          : $t('devops.config.invalidJson'),
     };
   }
 }

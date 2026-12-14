@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { EchartsUIType } from '@vben/plugins/echarts';
 
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { $t, i18n } from '@vben/locales';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 
 import { useFlexbootRequestClient } from '@flexboot4/web-kit';
@@ -141,13 +142,26 @@ function defaultRuntimeInfo(): RuntimeInfo {
     containerized: false,
     hostname: '-',
     metricSources: {},
-    note: '正在读取运行环境信息...',
+    note: '',
     runtimeType: 'unknown',
     scope: 'HOST_PROCESS',
   };
 }
 
 const runtimeInfo = ref<RuntimeInfo>(defaultRuntimeInfo());
+const isLegacyRuntime = ref(false);
+
+const runtimeNote = computed(() => {
+  if (loading.value) {
+    return $t('devops.monitor.loadingRuntimeInfo');
+  }
+  if (isLegacyRuntime.value) {
+    return $t('devops.monitor.legacyRuntimeNote');
+  }
+  return runtimeInfo.value.containerized
+    ? $t('devops.monitor.containerNote')
+    : $t('devops.monitor.hostNote');
+});
 
 const legacyRuntimeInfo = (): RuntimeInfo => ({
   cgroupVersion: '-',
@@ -161,7 +175,7 @@ const legacyRuntimeInfo = (): RuntimeInfo => ({
     memory: memInfo.value.source,
     thread: threadInfo.value.source,
   },
-  note: '当前后端暂未返回运行环境元信息，页面按主机进程视角展示已有监控数据。',
+  note: '',
   runtimeType: 'unknown',
   scope: 'HOST_PROCESS',
 });
@@ -230,13 +244,12 @@ async function fetchMonitorStats() {
       ...data.threads,
       source: data.threads.source ?? runtime?.metricSources.thread ?? 'jvm',
     };
+    isLegacyRuntime.value = !runtime;
     runtimeInfo.value = runtime ?? legacyRuntimeInfo();
 
     // 更新图表，首次加载显示动画，后续刷新不显示动画
     const animation = isFirstLoad;
-    await renderCpu(getGaugeOption('CPU', data.cpu.usage, animation));
-    await renderMem(getGaugeOption('内存', data.memory.usage, animation));
-    await renderJvm(getGaugeOption('JVM', data.jvm.usage, animation));
+    await renderGauges(animation);
 
     // 首次加载后标记为false，后续刷新不再动画
     if (isFirstLoad) {
@@ -248,6 +261,39 @@ async function fetchMonitorStats() {
     loading.value = false;
   }
 }
+
+async function renderGauges(animation: boolean) {
+  await renderCpu(
+    getGaugeOption(
+      $t('devops.monitor.cpuGauge'),
+      cpuInfo.value.usage,
+      animation,
+    ),
+  );
+  await renderMem(
+    getGaugeOption(
+      $t('devops.monitor.memoryGauge'),
+      memInfo.value.usage,
+      animation,
+    ),
+  );
+  await renderJvm(
+    getGaugeOption(
+      $t('devops.monitor.jvmGauge'),
+      jvmInfo.value.usage,
+      animation,
+    ),
+  );
+}
+
+watch(
+  () => i18n.global.locale.value,
+  () => {
+    if (!loading.value) {
+      void renderGauges(false);
+    }
+  },
+);
 
 // --- 轮询定时器 ---
 let pollTimer: null | ReturnType<typeof setInterval> = null;
@@ -273,16 +319,18 @@ function getRuntimeLabel(runtimeType: RuntimeInfo['runtimeType']): string {
   const labels: Record<RuntimeInfo['runtimeType'], string> = {
     containerd: 'containerd',
     docker: 'Docker',
-    host: 'Host',
+    host: $t('devops.monitor.runtimeHost'),
     kubernetes: 'Kubernetes',
     podman: 'Podman',
-    unknown: 'Unknown',
+    unknown: $t('devops.monitor.runtimeUnknown'),
   };
   return labels[runtimeType];
 }
 
 function getScopeLabel(scope: RuntimeInfo['scope']): string {
-  return scope === 'CONTAINER' ? '容器视角' : '主机进程视角';
+  return scope === 'CONTAINER'
+    ? $t('devops.monitor.scopeContainer')
+    : $t('devops.monitor.scopeHost');
 }
 
 function shortContainerId(value?: null | string): string {
@@ -413,10 +461,10 @@ onUnmounted(() => {
           <Alert
             :message="
               runtimeInfo.containerized
-                ? '当前为容器视角监控'
-                : '当前为主机进程视角监控'
+                ? $t('devops.monitor.containerAlertTitle')
+                : $t('devops.monitor.hostAlertTitle')
             "
-            :description="runtimeInfo.note"
+            :description="runtimeNote"
             :type="runtimeInfo.containerized ? 'warning' : 'info'"
             show-icon
           />
@@ -424,28 +472,31 @@ onUnmounted(() => {
 
         <!-- 运行环境 -->
         <Col :span="24">
-          <Card title="运行环境" :bordered="false">
+          <Card
+            :title="$t('devops.monitor.runtimeEnvironment')"
+            :bordered="false"
+          >
             <Descriptions
               v-if="!loading"
               :column="{ lg: 4, md: 2, sm: 1, xs: 1 }"
               size="small"
             >
-              <DescriptionsItem label="运行模式">
+              <DescriptionsItem :label="$t('devops.monitor.runtimeMode')">
                 <Tag :color="runtimeInfo.containerized ? 'orange' : 'blue'">
                   {{ getRuntimeLabel(runtimeInfo.runtimeType) }}
                 </Tag>
               </DescriptionsItem>
-              <DescriptionsItem label="监控口径">
+              <DescriptionsItem :label="$t('devops.monitor.monitorScope')">
                 <Tag
                   :color="runtimeInfo.scope === 'CONTAINER' ? 'gold' : 'cyan'"
                 >
                   {{ getScopeLabel(runtimeInfo.scope) }}
                 </Tag>
               </DescriptionsItem>
-              <DescriptionsItem label="主机名">
+              <DescriptionsItem :label="$t('devops.monitor.hostname')">
                 {{ runtimeInfo.hostname || '-' }}
               </DescriptionsItem>
-              <DescriptionsItem label="容器 ID">
+              <DescriptionsItem :label="$t('devops.monitor.containerId')">
                 <span class="font-mono text-xs">
                   {{ shortContainerId(runtimeInfo.containerId) }}
                 </span>
@@ -453,17 +504,17 @@ onUnmounted(() => {
               <DescriptionsItem label="cgroup">
                 {{ runtimeInfo.cgroupVersion || '-' }}
               </DescriptionsItem>
-              <DescriptionsItem label="CPU来源">
+              <DescriptionsItem :label="$t('devops.monitor.cpuSource')">
                 <Tag color="purple">
                   {{ formatSource(runtimeInfo.metricSources.cpu) }}
                 </Tag>
               </DescriptionsItem>
-              <DescriptionsItem label="内存来源">
+              <DescriptionsItem :label="$t('devops.monitor.memorySource')">
                 <Tag color="purple">
                   {{ formatSource(runtimeInfo.metricSources.memory) }}
                 </Tag>
               </DescriptionsItem>
-              <DescriptionsItem label="磁盘来源">
+              <DescriptionsItem :label="$t('devops.monitor.diskSource')">
                 <Tag color="purple">
                   {{ formatSource(runtimeInfo.metricSources.disk) }}
                 </Tag>
@@ -473,7 +524,7 @@ onUnmounted(() => {
               v-else
               class="flex h-16 items-center justify-center text-gray-400"
             >
-              加载中...
+              {{ $t('devops.monitor.loading') }}
             </div>
           </Card>
         </Col>
@@ -483,7 +534,7 @@ onUnmounted(() => {
           <Card :bordered="false" class="h-full">
             <template #title>
               <div class="flex items-center gap-2">
-                <span>CPU监控</span>
+                <span>{{ $t('devops.monitor.cpuMonitor') }}</span>
                 <Tag color="purple">{{ formatSource(cpuInfo.source) }}</Tag>
               </div>
             </template>
@@ -495,22 +546,41 @@ onUnmounted(() => {
                 class="mt-2 w-full"
                 size="small"
               >
-                <DescriptionsItem label="核心数">
-                  <Tag color="blue">{{ cpuInfo.cores }}个</Tag>
+                <DescriptionsItem :label="$t('devops.monitor.cpuCores')">
+                  <Tag color="blue">
+                    {{
+                      $t('devops.monitor.coreCount', { count: cpuInfo.cores })
+                    }}
+                  </Tag>
                 </DescriptionsItem>
-                <DescriptionsItem v-if="cpuInfo.quotaCores" label="容器配额">
-                  <Tag color="gold">{{ cpuInfo.quotaCores }}核</Tag>
+                <DescriptionsItem
+                  v-if="cpuInfo.quotaCores"
+                  :label="$t('devops.monitor.containerQuota')"
+                >
+                  <Tag color="gold">
+                    {{
+                      $t('devops.monitor.quotaCoreCount', {
+                        count: cpuInfo.quotaCores,
+                      })
+                    }}
+                  </Tag>
                 </DescriptionsItem>
-                <DescriptionsItem label="物理核心">
-                  <Tag color="green">{{ cpuInfo.physicalCores }}个</Tag>
+                <DescriptionsItem :label="$t('devops.monitor.physicalCores')">
+                  <Tag color="green">
+                    {{
+                      $t('devops.monitor.coreCount', {
+                        count: cpuInfo.physicalCores,
+                      })
+                    }}
+                  </Tag>
                 </DescriptionsItem>
                 <DescriptionsItem v-if="cpuInfo.cgroupVersion" label="cgroup">
                   {{ cpuInfo.cgroupVersion }}
                 </DescriptionsItem>
-                <DescriptionsItem label="频率">
+                <DescriptionsItem :label="$t('devops.monitor.frequency')">
                   {{ cpuInfo.frequency }}
                 </DescriptionsItem>
-                <DescriptionsItem label="用户占用">
+                <DescriptionsItem :label="$t('devops.monitor.userUsage')">
                   {{ cpuInfo.userUsage }}
                 </DescriptionsItem>
               </Descriptions>
@@ -523,7 +593,7 @@ onUnmounted(() => {
           <Card :bordered="false" class="h-full">
             <template #title>
               <div class="flex items-center gap-2">
-                <span>内存监控</span>
+                <span>{{ $t('devops.monitor.memoryMonitor') }}</span>
                 <Tag color="purple">{{ formatSource(memInfo.source) }}</Tag>
               </div>
             </template>
@@ -535,20 +605,27 @@ onUnmounted(() => {
                 class="mt-2 w-full"
                 size="small"
               >
-                <DescriptionsItem label="总内存">
+                <DescriptionsItem :label="$t('devops.monitor.totalMemory')">
                   <Tag color="blue">{{ memInfo.total }}</Tag>
                 </DescriptionsItem>
-                <DescriptionsItem v-if="memInfo.limit" label="限制">
+                <DescriptionsItem
+                  v-if="memInfo.limit"
+                  :label="$t('devops.monitor.memoryLimit')"
+                >
                   <Tag
                     :color="memInfo.limit === 'limited' ? 'gold' : 'default'"
                   >
-                    {{ memInfo.limit === 'limited' ? '容器限制' : '不限' }}
+                    {{
+                      memInfo.limit === 'limited'
+                        ? $t('devops.monitor.containerLimited')
+                        : $t('devops.monitor.unlimited')
+                    }}
                   </Tag>
                 </DescriptionsItem>
-                <DescriptionsItem label="已使用">
+                <DescriptionsItem :label="$t('devops.monitor.used')">
                   {{ memInfo.used }}
                 </DescriptionsItem>
-                <DescriptionsItem label="可用">
+                <DescriptionsItem :label="$t('devops.monitor.available')">
                   {{ memInfo.available }}
                 </DescriptionsItem>
               </Descriptions>
@@ -558,7 +635,11 @@ onUnmounted(() => {
 
         <!-- JVM 监控 -->
         <Col :span="24" :lg="8">
-          <Card title="JVM监控" :bordered="false" class="h-full">
+          <Card
+            :title="$t('devops.monitor.jvmMonitor')"
+            :bordered="false"
+            class="h-full"
+          >
             <div class="flex flex-col items-center">
               <EchartsUI ref="jvmChartRef" height="220px" />
               <Descriptions
@@ -567,18 +648,18 @@ onUnmounted(() => {
                 class="mt-2 w-full"
                 size="small"
               >
-                <DescriptionsItem label="堆内存">
+                <DescriptionsItem :label="$t('devops.monitor.heapMemory')">
                   <Tag color="orange">
                     {{ jvmInfo.heapUsed }} / {{ jvmInfo.heapTotal }}
                   </Tag>
                 </DescriptionsItem>
-                <DescriptionsItem label="非堆内存">
+                <DescriptionsItem :label="$t('devops.monitor.nonHeapMemory')">
                   {{ jvmInfo.nonHeapUsed }} / {{ jvmInfo.nonHeapTotal }}
                 </DescriptionsItem>
-                <DescriptionsItem label="Java版本">
+                <DescriptionsItem :label="$t('devops.monitor.javaVersion')">
                   {{ jvmInfo.version }}
                 </DescriptionsItem>
-                <DescriptionsItem label="厂商">
+                <DescriptionsItem :label="$t('devops.monitor.vendor')">
                   {{ jvmInfo.vendor }}
                 </DescriptionsItem>
               </Descriptions>
@@ -589,7 +670,11 @@ onUnmounted(() => {
         <!-- 磁盘监控 -->
         <Col :span="24" :lg="12">
           <Card
-            :title="runtimeInfo.containerized ? '容器可见挂载' : '磁盘监控'"
+            :title="
+              runtimeInfo.containerized
+                ? $t('devops.monitor.containerMounts')
+                : $t('devops.monitor.diskMonitor')
+            "
             :bordered="false"
             class="h-full"
           >
@@ -597,7 +682,7 @@ onUnmounted(() => {
               v-if="loading"
               class="flex h-40 items-center justify-center text-gray-400"
             >
-              加载中...
+              {{ $t('devops.monitor.loading') }}
             </div>
             <div v-else class="flex flex-col gap-6">
               <div v-for="disk in diskInfo" :key="disk.path">
@@ -622,14 +707,18 @@ onUnmounted(() => {
                   :stroke-color="getProgressColor(disk.usage)"
                 />
                 <div class="mt-1 flex justify-between text-xs text-gray-500">
-                  <span>总空间: {{ disk.total }}</span>
-                  <span>已使用: {{ disk.used }}</span>
+                  <span>{{
+                    $t('devops.monitor.totalSpace', { total: disk.total })
+                  }}</span>
+                  <span>{{
+                    $t('devops.monitor.usedSpace', { used: disk.used })
+                  }}</span>
                 </div>
                 <div
                   v-if="disk.scope === 'container-visible'"
                   class="mt-1 text-xs text-gray-500"
                 >
-                  该挂载点来自容器可见文件系统，不代表宿主机全量磁盘。
+                  {{ $t('devops.monitor.containerMountHint') }}
                 </div>
               </div>
             </div>
@@ -638,12 +727,16 @@ onUnmounted(() => {
 
         <!-- 线程监控 -->
         <Col :span="24" :lg="12">
-          <Card title="线程监控" :bordered="false" class="h-full">
+          <Card
+            :title="$t('devops.monitor.threadMonitor')"
+            :bordered="false"
+            class="h-full"
+          >
             <div
               v-if="loading"
               class="flex h-40 items-center justify-center text-gray-400"
             >
-              加载中...
+              {{ $t('devops.monitor.loading') }}
             </div>
             <div v-else class="flex flex-col">
               <div class="mb-8 flex justify-around text-center">
@@ -651,23 +744,29 @@ onUnmounted(() => {
                   <div class="mb-1 text-3xl font-bold text-blue-500">
                     {{ threadInfo.active }}
                   </div>
-                  <div class="text-gray-500">活动线程</div>
+                  <div class="text-gray-500">
+                    {{ $t('devops.monitor.activeThreads') }}
+                  </div>
                 </div>
                 <div>
                   <div class="mb-1 text-3xl font-bold text-green-500">
                     {{ threadInfo.peak }}
                   </div>
-                  <div class="text-gray-500">峰值线程</div>
+                  <div class="text-gray-500">
+                    {{ $t('devops.monitor.peakThreads') }}
+                  </div>
                 </div>
               </div>
 
               <div class="px-4">
-                <div class="mb-2 font-medium">线程状态分布</div>
+                <div class="mb-2 font-medium">
+                  {{ $t('devops.monitor.threadStateDistribution') }}
+                </div>
                 <div class="flex flex-col gap-3">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                       <span class="font-bold text-green-500">●</span>
-                      <span>运行线程</span>
+                      <span>{{ $t('devops.monitor.threadRunning') }}</span>
                     </div>
                     <Progress
                       :percent="threadPercent(threadInfo.states.running)"
@@ -683,7 +782,7 @@ onUnmounted(() => {
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                       <span class="font-bold text-orange-500">●</span>
-                      <span>等待线程</span>
+                      <span>{{ $t('devops.monitor.threadWaiting') }}</span>
                     </div>
                     <Progress
                       :percent="threadPercent(threadInfo.states.waiting)"
@@ -699,7 +798,7 @@ onUnmounted(() => {
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                       <span class="font-bold text-red-500">●</span>
-                      <span>阻塞线程</span>
+                      <span>{{ $t('devops.monitor.threadBlocked') }}</span>
                     </div>
                     <Progress
                       :percent="threadPercent(threadInfo.states.blocked)"
@@ -715,7 +814,7 @@ onUnmounted(() => {
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                       <span class="font-bold text-blue-500">●</span>
-                      <span>定时等待</span>
+                      <span>{{ $t('devops.monitor.threadTimedWaiting') }}</span>
                     </div>
                     <Progress
                       :percent="threadPercent(threadInfo.states.timedWaiting)"

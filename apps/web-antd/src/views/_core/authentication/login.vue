@@ -140,7 +140,7 @@ watch(
 async function handleMfaVerify() {
   const code = mfaForm.code.trim();
   if (!/^\d{6}$/.test(code)) {
-    message.warning('请输入 6 位动态验证码');
+    message.warning($t('app.auth.mfaCodeRequired'));
     return;
   }
   await authStore.authVerifyMfa(code);
@@ -148,7 +148,7 @@ async function handleMfaVerify() {
 
 function handleThirdPartyLogin(provider: { code: string }) {
   if (!['github', 'qq'].includes(provider.code)) {
-    message.warning('暂不支持该第三方登录方式');
+    message.warning($t('app.auth.thirdPartyUnsupported'));
     return;
   }
   const base = apiURL.replace(/\/$/, '');
@@ -176,8 +176,8 @@ function handleThirdPartyLogin(provider: { code: string }) {
       :open="mfaModalOpen"
       :confirm-loading="authStore.loginLoading"
       destroy-on-close
-      ok-text="验证并登录"
-      title="多因素认证"
+      :ok-text="$t('app.auth.mfaVerifyAndLogin')"
+      :title="$t('app.auth.mfaTitle')"
       @update:open="
         (open) => {
           if (!open) authStore.clearMfaChallenge();
@@ -187,18 +187,16 @@ function handleThirdPartyLogin(provider: { code: string }) {
       @ok="handleMfaVerify"
     >
       <Form class="pt-2" layout="vertical">
-        <Form.Item label="认证器动态码" required>
+        <Form.Item :label="$t('app.auth.mfaCodeLabel')" required>
           <Input
             v-model:value="mfaForm.code"
             :maxlength="6"
             autocomplete="one-time-code"
-            placeholder="请输入认证器中的 6 位动态码"
+            :placeholder="$t('app.auth.mfaCodePlaceholder')"
           />
         </Form.Item>
         <div class="text-muted-foreground text-sm">
-          请打开 Microsoft Authenticator
-          或其他认证器应用查看动态验证码。验证有效期约
-          {{ mfaExpiresInMinutes }} 分钟。
+          {{ $t('app.auth.mfaHint', [mfaExpiresInMinutes]) }}
         </div>
       </Form>
     </Modal>

@@ -36,7 +36,7 @@ const formSchema = computed((): VbenFormSchema[] => {
       rules: z
         .string()
         .min(1, { message: $t('authentication.newPasswordTip') })
-        .min(8, { message: '密码长度至少8位' }),
+        .min(8, { message: $t('app.auth.passwordMinLength') }),
     },
     {
       component: 'VbenInput',
@@ -55,13 +55,13 @@ const formSchema = computed((): VbenFormSchema[] => {
 
 async function handleSubmit(value: Recordable<any>) {
   if (!token.value) {
-    message.error('无效的重置链接');
+    message.error($t('app.auth.invalidResetLink'));
     return;
   }
 
   // 校验两次密码是否一致
   if (value.newPassword !== value.confirmPassword) {
-    message.error('两次输入的密码不一致');
+    message.error($t('app.auth.passwordMismatch'));
     return;
   }
 

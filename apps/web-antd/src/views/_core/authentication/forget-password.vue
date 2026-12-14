@@ -20,7 +20,7 @@ const formSchema = computed((): VbenFormSchema[] => {
     {
       component: 'VbenInput',
       componentProps: {
-        placeholder: 'example@example.com',
+        placeholder: $t('app.auth.emailPlaceholder'),
       },
       fieldName: 'email',
       label: $t('authentication.email'),
@@ -36,7 +36,7 @@ async function handleSubmit(value: Recordable<any>) {
   loading.value = true;
   try {
     await forgetPasswordApi(value.email);
-    message.success('重置链接已发送，请查收邮件');
+    message.success($t('app.auth.resetLinkSent'));
   } catch (error) {
     console.error(error);
   } finally {

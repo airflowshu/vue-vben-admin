@@ -4,6 +4,7 @@ import type { VbenFormSchema } from '#/adapter/form';
 import { computed, markRaw, onMounted, ref, watch } from 'vue';
 
 import { ProfileBaseSetting } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 import { useUserStore } from '@vben/stores';
 
 import { updateCurrentUserProfileApi } from '@flexboot4/admin-web';
@@ -37,8 +38,8 @@ const formSchema = computed((): VbenFormSchema[] => {
     {
       fieldName: 'avatar',
       component: markRaw(AvatarUpload),
-      label: '头像',
-      help: '支持jpg、png格式，文件大小不超过2MB',
+      label: $t('app.profile.base.avatar'),
+      help: $t('app.profile.base.avatarHelp'),
       modelPropName: 'value',
       componentProps: {
         'onUpdate:fileId': handleAvatarFileIdChange,
@@ -47,7 +48,7 @@ const formSchema = computed((): VbenFormSchema[] => {
     {
       fieldName: 'realName',
       component: 'Input',
-      label: '姓名',
+      label: $t('app.profile.base.realName'),
       rules: 'required',
     },
     {
@@ -56,7 +57,7 @@ const formSchema = computed((): VbenFormSchema[] => {
       componentProps: {
         disabled: true,
       },
-      label: '用户名',
+      label: $t('app.profile.base.username'),
     },
     {
       fieldName: 'roles',
@@ -66,7 +67,7 @@ const formSchema = computed((): VbenFormSchema[] => {
         mode: 'tags',
         options: userRoles.value,
       },
-      label: '角色',
+      label: $t('app.profile.base.roles'),
     },
     {
       fieldName: 'remark',
@@ -75,7 +76,7 @@ const formSchema = computed((): VbenFormSchema[] => {
         maxlength: 500,
         showCount: true,
       },
-      label: '个人简介',
+      label: $t('app.profile.base.bio'),
     },
   ];
 });
@@ -111,7 +112,7 @@ async function handleSubmit(values: Record<string, any>) {
     });
     avatarFileId.value = String(updatedUserInfo.profileFileId ?? '');
     profileBaseSettingRef.value?.getFormApi().setValues(updatedUserInfo);
-    message.success('更新成功');
+    message.success($t('app.profile.base.updateSuccess'));
   } catch (error) {
     console.error(error);
   }

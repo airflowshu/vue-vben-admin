@@ -6,6 +6,7 @@ import type { CmsCategory } from '../../../../api/cms/category';
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer, useVbenForm } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { message } from 'ant-design-vue';
 
@@ -29,7 +30,7 @@ const currentRecord = ref<CmsCategory | null>(null);
 const categoryOptions = ref<Array<{ label: string; value: string }>>([]);
 
 const drawerTitle = computed(() =>
-  mode.value === 'create' ? '新增栏目' : '编辑栏目',
+  mode.value === 'create' ? $t('cms.category.create') : $t('cms.category.edit'),
 );
 
 const [Form, formApi] = useVbenForm({
@@ -38,29 +39,29 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       fieldName: 'categoryName',
-      label: '栏目名称',
+      label: $t('cms.category.categoryName'),
       rules: 'required',
     },
     {
       component: 'Input',
       fieldName: 'categoryCode',
-      label: '栏目编码',
+      label: $t('cms.category.categoryCode'),
       rules: 'required',
     },
     {
       component: 'Select',
       fieldName: 'parentId',
-      label: '父栏目',
+      label: $t('cms.category.parentCategory'),
       componentProps: {
         allowClear: true,
         options: [],
-        placeholder: '根栏目可留空',
+        placeholder: $t('cms.category.parentPlaceholder'),
       },
     },
     {
       component: 'Textarea',
       fieldName: 'description',
-      label: '栏目描述',
+      label: $t('cms.category.description'),
       componentProps: {
         rows: 3,
       },
@@ -68,7 +69,7 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'InputNumber',
       fieldName: 'sortOrder',
-      label: '排序',
+      label: $t('cms.common.sortOrder'),
       defaultValue: 0,
       componentProps: {
         min: 0,
@@ -77,19 +78,19 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'RadioGroup',
       fieldName: 'status',
-      label: '状态',
+      label: $t('cms.common.status'),
       defaultValue: 1,
       componentProps: {
         options: [
-          { label: '启用', value: 1 },
-          { label: '禁用', value: 0 },
+          { label: $t('common.enabled'), value: 1 },
+          { label: $t('common.disabled'), value: 0 },
         ],
       },
     },
     {
       component: 'Textarea',
       fieldName: 'remark',
-      label: '备注',
+      label: $t('cms.common.remark'),
       componentProps: {
         rows: 2,
       },
@@ -117,7 +118,7 @@ async function loadCategoryOptions(excludeId?: string) {
       componentProps: {
         allowClear: true,
         options: categoryOptions.value,
-        placeholder: '根栏目可留空',
+        placeholder: $t('cms.category.parentPlaceholder'),
       },
     },
   ]);
@@ -135,10 +136,10 @@ const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
 
       if (mode.value === 'create') {
         await createCategory(payload);
-        message.success('栏目新增成功');
+        message.success($t('cms.category.createSuccess'));
       } else if (currentRecord.value?.id) {
         await updateCategory(currentRecord.value.id, payload);
-        message.success('栏目更新成功');
+        message.success($t('cms.category.updateSuccess'));
       }
 
       emit('success');

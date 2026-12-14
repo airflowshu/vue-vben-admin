@@ -6,6 +6,7 @@ import type { DictType } from '../../../api/system/dict';
 
 import { AccessControl } from '@vben/access';
 import { Page, useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import { Button, message, Modal, Tag } from 'ant-design-vue';
@@ -24,21 +25,21 @@ const [ItemDrawer, itemDrawerApi] = useVbenDrawer({
 
 const gridOptions: VxeGridProps<DictType> = {
   columns: [
-    { field: 'name', title: '字典名称', minWidth: 150 },
-    { field: 'code', title: '字典编码', minWidth: 150 },
-    { field: 'orderNo', title: '排序', width: 80 },
+    { field: 'name', title: $t('system.dict.dictName'), minWidth: 150 },
+    { field: 'code', title: $t('system.dict.dictCode'), minWidth: 150 },
+    { field: 'orderNo', title: $t('system.dict.orderNo'), width: 80 },
     {
       field: 'status',
-      title: '状态',
+      title: $t('system.dict.status'),
       width: 80,
       slots: { default: 'status' },
     },
-    { field: 'remark', title: '备注', minWidth: 150 },
-    { field: 'createTime', title: '创建时间', width: 180 },
+    { field: 'remark', title: $t('system.dict.remark'), minWidth: 150 },
+    { field: 'createTime', title: $t('system.dict.createTime'), width: 180 },
     {
       field: 'action',
       fixed: 'right',
-      title: '操作',
+      title: $t('system.dict.operation'),
       width: 220,
       slots: { default: 'action' },
     },
@@ -99,12 +100,12 @@ function handleEdit(row: DictType) {
 
 function handleDelete(row: DictType) {
   Modal.confirm({
-    title: '确认删除',
-    content: `是否确认删除字典类型 "${row.name}"？`,
+    title: $t('system.dict.deleteConfirmTitle'),
+    content: $t('system.dict.deleteTypeConfirm', [row.name]),
     onOk: async () => {
       try {
         await deleteDictType(row.id);
-        message.success('删除成功');
+        message.success($t('system.dict.deleteSuccess'));
         await gridApi.reload();
       } catch (error) {
         console.error(error);
@@ -127,32 +128,36 @@ function handleSuccess() {
 
 <template>
   <Page auto-content-height>
-    <Grid table-title="字典管理">
+    <Grid :table-title="$t('system.dict.title')">
       <template #toolbar-tools>
         <AccessControl type="code" :codes="['sys:dict:type:add']">
-          <Button type="primary" @click="handleAdd">新增字典</Button>
+          <Button type="primary" @click="handleAdd">
+            {{ $t('system.dict.createDict') }}
+          </Button>
         </AccessControl>
       </template>
 
       <template #status="{ row }">
-        <Tag v-if="row.status === 1" color="success">启用</Tag>
-        <Tag v-else color="error">禁用</Tag>
+        <Tag v-if="row.status === 1" color="success">
+          {{ $t('common.enabled') }}
+        </Tag>
+        <Tag v-else color="error">{{ $t('common.disabled') }}</Tag>
       </template>
 
       <template #action="{ row }">
         <AccessControl type="code" :codes="['sys:dict:type:edit']">
           <Button size="small" type="link" @click="handleEdit(row)">
-            编辑
+            {{ $t('common.edit') }}
           </Button>
         </AccessControl>
         <AccessControl type="code" :codes="['sys:dict:item:list']">
           <Button size="small" type="link" @click="handleManageItems(row)">
-            字典项
+            {{ $t('system.dict.item') }}
           </Button>
         </AccessControl>
         <AccessControl type="code" :codes="['sys:dict:type:delete']">
           <Button danger size="small" type="link" @click="handleDelete(row)">
-            删除
+            {{ $t('common.delete') }}
           </Button>
         </AccessControl>
       </template>

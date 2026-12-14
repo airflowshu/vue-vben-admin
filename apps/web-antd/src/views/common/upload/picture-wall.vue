@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+import { $t } from '@vben/locales';
+
 import { PlusOutlined } from '@ant-design/icons-vue';
 import { message } from 'ant-design-vue';
 import Upload from 'ant-design-vue/es/upload';
@@ -11,14 +13,14 @@ const handleChange = (info: any) => {
   const { fileList: newFileList, file } = info;
 
   if (file.status === 'done') {
-    message.success(`${file.name} 上传成功`);
+    message.success($t('app.upload.common.fileUploadSuccess', [file.name]));
   } else if (file.status === 'error') {
-    message.error(`${file.name} 上传失败`);
+    message.error($t('app.upload.common.fileUploadFailed', [file.name]));
   }
 
   // 限制上传数量
   if (newFileList.length > 9) {
-    message.warning('最多只能上传 9 张图片');
+    message.warning($t('app.upload.pictureWall.maxImagesWarning'));
     fileList.value = newFileList.slice(0, 9);
     return;
   }
@@ -40,12 +42,12 @@ const handleRemove = (file: any) => {
 const beforeUpload = (file: any) => {
   const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
   if (!isJpgOrPng) {
-    message.error('只能上传 JPG/PNG 格式的图片!');
+    message.error($t('app.upload.pictureWall.onlyJpgPng'));
     return false;
   }
   const isLt2M = file.size / 1024 / 1024 < 2;
   if (!isLt2M) {
-    message.error('图片大小必须小于 2MB!');
+    message.error($t('app.upload.common.imageSizeLimit2M'));
     return false;
   }
   return false; // 阻止自动上传
@@ -68,7 +70,7 @@ const beforeUpload = (file: any) => {
       >
         <div v-if="fileList.length < 9">
           <PlusOutlined />
-          <div class="mt-2">上传图片</div>
+          <div class="mt-2">{{ $t('app.upload.pictureWall.uploadImage') }}</div>
         </div>
       </Upload>
     </div>
@@ -79,13 +81,17 @@ const beforeUpload = (file: any) => {
         :disabled="fileList.length === 0"
         @click="() => console.log('提交图片:', fileList)"
       >
-        提交
+        {{ $t('app.upload.pictureWall.submit') }}
       </a-button>
     </div>
 
     <!-- 图片预览弹窗 -->
-    <a-modal :open="false" title="预览" :footer="null">
-      <img style="width: 100%" src="" alt="预览" />
+    <a-modal
+      :open="false"
+      :title="$t('app.upload.common.preview')"
+      :footer="null"
+    >
+      <img style="width: 100%" src="" :alt="$t('app.upload.common.preview')" />
     </a-modal>
   </div>
 </template>

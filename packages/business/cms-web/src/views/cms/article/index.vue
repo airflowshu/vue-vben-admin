@@ -5,10 +5,11 @@ import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
 import type { CmsArticle, CmsArticleStatus } from '../../../api/cms/article';
 import type { CmsCategory } from '../../../api/cms/category';
 
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 
 import { AccessControl } from '@vben/access';
 import { Page, useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 import { useUserStore } from '@vben/stores';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
@@ -28,12 +29,14 @@ import ReviewModal from './components/review-modal.vue';
 
 defineOptions({ name: 'CmsArticleListPage' });
 
-const statusOptions: Array<{ label: string; value: CmsArticleStatus }> = [
-  { label: '草稿', value: 'DRAFT' },
-  { label: '待审核', value: 'PENDING' },
-  { label: '已发布', value: 'PUBLISHED' },
-  { label: '已驳回', value: 'REJECTED' },
-];
+const statusOptions = computed<
+  Array<{ label: string; value: CmsArticleStatus }>
+>(() => [
+  { label: $t('cms.article.status.draft'), value: 'DRAFT' },
+  { label: $t('cms.article.status.pending'), value: 'PENDING' },
+  { label: $t('cms.article.status.published'), value: 'PUBLISHED' },
+  { label: $t('cms.article.status.rejected'), value: 'REJECTED' },
+]);
 
 const filters = reactive({
   categoryId: undefined as string | undefined,
@@ -54,31 +57,31 @@ const [FormDrawer, formDrawerApi] = useVbenDrawer({
 
 const gridOptions: VxeGridProps<CmsArticle> = {
   columns: [
-    { field: 'title', title: '标题', minWidth: 220 },
+    { field: 'title', title: $t('cms.article.fieldTitle'), minWidth: 220 },
     {
       field: 'category',
-      title: '栏目',
+      title: $t('cms.article.category'),
       minWidth: 100,
       formatter: ({ row }) => row.category?.categoryName || '-',
     },
-    { field: 'author', title: '作者', width: 120 },
+    { field: 'author', title: $t('cms.article.author'), width: 120 },
     {
       field: 'status',
-      title: '状态',
+      title: $t('cms.common.status'),
       width: 100,
       slots: { default: 'status' },
     },
-    { field: 'viewCount', title: '浏览量', width: 90 },
+    { field: 'viewCount', title: $t('cms.article.viewCount'), width: 90 },
     {
       field: 'publishTime',
-      title: '发布时间',
+      title: $t('cms.article.publishTime'),
       width: 180,
       formatter: ({ row }) => row.publishTime ?? '-',
     },
-    { field: 'createTime', title: '创建时间', width: 180 },
+    { field: 'createTime', title: $t('cms.common.createTime'), width: 180 },
     {
       field: 'action',
-      title: '操作',
+      title: $t('cms.common.action'),
       fixed: 'right',
       width: 420,
       slots: { default: 'action' },
@@ -172,17 +175,17 @@ async function handlePreview(row: CmsArticle) {
     window.open(result.previewUrl, '_blank', 'noopener,noreferrer');
   } catch (error) {
     console.error(error);
-    message.error('页面预览生成失败');
+    message.error($t('cms.article.previewFailed'));
   }
 }
 
 function handleDelete(row: CmsArticle) {
   Modal.confirm({
-    title: '确认删除',
-    content: `是否删除文章《${row.title}》？`,
+    title: $t('cms.common.confirmDelete'),
+    content: $t('cms.article.deleteConfirm', [row.title]),
     onOk: async () => {
       await deleteArticle(row.id);
-      message.success('删除成功');
+      message.success($t('cms.common.deleteSuccess'));
       gridApi.reload();
     },
   });
@@ -190,7 +193,7 @@ function handleDelete(row: CmsArticle) {
 
 async function handleSubmitReview(row: CmsArticle) {
   await submitArticleForReview(row.id);
-  message.success('已提交审核');
+  message.success($t('cms.article.submitReviewSuccess'));
   gridApi.reload();
 }
 
@@ -209,10 +212,10 @@ async function handleReviewSubmit(comment: string) {
     reviewLoading.value = true;
     if (reviewAction.value === 'approve') {
       await approveArticle(reviewArticleId.value, { reviewComment: comment });
-      message.success('审核通过');
+      message.success($t('cms.article.approveSuccess'));
     } else {
       await rejectArticle(reviewArticleId.value, { reviewComment: comment });
-      message.success('已驳回');
+      message.success($t('cms.article.rejectSuccess'));
     }
     reviewOpen.value = false;
     gridApi.reload();
@@ -265,7 +268,10 @@ function statusColor(status?: CmsArticleStatus) {
 }
 
 function statusLabel(status?: CmsArticleStatus) {
-  return statusOptions.find((item) => item.value === status)?.label || '未知';
+  return (
+    statusOptions.value.find((item) => item.value === status)?.label ||
+    $t('cms.common.unknown')
+  );
 }
 </script>
 
@@ -276,21 +282,21 @@ function statusLabel(status?: CmsArticleStatus) {
         v-model:value="filters.keyword"
         class="w-64"
         allow-clear
-        placeholder="按标题搜索"
+        :placeholder="$t('cms.article.searchTitlePlaceholder')"
         @press-enter="handleSearch"
       />
       <Select
         v-model:value="filters.status"
         class="w-40"
         allow-clear
-        placeholder="状态"
+        :placeholder="$t('cms.common.status')"
         :options="statusOptions"
       />
       <Select
         v-model:value="filters.categoryId"
         class="w-52"
         allow-clear
-        placeholder="栏目"
+        :placeholder="$t('cms.article.category')"
         :options="
           categoryOptions.map((item) => ({
             label: item.categoryName,
@@ -298,13 +304,17 @@ function statusLabel(status?: CmsArticleStatus) {
           }))
         "
       />
-      <Button type="primary" @click="handleSearch">搜索</Button>
-      <Button @click="handleReset">重置</Button>
+      <Button type="primary" @click="handleSearch">
+        {{ $t('common.search') }}
+      </Button>
+      <Button @click="handleReset">{{ $t('common.reset') }}</Button>
     </div>
 
-    <Grid table-title="文章管理">
+    <Grid :table-title="$t('cms.article.title')">
       <template #toolbar-tools>
-        <Button type="primary" @click="handleCreate">创建文章</Button>
+        <Button type="primary" @click="handleCreate">
+          {{ $t('cms.article.create') }}
+        </Button>
       </template>
 
       <template #status="{ row }">
@@ -315,23 +325,25 @@ function statusLabel(status?: CmsArticleStatus) {
 
       <template #action="{ row }">
         <Button type="link" size="small" @click="handlePreview(row)">
-          预览页面
+          {{ $t('cms.article.previewPage') }}
         </Button>
-        <Button type="link" size="small" @click="handleEdit(row)">编辑</Button>
+        <Button type="link" size="small" @click="handleEdit(row)">
+          {{ $t('common.edit') }}
+        </Button>
         <Button
           v-if="canSubmitReview(row)"
           type="link"
           size="small"
           @click="handleSubmitReview(row)"
         >
-          提交审核
+          {{ $t('cms.article.submitReview') }}
         </Button>
         <AccessControl type="code" :codes="['cms:article:review']">
           <Button type="link" size="small" @click="openReview('approve', row)">
-            通过
+            {{ $t('cms.article.approve') }}
           </Button>
           <Button type="link" size="small" @click="openReview('reject', row)">
-            驳回
+            {{ $t('cms.article.reject') }}
           </Button>
         </AccessControl>
         <Button
@@ -341,7 +353,7 @@ function statusLabel(status?: CmsArticleStatus) {
           size="small"
           @click="handleDelete(row)"
         >
-          删除
+          {{ $t('common.delete') }}
         </Button>
       </template>
     </Grid>

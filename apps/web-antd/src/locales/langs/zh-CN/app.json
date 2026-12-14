@@ -1,0 +1,360 @@
+{
+  "request": {
+    "loginExpired": "登录已过期，请重新登录"
+  },
+  "layout": {
+    "notifications": {
+      "defaultDescription": "描述信息描述信息描述信息",
+      "weeklyReportTitle": "收到了 14 份新周报",
+      "replyTitle": "朱偏右 回复了你",
+      "commentTitle": "曲丽丽 评论了你",
+      "todoTitle": "代办提醒",
+      "workspaceExampleTitle": "跳转Workspace示例",
+      "externalLinkExampleTitle": "跳转外部链接示例",
+      "justNow": "刚刚",
+      "threeHoursAgo": "3小时前",
+      "oneDayAgo": "1天前"
+    }
+  },
+  "auth": {
+    "emailPlaceholder": "example{'@'}example.com",
+    "resetLinkSent": "重置链接已发送，请查收邮件",
+    "passwordMinLength": "密码长度至少8位",
+    "invalidResetLink": "无效的重置链接",
+    "passwordMismatch": "两次输入的密码不一致",
+    "thirdPartyUnsupported": "暂不支持该第三方登录方式",
+    "mfaTitle": "多因素认证",
+    "mfaVerifyAndLogin": "验证并登录",
+    "mfaCodeLabel": "认证器动态码",
+    "mfaCodePlaceholder": "请输入认证器中的 6 位动态码",
+    "mfaCodeRequired": "请输入 6 位动态验证码",
+    "mfaHint": "请打开 Microsoft Authenticator 或其他认证器应用查看动态验证码。验证有效期约 {0} 分钟。",
+    "oauthFailed": "第三方登录失败，请重新登录",
+    "oauthTicketMissing": "登录结果票据缺失，请重新登录",
+    "oauthBindTicketExpired": "绑定票据已过期，请重新登录",
+    "oauthAccountPasswordRequired": "请输入系统账号和密码",
+    "oauthBindTitle": "绑定系统账号",
+    "oauthCandidateAccountsTip": "已根据 GitHub 验证邮箱找到候选账号：",
+    "systemUsername": "系统账号",
+    "systemUsernamePlaceholder": "请输入系统账号",
+    "systemPassword": "系统密码",
+    "systemPasswordPlaceholder": "请输入系统密码",
+    "oauthBindAndLogin": "绑定并登录",
+    "backToLogin": "返回登录",
+    "oauthIncompleteTitle": "第三方登录未完成"
+  },
+  "profile": {
+    "title": "个人中心",
+    "tabs": {
+      "basic": "基本设置",
+      "security": "安全设置",
+      "password": "修改密码",
+      "notice": "新消息提醒"
+    },
+    "base": {
+      "avatar": "头像",
+      "avatarHelp": "支持jpg、png格式，文件大小不超过2MB",
+      "realName": "姓名",
+      "username": "用户名",
+      "roles": "角色",
+      "bio": "个人简介",
+      "updateSuccess": "更新成功"
+    },
+    "notification": {
+      "accountPassword": "账户密码",
+      "accountPasswordDesc": "其他用户的消息将以站内信的形式通知",
+      "systemMessage": "系统消息",
+      "systemMessageDesc": "系统消息将以站内信的形式通知",
+      "todoTask": "待办任务",
+      "todoTaskDesc": "待办任务将以站内信的形式通知"
+    },
+    "password": {
+      "oldPassword": "旧密码",
+      "oldPasswordPlaceholder": "请输入旧密码",
+      "newPassword": "新密码",
+      "newPasswordPlaceholder": "请输入新密码",
+      "confirmPassword": "确认密码",
+      "confirmPasswordPlaceholder": "请再次输入新密码",
+      "minLength": "密码长度至少8位",
+      "passwordMismatch": "两次输入的密码不一致",
+      "updateSuccess": "密码修改成功，请重新登录"
+    },
+    "security": {
+      "defaultAuthenticatorApp": "认证器应用",
+      "phoneTitle": "密保手机",
+      "phoneBoundDesc": "已绑定手机：{0}",
+      "phoneUnboundDesc": "未绑定密保手机，绑定后可用于手机号验证码登录",
+      "emailTitle": "备用邮箱",
+      "emailBoundDesc": "已绑定邮箱：{0}",
+      "emailUnboundDesc": "未绑定备用邮箱，绑定后可用于密码找回等安全操作",
+      "mfaTitle": "MFA 设备",
+      "mfaBoundDesc": "已绑定认证器：{0}；解绑后再次启用需重新扫码绑定",
+      "mfaUnboundDesc": "未绑定 MFA 设备，绑定后登录需输入认证器动态码",
+      "statusBound": "已绑定",
+      "statusUnbound": "未绑定",
+      "actionBind": "绑定",
+      "actionChange": "更换",
+      "actionUnbind": "解绑",
+      "sendCode": "发送验证码",
+      "retryAfterSeconds": "{0}s 后重试",
+      "bindEmailModalTitle": "绑定备用邮箱",
+      "changeEmailModalTitle": "更换备用邮箱",
+      "bindPhoneModalTitle": "绑定密保手机",
+      "changePhoneModalTitle": "更换密保手机",
+      "emailLabel": "邮箱",
+      "phoneLabel": "手机号",
+      "emailPlaceholder": "请输入要绑定的邮箱",
+      "phonePlaceholder": "请输入要绑定的手机号",
+      "emailCodePlaceholder": "请输入邮箱验证码",
+      "smsCodePlaceholder": "请输入短信验证码",
+      "codeLabel": "验证码",
+      "invalidPhone": "请输入正确的手机号",
+      "invalidEmail": "请输入正确的邮箱地址",
+      "codeSent": "验证码已发送，请注意查收",
+      "codeLengthRequired": "请输入 {0} 位验证码",
+      "emailUpdated": "备用邮箱已更新",
+      "emailBoundSuccess": "备用邮箱已绑定",
+      "phoneUpdated": "密保手机已更新",
+      "phoneBoundSuccess": "密保手机已绑定",
+      "mfaBoundSuccess": "MFA 设备已绑定",
+      "mfaUnboundSuccess": "MFA 设备已解绑",
+      "currentPasswordRequired": "请输入当前密码",
+      "confirmBind": "确认绑定",
+      "confirmUnbind": "确认解绑",
+      "cancel": "取消",
+      "bindMfaTitle": "绑定 MFA 设备",
+      "generatingMfaQr": "正在生成认证器二维码...",
+      "mfaReplaceNotice": "如认证器应用中已有旧的 FlexBoot4 条目，建议先在手机端删除旧条目后再扫码绑定，避免后续使用时混淆。",
+      "mfaQrAlt": "MFA 二维码",
+      "mfaScanTip": "使用 Microsoft Authenticator、Google Authenticator 等认证器扫描二维码。",
+      "mfaAccountName": "账户名",
+      "mfaManualKey": "手动输入密钥",
+      "mfaDeviceName": "设备名称",
+      "mfaDeviceNamePlaceholder": "例如：Microsoft Authenticator",
+      "mfaCodeLabel": "动态验证码",
+      "unbindMfaTitle": "解绑 MFA 设备",
+      "mfaUnbindWarning": "解绑后当前认证器将不再用于登录二次验证；如需再次启用，需要重新扫码绑定。",
+      "currentPasswordLabel": "当前密码",
+      "currentPasswordPlaceholder": "请输入当前登录密码"
+    }
+  },
+  "upload": {
+    "common": {
+      "upload": "上传",
+      "cancel": "取消",
+      "close": "关闭",
+      "delete": "删除",
+      "preview": "预览",
+      "uploadSuccess": "上传成功",
+      "fileUploadSuccess": "{0} 上传成功",
+      "fileUploadFailed": "{0} 上传失败",
+      "uploadingEllipsis": "上传中...",
+      "fileSizeLimit2M": "文件大小必须小于 2MB!",
+      "imageSizeLimit2M": "图片大小必须小于 2MB!",
+      "clickOrDragArea": "点击或拖拽文件到此区域上传",
+      "uploadedFiles": "已上传文件："
+    },
+    "demo": {
+      "title": "上传组件示例",
+      "basic": "基础使用",
+      "drag": "拖拽上传",
+      "manual": "手动上传",
+      "pictureWall": "图片墙",
+      "avatar": "头像上传",
+      "preview": "带预览",
+      "customButton": "自定义按钮",
+      "directory": "目录上传",
+      "previewCardTitle": "演示"
+    },
+    "avatar": {
+      "alt": "头像",
+      "uploadAvatar": "上传头像",
+      "changeAvatar": "更换头像",
+      "currentAvatarAlt": "当前头像",
+      "pendingAvatarAlt": "待上传头像",
+      "previewTitle": "头像预览",
+      "chooseOneImage": "选择一张图片",
+      "chooseImage": "选择图片",
+      "reselect": "重新选择",
+      "formatHint": "支持 JPG/PNG/GIF/WEBP，大小不超过 2MB",
+      "invalidFormat": "仅支持 JPG/PNG/GIF/WEBP 格式的图片",
+      "selectImageFirst": "请先选择图片",
+      "uploadSuccess": "头像上传成功",
+      "getFileUrlFailed": "获取文件地址失败",
+      "deleteConfirm": "确定要删除头像吗？",
+      "deleteSuccess": "头像已删除"
+    },
+    "basic": {
+      "clickToUpload": "点击上传",
+      "hint": "支持拖拽上传，可设置 maxCount 限制上传数量"
+    },
+    "customButton": {
+      "method1": "方式一：使用按钮组件",
+      "customButtonUpload": "自定义按钮上传",
+      "method2": "方式二：使用图标按钮",
+      "method3": "方式三：自定义上传区域"
+    },
+    "directory": {
+      "uploadCountSuccess": "成功上传 {0} 个文件",
+      "fileSizeLimit500M": "文件大小必须小于 500MB!",
+      "method1": "方式一：选择目录上传",
+      "selectDirectory": "选择目录上传",
+      "method2": "方式二：拖拽目录上传",
+      "dragFolderHere": "拖拽文件夹到此区域",
+      "dragFolderHint": "将包含多个文件的文件夹拖拽到此进行上传",
+      "fileListTitle": "上传文件列表：",
+      "colFileName": "文件名",
+      "colSize": "大小",
+      "colStatus": "状态",
+      "colPath": "路径",
+      "statusDone": "完成",
+      "statusError": "失败",
+      "statusUploading": "上传中"
+    },
+    "drag": {
+      "clickOrDragHere": "点击或拖拽到此上传",
+      "hint": "支持单个或批量上传。严禁上传公司数据或其他保密文件。"
+    },
+    "manual": {
+      "selectFiles": "选择文件",
+      "startUpload": "开始上传",
+      "selectedCount": "已选择 {0} 个文件"
+    },
+    "pictureWall": {
+      "maxImagesWarning": "最多只能上传 9 张图片",
+      "onlyJpgPng": "只能上传 JPG/PNG 格式的图片!",
+      "uploadImage": "上传图片",
+      "submit": "提交"
+    },
+    "preview": {
+      "clickToUploadWithPreview": "点击上传（带预览）",
+      "imagePreviewTitle": "图片预览"
+    }
+  },
+  "dashboard": {
+    "analytics": {
+      "users": "用户量",
+      "totalUsers": "总用户量",
+      "visits": "访问量",
+      "totalVisits": "总访问量",
+      "downloads": "下载量",
+      "totalDownloads": "总下载量",
+      "usage": "使用量",
+      "totalUsage": "总使用量",
+      "trafficTrends": "流量趋势",
+      "monthlyVisits": "月访问量",
+      "visitCount": "访问数量",
+      "visitSource": "访问来源",
+      "visit": "访问",
+      "trend": "趋势",
+      "months": {
+        "jan": "1月",
+        "feb": "2月",
+        "mar": "3月",
+        "apr": "4月",
+        "may": "5月",
+        "jun": "6月",
+        "jul": "7月",
+        "aug": "8月",
+        "sep": "9月",
+        "oct": "10月",
+        "nov": "11月",
+        "dec": "12月"
+      },
+      "channels": {
+        "web": "网页",
+        "mobile": "移动端",
+        "ipad": "Ipad",
+        "client": "客户端",
+        "thirdParty": "第三方",
+        "other": "其它"
+      },
+      "sales": {
+        "seriesName": "商业占比",
+        "outsourcing": "外包",
+        "custom": "定制",
+        "techSupport": "技术支持",
+        "remote": "远程"
+      },
+      "sources": {
+        "searchEngine": "搜索引擎",
+        "direct": "直接访问",
+        "emailMarketing": "邮件营销",
+        "affiliateAds": "联盟广告"
+      }
+    },
+    "workspace": {
+      "greeting": "早安, {0}, 开始您一天的工作吧！",
+      "weather": "今日晴，20℃ - 32℃！",
+      "projectsTitle": "项目",
+      "trendsTitle": "最新动态",
+      "quickNavTitle": "快捷导航",
+      "todosTitle": "待办事项",
+      "groups": {
+        "openSource": "开源组",
+        "algorithm": "算法组",
+        "chill": "上班摸鱼",
+        "ui": "UI",
+        "techGuru": "技术牛",
+        "architecture": "架构组"
+      },
+      "projects": {
+        "githubDesc": "不要等待机会，而要创造机会。",
+        "vueDesc": "现在的你决定将来的你。",
+        "html5Desc": "没有什么才能比努力更重要。",
+        "angularDesc": "热情和欲望可以突破一切难关。",
+        "reactDesc": "健康的身体是实现目标的基石。",
+        "jsDesc": "路是走出来的，而不是空想出来的。"
+      },
+      "quickNav": {
+        "home": "首页",
+        "dashboard": "仪表盘",
+        "components": "组件",
+        "systemManagement": "系统管理",
+        "accessManagement": "权限管理",
+        "charts": "图表"
+      },
+      "todos": {
+        "codeReview": "审查前端代码提交",
+        "codeReviewDesc": "审查最近提交到Git仓库的前端代码，确保代码质量和规范。",
+        "performance": "系统性能优化",
+        "performanceDesc": "检查并优化系统性能，降低CPU使用率。",
+        "securityCheck": "安全检查",
+        "securityCheckDesc": "进行系统安全检查，确保没有安全漏洞或未授权的访问。",
+        "dependencyUpdate": "更新项目依赖",
+        "dependencyUpdateDesc": "更新项目中的所有npm依赖包，确保使用最新版本。",
+        "uiBugFix": "修复UI显示问题",
+        "uiBugFixDesc": "修复用户报告的页面UI显示问题，确保在不同浏览器中显示一致。"
+      },
+      "users": {
+        "william": "威廉",
+        "ivan": "艾文",
+        "chris": "克里斯",
+        "pete": "皮特",
+        "jack": "杰克"
+      },
+      "time": {
+        "justNow": "刚刚",
+        "oneHourAgo": "1个小时前",
+        "oneDayAgo": "1天前",
+        "twoDaysAgo": "2天前",
+        "threeDaysAgo": "3天前",
+        "oneWeekAgo": "1周前"
+      },
+      "trends": {
+        "createdProject": "在 {0} 创建了项目 {1}",
+        "followedUser": "关注了 {0}",
+        "publishedPost": "发布了 {0}",
+        "personalPost": "个人动态",
+        "publishedArticle": "发表文章 {0}",
+        "articleVitePlugin": "如何编写一个Vite插件",
+        "articleAdminVben": "如何编写使用 Admin Vben",
+        "repliedIssue": "回复了 {0} 的问题 {1}",
+        "questionOptimize": "如何进行项目优化？",
+        "closedIssue": "关闭了问题 {0}",
+        "questionRunProject": "如何运行项目",
+        "pushedCode": "推送了代码到 {0}"
+      }
+    }
+  }
+}

@@ -3,16 +3,17 @@ import type { VbenFormProps } from '@flexboot4/web-kit/adapter/form';
 
 import type { PropType } from 'vue';
 
-import { computed, defineComponent, h, ref } from 'vue';
+import { computed, defineComponent, h, ref, watch } from 'vue';
 
 import { useVbenDrawer, useVbenForm, z } from '@vben/common-ui';
+import { $t, i18n } from '@vben/locales';
 
 import { createConfig } from '@flexboot4/admin-web/api/devops/sysconfig';
 import { Button, message, Select, Space } from 'ant-design-vue';
 
 import {
-  CONFIG_TYPE_OPTIONS,
   formatStructuredConfigValue,
+  getConfigTypeOptions,
   getConfigValueComponent,
   getConfigValueComponentProps,
   getConfigValueInvalidMessage,
@@ -54,7 +55,7 @@ const ConfigTypeSelect = defineComponent({
     disabled: Boolean,
     options: {
       type: Array as PropType<Array<{ label: string; value: string }>>,
-      default: () => CONFIG_TYPE_OPTIONS,
+      default: () => getConfigTypeOptions(),
     },
     placeholder: {
       type: String,
@@ -81,9 +82,9 @@ const ConfigTypeSelect = defineComponent({
         showStructuredValueTools.value
           ? h(Space, { size: 6 }, () =>
               [
-                ['format', '格式化'],
-                ['compact', '压缩'],
-                ['check', '校验'],
+                ['format', $t('devops.config.format')],
+                ['compact', $t('devops.config.compact')],
+                ['check', $t('devops.config.validate')],
               ].map(([action, label]) =>
                 h(
                   Button,
@@ -103,73 +104,91 @@ const ConfigTypeSelect = defineComponent({
   },
 });
 
-const formOptions: VbenFormProps = {
-  collapsed: false,
-  showDefaultActions: false,
-  schema: [
+function createFormSchema(
+  type = 'STRING',
+): NonNullable<VbenFormProps['schema']> {
+  const normalizedType = normalizeConfigValueType(type);
+  return [
     {
       component: 'Input',
       fieldName: 'configKey',
-      label: '配置键',
-      rules: z.string().min(1, '请输入配置键').max(100, '配置键最多100个字符'),
+      label: $t('devops.config.configKey'),
+      rules: z
+        .string()
+        .min(1, $t('devops.config.configKeyRequired'))
+        .max(
+          100,
+          $t('ui.formRules.maxLength', [$t('devops.config.configKey'), 100]),
+        ),
       componentProps: {
-        placeholder: '请输入配置键，如 system.name',
+        placeholder: $t('devops.config.configKeyPlaceholder'),
       },
     },
     {
       component: ConfigTypeSelect,
       fieldName: 'configType',
-      label: '配置类型',
+      label: $t('devops.config.configType'),
       modelPropName: 'value',
-      rules: z.string().min(1, '请选择配置类型'),
+      rules: z.string().min(1, $t('devops.config.configTypeRequired')),
       componentProps: {
-        placeholder: '请选择配置类型',
-        options: CONFIG_TYPE_OPTIONS,
+        placeholder: $t('devops.config.configTypeRequired'),
+        options: getConfigTypeOptions(),
         onChange: (value: string) => updateValueRules(value),
       },
     },
     {
-      component: 'Input',
+      component: getConfigValueComponent(normalizedType),
       fieldName: 'configValue',
-      label: '配置值',
-      rules: getConfigValueRules('STRING', { required: false }),
-      componentProps: {
-        placeholder: '请输入配置值',
-      },
+      label: $t('devops.config.configValue'),
+      rules: getConfigValueRules(normalizedType, { required: false }),
+      componentProps: getConfigValueComponentProps(normalizedType),
     },
     {
       component: 'Input',
       fieldName: 'description',
-      label: '描述',
+      label: $t('devops.config.description'),
       componentProps: {
-        placeholder: '请输入配置描述',
+        placeholder: $t('devops.config.descriptionPlaceholder'),
       },
     },
     {
       component: 'RadioGroup',
       fieldName: 'status',
-      label: '状态',
+      label: $t('devops.config.status'),
       rules: z.union([z.literal(0), z.literal(1)]),
       componentProps: {
         options: [
-          { value: 1, label: '启用' },
-          { value: 0, label: '禁用' },
+          { value: 1, label: $t('common.enabled') },
+          { value: 0, label: $t('common.disabled') },
         ],
       },
     },
     {
       component: 'Input',
       fieldName: 'remark',
-      label: '备注',
+      label: $t('devops.config.remark'),
       componentProps: {
-        placeholder: '请输入备注',
+        placeholder: $t('devops.config.remarkPlaceholder'),
       },
     },
-  ],
+  ];
+}
+
+const formOptions: VbenFormProps = {
+  collapsed: false,
+  showDefaultActions: false,
+  schema: createFormSchema('STRING'),
   wrapperClass: 'grid-cols-1',
 };
 
 const [Form, formApi] = useVbenForm(formOptions);
+
+watch(
+  () => i18n.global.locale.value,
+  () => {
+    formApi.setState({ schema: createFormSchema(currentConfigType.value) });
+  },
+);
 
 async function handleStructuredValueAction(
   action: 'check' | 'compact' | 'format',
@@ -188,12 +207,16 @@ async function handleStructuredValueAction(
   }
 
   if (action === 'check') {
-    message.success('格式正确');
+    message.success($t('devops.config.formatValid'));
     return;
   }
 
   await formApi.setFieldValue('configValue', result.value);
-  message.success(action === 'compact' ? '已压缩' : '已格式化');
+  message.success(
+    action === 'compact'
+      ? $t('devops.config.compacted')
+      : $t('devops.config.formatted'),
+  );
 }
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -216,12 +239,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
       await formApi.validate();
       await createConfig(data);
-      message.success('创建成功');
+      message.success($t('devops.config.createSuccess'));
       await drawerApi.close();
       emit('success');
     } catch (error) {
       console.error(error);
-      message.error('创建失败');
+      message.error($t('devops.config.createFailed'));
     } finally {
       loading.value = false;
     }
@@ -230,7 +253,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
     if (open) {
       await formApi.resetForm();
       currentConfigType.value = 'STRING';
-      updateValueRules('STRING');
+      formApi.setState({ schema: createFormSchema('STRING') });
       // 重置后需要重新设置默认值
       await formApi.setFieldValue('status', 1);
     }
@@ -239,7 +262,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 </script>
 
 <template>
-  <Drawer title="新增配置" :loading="loading">
+  <Drawer :title="$t('devops.config.createTitle')" :loading="loading">
     <Form />
   </Drawer>
 </template>

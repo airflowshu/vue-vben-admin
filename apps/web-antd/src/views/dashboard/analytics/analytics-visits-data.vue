@@ -1,38 +1,42 @@
 <script lang="ts" setup>
 import type { EchartsUIType } from '@vben/plugins/echarts';
 
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 
+import { $t, i18n } from '@vben/locales';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 
 const chartRef = ref<EchartsUIType>();
 const { renderEcharts } = useEcharts(chartRef);
 
-onMounted(() => {
+function renderChart() {
+  const visitLabel = $t('app.dashboard.analytics.visit');
+  const trendLabel = $t('app.dashboard.analytics.trend');
+
   renderEcharts({
     legend: {
       bottom: 0,
-      data: ['访问', '趋势'],
+      data: [visitLabel, trendLabel],
     },
     radar: {
       indicator: [
         {
-          name: '网页',
+          name: $t('app.dashboard.analytics.channels.web'),
         },
         {
-          name: '移动端',
+          name: $t('app.dashboard.analytics.channels.mobile'),
         },
         {
-          name: 'Ipad',
+          name: $t('app.dashboard.analytics.channels.ipad'),
         },
         {
-          name: '客户端',
+          name: $t('app.dashboard.analytics.channels.client'),
         },
         {
-          name: '第三方',
+          name: $t('app.dashboard.analytics.channels.thirdParty'),
         },
         {
-          name: '其它',
+          name: $t('app.dashboard.analytics.channels.other'),
         },
       ],
       radius: '60%',
@@ -52,14 +56,14 @@ onMounted(() => {
             itemStyle: {
               color: '#b6a2de',
             },
-            name: '访问',
+            name: visitLabel,
             value: [90, 50, 86, 40, 50, 20],
           },
           {
             itemStyle: {
               color: '#5ab1ef',
             },
-            name: '趋势',
+            name: trendLabel,
             value: [70, 75, 70, 76, 20, 85],
           },
         ],
@@ -74,7 +78,18 @@ onMounted(() => {
     ],
     tooltip: {},
   });
+}
+
+onMounted(() => {
+  renderChart();
 });
+
+watch(
+  () => i18n.global.locale.value,
+  () => {
+    renderChart();
+  },
+);
 </script>
 
 <template>

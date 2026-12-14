@@ -4,6 +4,7 @@ import type { RoleRecord } from '../../../api/system/role';
 import { nextTick, ref } from 'vue';
 
 import { useVbenDrawer, useVbenForm, z } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { message } from 'ant-design-vue';
 
@@ -29,37 +30,34 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Input',
       fieldName: 'roleName',
-      label: '角色名称',
+      label: $t('system.role.roleName'),
       rules: 'required',
     },
     {
       component: 'Input',
       fieldName: 'roleValue',
-      label: '角色编码',
+      label: $t('system.role.roleValue'),
       rules: z
         .string()
-        .min(1, '请输入角色编码')
-        .regex(
-          /^[a-zA-Z][a-zA-Z0-9_]*$/,
-          '角色编码必须以字母开头，只能包含字母、数字和下划线',
-        ),
+        .min(1, $t('ui.formRules.required', [$t('system.role.roleValue')]))
+        .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, $t('system.role.roleValuePattern')),
     },
     {
       component: 'RadioGroup',
       fieldName: 'status',
-      label: '状态',
+      label: $t('system.role.status'),
       rules: 'required',
       componentProps: {
         options: [
-          { label: '启用', value: 1 },
-          { label: '禁用', value: 0 },
+          { label: $t('common.enabled'), value: 1 },
+          { label: $t('common.disabled'), value: 0 },
         ],
       },
     },
     {
       component: 'Textarea',
       fieldName: 'remark',
-      label: '备注',
+      label: $t('system.role.remark'),
       componentProps: {
         rows: 3,
         maxlength: 200,
@@ -84,10 +82,10 @@ const [Drawer, drawerApi] = useVbenDrawer<{
 
       if (isUpdate.value) {
         await updateRole(recordId.value, data);
-        message.success('更新成功');
+        message.success($t('system.role.updateSuccess'));
       } else {
         await createRole(data);
-        message.success('创建成功');
+        message.success($t('system.role.createSuccess'));
       }
 
       emit('success');
@@ -121,7 +119,11 @@ const [Drawer, drawerApi] = useVbenDrawer<{
 </script>
 
 <template>
-  <Drawer :title="isUpdate ? '编辑角色' : '新增角色'">
+  <Drawer
+    :title="
+      isUpdate ? $t('system.role.editRole') : $t('system.role.createRole')
+    "
+  >
     <Form />
   </Drawer>
 </template>

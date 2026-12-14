@@ -4,6 +4,7 @@ import type { RoleRecord } from '../../../api/system/user';
 import { ref } from 'vue';
 
 import { useVbenDrawer, useVbenForm } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { message } from 'ant-design-vue';
 
@@ -53,12 +54,12 @@ const [Form, formApi] = useVbenForm({
     {
       component: 'Select',
       fieldName: 'roleIds',
-      label: '分配角色',
+      label: $t('system.user.assignRoleLabel'),
       rules: 'required',
       componentProps: {
         mode: 'multiple',
         options: roleListData,
-        placeholder: '请选择角色',
+        placeholder: $t('system.user.selectRolePlaceholder'),
         maxTagCount: 3,
         showSearch: true,
       },
@@ -75,12 +76,12 @@ const [Drawer, drawerApi] = useVbenDrawer<any>({
 
       const roleIds = data.roleIds || [];
       if (recordId.value === SUPER_USER_ID || roleIds.includes(SUPER_ROLE_ID)) {
-        message.error('超级管理员角色不允许在此处分配');
+        message.error($t('system.user.superRoleNotAllowed'));
         return;
       }
 
       await assignUserRole(recordId.value, roleIds);
-      message.success('角色分配成功');
+      message.success($t('system.user.assignRoleSuccess'));
 
       emit('success');
       drawerApi.close();
@@ -111,7 +112,7 @@ const [Drawer, drawerApi] = useVbenDrawer<any>({
 </script>
 
 <template>
-  <Drawer :title="`关联角色 - ${recordName}`">
+  <Drawer :title="$t('system.user.assignRoleTitle', [recordName])">
     <div class="role-assign-container">
       <!-- 用户信息卡片 -->
       <div class="user-info-card">
@@ -130,7 +131,7 @@ const [Drawer, drawerApi] = useVbenDrawer<any>({
       <!-- 提示信息 -->
       <div class="role-tip">
         <span class="i-ant-design:info-circle-outlined mr-2"></span>
-        <span>为用户分配角色，分配后该用户将拥有所选角色的权限</span>
+        <span>{{ $t('system.user.assignRoleTip') }}</span>
       </div>
 
       <!-- 表单 -->

@@ -20,6 +20,7 @@ import { onBeforeRouteLeave } from 'vue-router';
 
 import { AccessControl } from '@vben/access';
 import { ColPage } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { useDebounceFn } from '@vueuse/core';
 import {
@@ -88,31 +89,51 @@ const historyPagination = reactive({
   total: 0,
 });
 
-const historyColumns = [
+const historyColumns = computed(() => [
   {
     dataIndex: 'publishName',
     key: 'publishName',
-    title: '发布批次',
+    title: $t('cms.template.publishName'),
     width: 220,
   },
-  { dataIndex: 'status', key: 'status', title: '状态', width: 100 },
-  { dataIndex: 'fileCount', key: 'fileCount', title: '文件数', width: 90 },
-  { dataIndex: 'createTime', key: 'createTime', title: '发布时间', width: 180 },
-  { dataIndex: 'createBy', key: 'createBy', title: '操作者', width: 120 },
+  {
+    dataIndex: 'status',
+    key: 'status',
+    title: $t('cms.common.status'),
+    width: 100,
+  },
+  {
+    dataIndex: 'fileCount',
+    key: 'fileCount',
+    title: $t('cms.template.fileCount'),
+    width: 90,
+  },
+  {
+    dataIndex: 'createTime',
+    key: 'createTime',
+    title: $t('cms.template.publishTime'),
+    width: 180,
+  },
+  {
+    dataIndex: 'createBy',
+    key: 'createBy',
+    title: $t('cms.template.operator'),
+    width: 120,
+  },
   {
     dataIndex: 'publishDir',
     key: 'publishDir',
-    title: '发布目录',
+    title: $t('cms.template.publishDir'),
     ellipsis: true,
   },
   {
     dataIndex: 'action',
     key: 'action',
-    title: '操作',
+    title: $t('cms.common.action'),
     width: 180,
     fixed: 'right' as const,
   },
-];
+]);
 
 const treeData = computed<TemplateTreeDataNode[]>(() =>
   mapTreeNodes(treeSource.value),
@@ -136,7 +157,7 @@ const historyPaginationConfig = computed(() => ({
   pageSize: historyPagination.pageSize,
   showSizeChanger: true,
   total: historyPagination.total,
-  showTotal: (total: number) => `共 ${total} 条`,
+  showTotal: (total: number) => $t('cms.template.historyTotal', [total]),
 }));
 const editorReady = computed(
   () => !!currentFile.value && (!monacoAvailable.value || monacoReady.value),
@@ -241,7 +262,7 @@ async function initMonacoEditor() {
     console.error(error);
     monacoAvailable.value = false;
     monacoReady.value = false;
-    message.warning('Monaco 编辑器初始化失败，已回退为文本编辑器');
+    message.warning($t('cms.template.monacoFallbackWarning'));
   } finally {
     monacoLoading.value = false;
   }
@@ -441,6 +462,16 @@ function statusColor(status?: string) {
   return 'default';
 }
 
+function statusLabel(status?: string) {
+  if (status === 'SUCCESS') {
+    return $t('cms.template.status.success');
+  }
+  if (status === 'FAILED') {
+    return $t('cms.template.status.failed');
+  }
+  return status || '-';
+}
+
 function openLink(url?: null | string) {
   if (!url) {
     return;
@@ -454,10 +485,10 @@ function createDirtyConfirm(content: string) {
   }
   return new Promise<boolean>((resolve) => {
     Modal.confirm({
-      title: '当前模板存在未保存修改',
+      title: $t('cms.template.unsavedChangesTitle'),
       content,
-      okText: '放弃修改',
-      cancelText: '取消',
+      okText: $t('cms.template.discardChanges'),
+      cancelText: $t('common.cancel'),
       onOk: () => resolve(true),
       onCancel: () => resolve(false),
     });
@@ -524,7 +555,7 @@ async function handleSelect(keys: Array<number | string>) {
   }
 
   const confirmed = await createDirtyConfirm(
-    '切换模板文件会丢失未保存内容，是否继续？',
+    $t('cms.template.switchFileConfirm'),
   );
   if (!confirmed) {
     return;
@@ -540,19 +571,19 @@ async function handleReload() {
   }
 
   const confirmed = await createDirtyConfirm(
-    '重新加载将放弃当前编辑内容，是否继续？',
+    $t('cms.template.reloadFileConfirm'),
   );
   if (!confirmed) {
     return;
   }
 
   await fetchTemplateFile(currentFile.value.path);
-  message.success('已重新加载模板文件');
+  message.success($t('cms.template.reloadSuccess'));
 }
 
 async function handleRefreshTree() {
   const confirmed = await createDirtyConfirm(
-    '刷新模板树会重新加载当前文件，是否继续？',
+    $t('cms.template.refreshTreeConfirm'),
   );
   if (!confirmed) {
     return;
@@ -562,13 +593,13 @@ async function handleRefreshTree() {
 
 async function handleSave(showSuccess = true) {
   if (!currentFile.value) {
-    message.warning('请先选择要保存的 HTML 模板文件');
+    message.warning($t('cms.template.selectFileToSaveWarning'));
     return false;
   }
 
   if (!isDirty.value) {
     if (showSuccess) {
-      message.info('当前没有需要保存的修改');
+      message.info($t('cms.template.noChangesToSave'));
     }
     return true;
   }
@@ -581,12 +612,12 @@ async function handleSave(showSuccess = true) {
     });
     await fetchTemplateFile(currentFile.value.path);
     if (showSuccess) {
-      message.success('模板文件保存成功');
+      message.success($t('cms.template.saveSuccess'));
     }
     return true;
   } catch (error) {
     console.error(error);
-    message.error('模板文件保存失败');
+    message.error($t('cms.template.saveFailed'));
     return false;
   } finally {
     saveLoading.value = false;
@@ -595,12 +626,12 @@ async function handleSave(showSuccess = true) {
 
 async function handleFormatDocument() {
   if (!currentFile.value) {
-    message.warning('请先选择要编辑的 HTML 模板文件');
+    message.warning($t('cms.template.selectFileToEditWarning'));
     return;
   }
 
   if (!monacoAvailable.value || !monacoEditorInstance) {
-    message.info('当前编辑器未启用 Monaco，暂不支持一键格式化');
+    message.info($t('cms.template.formatNotSupported'));
     return;
   }
 
@@ -609,10 +640,10 @@ async function handleFormatDocument() {
       'editor.action.formatDocument',
     );
     await action?.run();
-    message.success('HTML 格式化完成');
+    message.success($t('cms.template.formatSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('HTML 格式化失败');
+    message.error($t('cms.template.formatFailed'));
   }
 }
 
@@ -623,10 +654,10 @@ async function executePublish() {
     lastPublishResult.value = result;
     historyPagination.current = 1;
     await loadPublishHistory(1, historyPagination.pageSize);
-    message.success('模板站点发布成功');
+    message.success($t('cms.template.publishSuccess'));
   } catch (error) {
     console.error(error);
-    message.error('模板站点发布失败');
+    message.error($t('cms.template.publishFailed'));
     throw error;
   } finally {
     publishLoading.value = false;
@@ -635,19 +666,21 @@ async function executePublish() {
 
 function handlePublish() {
   if (!hasTemplates.value) {
-    message.warning('当前模板目录下没有可发布的 HTML 文件');
+    message.warning($t('cms.template.noTemplatesToPublish'));
     return;
   }
 
   Modal.confirm({
     title: isDirty.value
-      ? '先保存再发布当前模板站点？'
-      : '确认发布当前模板站点？',
+      ? $t('cms.template.saveAndPublishTitle')
+      : $t('cms.template.confirmPublishTitle'),
     content: isDirty.value
-      ? '发布动作只会复制文件系统中的内容，系统将先保存当前文件，再复制模板目录并生成 ZIP 包。'
-      : '系统将原样复制模板目录到发布目录，并生成可下载的 ZIP 包。',
-    okText: isDirty.value ? '保存并发布' : '立即发布',
-    cancelText: '取消',
+      ? $t('cms.template.saveAndPublishContent')
+      : $t('cms.template.confirmPublishContent'),
+    okText: isDirty.value
+      ? $t('cms.template.saveAndPublish')
+      : $t('cms.template.publishNow'),
+    cancelText: $t('common.cancel'),
     onOk: async () => {
       if (isDirty.value) {
         const saved = await handleSave(false);
@@ -691,7 +724,7 @@ async function initializePage() {
     await initMonacoEditor();
   } catch (error) {
     console.error(error);
-    message.error('模板管理页面初始化失败');
+    message.error($t('cms.template.initFailed'));
   }
 }
 
@@ -711,8 +744,8 @@ onBeforeRouteLeave(() => {
   }
   return new Promise<boolean>((resolve) => {
     Modal.confirm({
-      title: '离开当前页面',
-      content: '当前模板存在未保存修改，确定离开当前页面吗？',
+      title: $t('cms.template.leavePageTitle'),
+      content: $t('cms.template.leavePageContent'),
       onCancel: () => resolve(false),
       onOk: () => resolve(true),
     });
@@ -723,14 +756,16 @@ onBeforeRouteLeave(() => {
 <template>
   <ColPage
     auto-content-height
-    title="模板管理"
+    :title="$t('cms.template.title')"
     :left-width="22"
     :left-min-width="16"
     :left-max-width="30"
   >
     <template #left="{ expand, isCollapsed }">
       <div v-if="isCollapsed" class="flex h-full items-center justify-center">
-        <Button type="primary" @click="expand">展开模板树</Button>
+        <Button type="primary" @click="expand">
+          {{ $t('cms.template.expandTree') }}
+        </Button>
       </div>
       <div
         v-else
@@ -740,9 +775,11 @@ onBeforeRouteLeave(() => {
           class="flex items-center justify-between border-b border-border px-4 py-3"
         >
           <div>
-            <div class="text-sm font-medium">模板文件树</div>
+            <div class="text-sm font-medium">
+              {{ $t('cms.template.fileTreeTitle') }}
+            </div>
             <div class="text-xs text-muted-foreground">
-              共 {{ htmlFileCount }} 个 HTML 文件
+              {{ $t('cms.template.htmlFileCount', [htmlFileCount]) }}
             </div>
           </div>
           <Button
@@ -750,7 +787,7 @@ onBeforeRouteLeave(() => {
             :loading="treeLoading"
             @click="handleRefreshTree"
           >
-            刷新
+            {{ $t('common.refresh') }}
           </Button>
         </div>
         <div class="flex-1 overflow-auto p-3">
@@ -774,7 +811,7 @@ onBeforeRouteLeave(() => {
             v-else
             class="flex h-full min-h-[240px] items-center justify-center text-muted-foreground"
           >
-            <Empty description="模板目录下暂无 HTML 文件" />
+            <Empty :description="$t('cms.template.emptyTree')" />
           </div>
         </div>
       </div>
@@ -785,13 +822,10 @@ onBeforeRouteLeave(() => {
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="min-w-0 flex-1">
             <div class="text-base font-medium">
-              {{ currentFile?.name || '请选择左侧 HTML 模板文件' }}
+              {{ currentFile?.name || $t('cms.template.selectFilePrompt') }}
             </div>
             <div class="mt-1 break-all text-sm text-muted-foreground">
-              {{
-                currentFile?.path ||
-                '当前支持递归管理 webapp/html/web 下的 .html 文件'
-              }}
+              {{ currentFile?.path || $t('cms.template.supportedDirHint') }}
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -802,7 +836,7 @@ onBeforeRouteLeave(() => {
                 :loading="saveLoading"
                 @click="handleSave()"
               >
-                保存
+                {{ $t('cms.template.saveAction') }}
               </Button>
             </AccessControl>
             <Button
@@ -810,17 +844,17 @@ onBeforeRouteLeave(() => {
               :loading="fileLoading"
               @click="handleReload"
             >
-              重新加载
+              {{ $t('cms.template.reload') }}
             </Button>
             <Button :disabled="!currentFile" @click="handleFormatDocument">
-              格式化 HTML
+              {{ $t('cms.template.formatHtml') }}
             </Button>
             <Button :disabled="!currentFile" @click="renderPreview">
-              刷新预览
+              {{ $t('cms.template.refreshPreview') }}
             </Button>
             <AccessControl type="code" :codes="['cms:template:publish']">
               <Button :loading="publishLoading" @click="handlePublish">
-                发布 ZIP
+                {{ $t('cms.template.publishZip') }}
               </Button>
             </AccessControl>
           </div>
@@ -829,15 +863,33 @@ onBeforeRouteLeave(() => {
         <div
           class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground"
         >
-          <span>文件大小：{{ formatBytes(currentFile?.size) }}</span>
-          <span
-            >最后修改：{{ formatDateTime(currentFile?.lastModifiedTime) }}</span
-          >
-          <span>资源域：{{ currentFile?.assetBaseUrl || '-' }}</span>
-          <span>行数：{{ editorStats.lines }}</span>
-          <span>字符数：{{ editorStats.chars }}</span>
+          <span>
+            {{ $t('cms.template.fileSize', [formatBytes(currentFile?.size)]) }}
+          </span>
+          <span>
+            {{
+              $t('cms.template.lastModified', [
+                formatDateTime(currentFile?.lastModifiedTime),
+              ])
+            }}
+          </span>
+          <span>
+            {{
+              $t('cms.template.assetBaseUrl', [
+                currentFile?.assetBaseUrl || '-',
+              ])
+            }}
+          </span>
+          <span>
+            {{ $t('cms.template.lineCount', [editorStats.lines]) }}
+          </span>
+          <span>
+            {{ $t('cms.template.charCount', [editorStats.chars]) }}
+          </span>
           <Tag :color="isDirty ? 'warning' : 'success'">
-            {{ isDirty ? '未保存' : '已同步' }}
+            {{
+              isDirty ? $t('cms.template.unsaved') : $t('cms.template.synced')
+            }}
           </Tag>
         </div>
 
@@ -848,14 +900,22 @@ onBeforeRouteLeave(() => {
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-medium"
-                  >最近发布：{{ lastPublishResult.publishName }}</span
-                >
+                <span class="font-medium">
+                  {{
+                    $t('cms.template.latestPublish', [
+                      lastPublishResult.publishName,
+                    ])
+                  }}
+                </span>
                 <Tag :color="statusColor(lastPublishResult.status)">
-                  {{ lastPublishResult.status }}
+                  {{ statusLabel(lastPublishResult.status) }}
                 </Tag>
                 <span class="text-sm text-muted-foreground">
-                  {{ lastPublishResult.fileCount }} 个文件
+                  {{
+                    $t('cms.template.publishedFileCount', [
+                      lastPublishResult.fileCount,
+                    ])
+                  }}
                 </span>
               </div>
               <div class="mt-1 break-all text-xs text-muted-foreground">
@@ -877,7 +937,7 @@ onBeforeRouteLeave(() => {
                   )
                 "
               >
-                打开首页
+                {{ $t('cms.template.openIndex') }}
               </Button>
               <Button
                 v-if="
@@ -892,7 +952,7 @@ onBeforeRouteLeave(() => {
                   )
                 "
               >
-                下载 ZIP
+                {{ $t('cms.template.downloadZip') }}
               </Button>
             </div>
           </div>
@@ -906,9 +966,11 @@ onBeforeRouteLeave(() => {
           <div
             class="flex items-center justify-between border-b border-border px-4 py-3"
           >
-            <span class="font-medium">源码编辑</span>
+            <span class="font-medium">
+              {{ $t('cms.template.sourceEditor') }}
+            </span>
             <span class="text-xs text-muted-foreground">
-              支持 Ctrl/Cmd + S 快捷保存
+              {{ $t('cms.template.shortcutSaveHint') }}
             </span>
           </div>
           <div class="flex-1 p-3">
@@ -938,7 +1000,7 @@ onBeforeRouteLeave(() => {
               ></textarea>
             </div>
             <div v-else class="flex h-full items-center justify-center">
-              <Empty description="请选择 HTML 模板文件后开始编辑" />
+              <Empty :description="$t('cms.template.emptyEditor')" />
             </div>
           </div>
         </div>
@@ -949,9 +1011,11 @@ onBeforeRouteLeave(() => {
           <div
             class="flex items-center justify-between border-b border-border px-4 py-3"
           >
-            <span class="font-medium">iframe 实时预览</span>
+            <span class="font-medium">
+              {{ $t('cms.template.livePreview') }}
+            </span>
             <span class="text-xs text-muted-foreground">
-              资源地址会按配置自动重写到当前资源域
+              {{ $t('cms.template.previewAssetHint') }}
             </span>
           </div>
           <div class="flex-1 overflow-hidden bg-white">
@@ -968,7 +1032,7 @@ onBeforeRouteLeave(() => {
               sandbox="allow-forms allow-modals allow-popups allow-same-origin allow-scripts"
             ></iframe>
             <div v-else class="flex h-full items-center justify-center">
-              <Empty description="预览区将在加载模板文件后显示" />
+              <Empty :description="$t('cms.template.emptyPreview')" />
             </div>
           </div>
         </div>
@@ -977,9 +1041,11 @@ onBeforeRouteLeave(() => {
       <div class="rounded-[var(--radius)] border border-border bg-card p-4">
         <div class="mb-3 flex items-center justify-between gap-3">
           <div>
-            <div class="font-medium">发布记录</div>
+            <div class="font-medium">
+              {{ $t('cms.template.publishHistory') }}
+            </div>
             <div class="text-xs text-muted-foreground">
-              发布时会原样复制当前模板目录，并生成静态目录与 ZIP 包
+              {{ $t('cms.template.publishHistoryHint') }}
             </div>
           </div>
           <Button
@@ -987,7 +1053,7 @@ onBeforeRouteLeave(() => {
             :loading="historyLoading"
             @click="loadPublishHistory()"
           >
-            刷新记录
+            {{ $t('cms.template.refreshHistory') }}
           </Button>
         </div>
 
@@ -1004,7 +1070,7 @@ onBeforeRouteLeave(() => {
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'status'">
               <Tag :color="statusColor(record.status)">
-                {{ record.status }}
+                {{ statusLabel(record.status) }}
               </Tag>
             </template>
             <template v-else-if="column.key === 'createTime'">
@@ -1018,7 +1084,7 @@ onBeforeRouteLeave(() => {
                   type="link"
                   @click="openLink(record.indexRelativeUrl)"
                 >
-                  首页
+                  {{ $t('cms.template.indexPage') }}
                 </Button>
                 <Button
                   v-if="record.zipRelativeUrl"

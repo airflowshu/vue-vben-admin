@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+import { $t } from '@vben/locales';
+
 import {
   CameraOutlined,
   CloudUploadOutlined,
@@ -16,9 +18,11 @@ const handleChange = (info: any) => {
   fileList.value = newFileList;
 
   if (info.file.status === 'done') {
-    message.success(`${info.file.name} 上传成功`);
+    message.success(
+      $t('app.upload.common.fileUploadSuccess', [info.file.name]),
+    );
   } else if (info.file.status === 'error') {
-    message.error(`${info.file.name} 上传失败`);
+    message.error($t('app.upload.common.fileUploadFailed', [info.file.name]));
   }
 };
 
@@ -29,7 +33,7 @@ const handleChange = (info: any) => {
   <div>
     <!-- 方式一：使用 a-button 作为上传按钮 -->
     <div class="mb-4">
-      <h4>方式一：使用按钮组件</h4>
+      <h4>{{ $t('app.upload.customButton.method1') }}</h4>
       <Upload
         name="file"
         :file-list="fileList"
@@ -39,14 +43,14 @@ const handleChange = (info: any) => {
       >
         <a-button type="primary">
           <UploadOutlined />
-          自定义按钮上传
+          {{ $t('app.upload.customButton.customButtonUpload') }}
         </a-button>
       </Upload>
     </div>
 
     <!-- 方式二：使用自定义图标按钮 -->
     <div class="mb-4">
-      <h4>方式二：使用图标按钮</h4>
+      <h4>{{ $t('app.upload.customButton.method2') }}</h4>
       <Upload
         name="file"
         :show-upload-list="false"
@@ -59,14 +63,14 @@ const handleChange = (info: any) => {
         </a-button>
         <a-button class="ml-2">
           <CloudUploadOutlined />
-          上传
+          {{ $t('app.upload.common.upload') }}
         </a-button>
       </Upload>
     </div>
 
     <!-- 方式三：完全自定义上传区域 -->
     <div>
-      <h4>方式三：自定义上传区域</h4>
+      <h4>{{ $t('app.upload.customButton.method3') }}</h4>
       <Upload
         name="file"
         :show-upload-list="false"
@@ -76,14 +80,14 @@ const handleChange = (info: any) => {
       >
         <div class="custom-upload-area">
           <CloudUploadOutlined style="font-size: 48px; color: #1890ff" />
-          <p class="mt-2">点击或拖拽文件到此区域上传</p>
+          <p class="mt-2">{{ $t('app.upload.common.clickOrDragArea') }}</p>
         </div>
       </Upload>
     </div>
 
     <!-- 已上传文件列表 -->
     <div v-if="fileList.length > 0" class="mt-4">
-      <h4>已上传文件：</h4>
+      <h4>{{ $t('app.upload.common.uploadedFiles') }}</h4>
       <a-list :data-source="fileList" size="small">
         <template #renderItem="{ item }">
           <a-list-item>
@@ -94,7 +98,11 @@ const handleChange = (info: any) => {
             </a-list-item-meta>
             <template #actions>
               <span :class="item.status === 'uploading' ? 'text-blue-500' : ''">
-                {{ item.status === 'uploading' ? '上传中...' : item.status }}
+                {{
+                  item.status === 'uploading'
+                    ? $t('app.upload.common.uploadingEllipsis')
+                    : item.status
+                }}
               </span>
             </template>
           </a-list-item>

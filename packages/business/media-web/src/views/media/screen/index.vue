@@ -5,9 +5,10 @@ import type {
   MediaScreenDetail,
 } from '../../../api/media/types';
 
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   Button,
@@ -50,13 +51,32 @@ const formModel = reactive<MediaScreenDetail>({
   slots: [],
 });
 
-const columns = [
-  { title: '方案名称', dataIndex: 'screenName' },
-  { title: '布局', dataIndex: 'layoutType' },
-  { title: '默认', dataIndex: 'isDefault' },
-  { title: '启用', dataIndex: 'enabled' },
-  { title: '操作', key: 'action', width: 180 },
-];
+const columns = computed(() => [
+  { title: $t('media.screen.screenName'), dataIndex: 'screenName' },
+  { title: $t('media.screen.layout'), dataIndex: 'layoutType' },
+  { title: $t('media.screen.isDefault'), dataIndex: 'isDefault' },
+  { title: $t('media.common.enabled'), dataIndex: 'enabled' },
+  { title: $t('media.common.action'), key: 'action', width: 180 },
+]);
+
+const layoutOptions = computed(() => [
+  { label: $t('media.screen.layoutOne'), value: 'ONE' },
+  { label: $t('media.screen.layoutFour'), value: 'FOUR' },
+  { label: $t('media.screen.layoutNine'), value: 'NINE' },
+]);
+
+function getLayoutTypeLabel(layoutType?: string) {
+  if (layoutType === 'ONE') {
+    return $t('media.screen.layoutOne');
+  }
+  if (layoutType === 'FOUR') {
+    return $t('media.screen.layoutFour');
+  }
+  if (layoutType === 'NINE') {
+    return $t('media.screen.layoutNine');
+  }
+  return layoutType || '-';
+}
 
 function createSearch() {
   return {
@@ -77,7 +97,7 @@ function buildSlotsByLayout(layoutType: string) {
   }
   return Array.from({ length: size }).map((_, index) => ({
     slotIndex: index,
-    slotName: `窗口 ${index + 1}`,
+    slotName: $t('media.screen.slotIndex', { index: index + 1 }),
     x: 0,
     y: 0,
     width: 1,
@@ -102,7 +122,7 @@ async function loadData() {
     }
   } catch (error) {
     console.error(error);
-    message.error('加载分屏方案失败');
+    message.error($t('media.screen.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -158,11 +178,11 @@ async function submitForm() {
       })),
     });
     open.value = false;
-    message.success('分屏方案已保存');
+    message.success($t('media.screen.saveSuccess'));
     await loadData();
   } catch (error) {
     console.error(error);
-    message.error('保存失败');
+    message.error($t('media.common.saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -171,7 +191,7 @@ async function submitForm() {
 async function removeScreen(row: MediaScreen) {
   if (!row.id) return;
   await deleteMediaScreen(row.id);
-  message.success('删除成功');
+  message.success($t('media.common.deleteSuccess'));
   if (currentDetail.value?.screen.id === row.id) {
     currentDetail.value = null;
   }
@@ -188,12 +208,14 @@ onMounted(() => {
     <div class="screen-page">
       <div class="screen-page__header">
         <div>
-          <h3>分屏展示</h3>
-          <p>保存单屏、四分屏、九分屏或自定义布局，并为每个窗口绑定通道。</p>
+          <h3>{{ $t('media.screen.title') }}</h3>
+          <p>{{ $t('media.screen.description') }}</p>
         </div>
         <Space>
-          <Button @click="loadData">刷新</Button>
-          <Button type="primary" @click="openForm()">新增方案</Button>
+          <Button @click="loadData">{{ $t('common.refresh') }}</Button>
+          <Button type="primary" @click="openForm()">
+            {{ $t('media.screen.addScreen') }}
+          </Button>
         </Space>
       </div>
 
@@ -207,16 +229,23 @@ onMounted(() => {
             size="small"
           >
             <template #bodyCell="{ column, record }">
-              <template v-if="column.dataIndex === 'isDefault'">
-                {{ record.isDefault ? '是' : '否' }}
+              <template v-if="column.dataIndex === 'layoutType'">
+                {{ getLayoutTypeLabel(record.layoutType) }}
+              </template>
+              <template v-else-if="column.dataIndex === 'isDefault'">
+                {{ record.isDefault ? $t('common.yes') : $t('common.no') }}
               </template>
               <template v-else-if="column.dataIndex === 'enabled'">
-                {{ record.enabled ? '启用' : '禁用' }}
+                {{
+                  record.enabled
+                    ? $t('media.common.enabled')
+                    : $t('media.common.disabled')
+                }}
               </template>
               <template v-else-if="column.key === 'action'">
                 <Space>
                   <Button size="small" @click="selectScreen(record)">
-                    查看
+                    {{ $t('media.common.view') }}
                   </Button>
                   <Button
                     size="small"
@@ -228,10 +257,15 @@ onMounted(() => {
                       )
                     "
                   >
-                    编辑
+                    {{ $t('media.common.edit') }}
                   </Button>
-                  <Popconfirm title="确认删除?" @confirm="removeScreen(record)">
-                    <Button size="small" danger>删除</Button>
+                  <Popconfirm
+                    :title="$t('media.common.deleteConfirm')"
+                    @confirm="removeScreen(record)"
+                  >
+                    <Button size="small" danger>
+                      {{ $t('common.delete') }}
+                    </Button>
                   </Popconfirm>
                 </Space>
               </template>
@@ -248,54 +282,58 @@ onMounted(() => {
                 class="screen-page__slot"
               >
                 <div class="screen-page__slot-index">
-                  窗口 {{ (slot.slotIndex || 0) + 1 }}
+                  {{
+                    $t('media.screen.slotIndex', {
+                      index: (slot.slotIndex || 0) + 1,
+                    })
+                  }}
                 </div>
                 <div>
                   {{
                     channels.find((item) => item.id === slot.channelId)
-                      ?.channelName || '未绑定通道'
+                      ?.channelName || $t('media.screen.unboundChannel')
                   }}
                 </div>
               </div>
             </div>
           </template>
-          <Empty v-else description="请选择分屏方案查看预览" />
+          <Empty v-else :description="$t('media.screen.selectScreenTip')" />
         </div>
       </div>
 
       <Drawer
         v-model:open="open"
-        :title="formModel.screen.id ? '编辑分屏方案' : '新增分屏方案'"
+        :title="
+          formModel.screen.id
+            ? $t('media.screen.editTitle')
+            : $t('media.screen.createTitle')
+        "
         :loading="saving"
         width="640px"
         @confirm="submitForm"
       >
         <Form layout="horizontal" label-class="drawer-form-label">
           <div class="screen-page__grid">
-            <Form.Item label="方案名称">
+            <Form.Item :label="$t('media.screen.screenName')">
               <Input v-model:value="formModel.screen.screenName" />
             </Form.Item>
-            <Form.Item label="布局类型">
+            <Form.Item :label="$t('media.screen.layoutType')">
               <Select
                 v-model:value="formModel.screen.layoutType"
-                :options="[
-                  { label: '单屏', value: 'ONE' },
-                  { label: '四分屏', value: 'FOUR' },
-                  { label: '九分屏', value: 'NINE' },
-                ]"
+                :options="layoutOptions"
                 @change="(value) => onLayoutChange(String(value || 'FOUR'))"
               />
             </Form.Item>
           </div>
           <div class="screen-page__grid">
-            <Form.Item label="启用">
+            <Form.Item :label="$t('media.common.enabled')">
               <Switch v-model:checked="formModel.screen.enabled" />
             </Form.Item>
-            <Form.Item label="默认方案">
+            <Form.Item :label="$t('media.screen.defaultScreen')">
               <Switch v-model:checked="formModel.screen.isDefault" />
             </Form.Item>
           </div>
-          <Form.Item label="布局 JSON">
+          <Form.Item :label="$t('media.screen.layoutJson')">
             <Input.TextArea
               v-model:value="formModel.screen.layoutJson"
               :rows="3"
@@ -307,7 +345,13 @@ onMounted(() => {
               :key="slot.slotIndex"
               class="screen-page__slot-form"
             >
-              <strong>窗口 {{ (slot.slotIndex || 0) + 1 }}</strong>
+              <strong>
+                {{
+                  $t('media.screen.slotIndex', {
+                    index: (slot.slotIndex || 0) + 1,
+                  })
+                }}
+              </strong>
               <Select
                 v-model:value="slot.channelId"
                 :options="

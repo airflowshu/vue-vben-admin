@@ -5,6 +5,7 @@ import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
 import type { DeptRecord } from '../../../api/system/dept';
 
 import { Page, useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import { Button, message, Modal, Tag } from 'ant-design-vue';
@@ -19,19 +20,24 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
 const gridOptions: VxeGridProps<DeptRecord> = {
   columns: [
-    { field: 'deptName', width: 380, title: '部门名称', treeNode: true },
-    { field: 'orderNo', title: '排序', width: 80 },
-    { field: 'remark', title: '备注', minWidth: 220 },
+    {
+      field: 'deptName',
+      width: 380,
+      title: $t('system.dept.deptName'),
+      treeNode: true,
+    },
+    { field: 'orderNo', title: $t('system.dept.orderNo'), width: 80 },
+    { field: 'remark', title: $t('system.dept.remark'), minWidth: 220 },
     {
       field: 'status',
-      title: '状态',
+      title: $t('system.dept.status'),
       width: 80,
       slots: { default: 'status' },
     },
     {
       field: 'action',
       fixed: 'right',
-      title: '操作',
+      title: $t('system.dept.operation'),
       width: 150,
       slots: { default: 'action' },
     },
@@ -109,12 +115,12 @@ function handleEdit(row: DeptRecord) {
 
 function handleDelete(row: DeptRecord) {
   Modal.confirm({
-    title: '确认删除',
-    content: `是否确认删除部门 "${row.deptName}"？`,
+    title: $t('system.dept.deleteConfirmTitle'),
+    content: $t('system.dept.deleteConfirm', [row.deptName]),
     onOk: async () => {
       try {
         await deleteDept(row.id);
-        message.success('删除成功');
+        message.success($t('system.dept.deleteSuccess'));
         await gridApi.reload();
       } catch (error) {
         console.error(error);
@@ -130,24 +136,32 @@ function handleSuccess() {
 
 <template>
   <Page auto-content-height>
-    <Grid table-title="部门列表">
+    <Grid :table-title="$t('system.dept.list')">
       <template #toolbar-tools>
         <Button class="mr-2" type="primary" @click="handleAdd">
-          新增部门
+          {{ $t('ui.actionTitle.create', [$t('system.dept.name')]) }}
         </Button>
-        <Button class="mr-2" @click="expandAll"> 展开全部 </Button>
-        <Button @click="collapseAll"> 折叠全部 </Button>
+        <Button class="mr-2" @click="expandAll">
+          {{ $t('system.dept.expandAll') }}
+        </Button>
+        <Button @click="collapseAll">
+          {{ $t('system.dept.collapseAll') }}
+        </Button>
       </template>
 
       <template #status="{ row }">
-        <Tag v-if="row.status === 1" color="success">启用</Tag>
-        <Tag v-else color="error">禁用</Tag>
+        <Tag v-if="row.status === 1" color="success">
+          {{ $t('common.enabled') }}
+        </Tag>
+        <Tag v-else color="error">{{ $t('common.disabled') }}</Tag>
       </template>
 
       <template #action="{ row }">
-        <Button size="small" type="link" @click="handleEdit(row)">编辑</Button>
+        <Button size="small" type="link" @click="handleEdit(row)">
+          {{ $t('common.edit') }}
+        </Button>
         <Button danger size="small" type="link" @click="handleDelete(row)">
-          删除
+          {{ $t('common.delete') }}
         </Button>
       </template>
     </Grid>

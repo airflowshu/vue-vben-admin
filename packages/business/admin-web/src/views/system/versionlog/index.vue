@@ -7,6 +7,7 @@ import type { SysVersionLog } from '../../../api/system/versionlog';
 import { computed, h, onMounted, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
+import { $t } from '@vben/locales';
 
 import {
   CheckCircleOutlined,
@@ -67,48 +68,48 @@ const pagination = ref<TablePaginationConfig>({
   total: 0,
   showSizeChanger: true,
   showQuickJumper: true,
-  showTotal: (total: number) => `共 ${total} 条`,
+  showTotal: (total: number) => $t('system.versionlog.totalCount', [total]),
 });
 
 // 表格列定义
-const columns: any = [
+const columns = computed<any[]>(() => [
   {
-    title: '版本号',
+    title: $t('system.versionlog.versionNo'),
     dataIndex: 'versionNo',
     key: 'versionNo',
     width: 120,
   },
   {
-    title: '发布日期',
+    title: $t('system.versionlog.releaseDate'),
     dataIndex: 'releaseDate',
     key: 'releaseDate',
     width: 180,
   },
   {
-    title: '类型',
+    title: $t('system.versionlog.type'),
     dataIndex: 'typeStr',
     key: 'type',
     width: 120,
   },
   {
-    title: '标题',
+    title: $t('system.versionlog.logTitle'),
     dataIndex: 'title',
     key: 'title',
     ellipsis: true,
   },
   {
-    title: '状态',
+    title: $t('system.versionlog.status'),
     dataIndex: 'status',
     key: 'status',
     width: 80,
   },
   {
-    title: '操作',
+    title: $t('system.versionlog.operation'),
     key: 'action',
     width: 140,
     fixed: 'right',
   },
-];
+]);
 
 // 过滤后的数据（用于时间线展示）
 const displayLogs = computed(() => {
@@ -124,26 +125,33 @@ const latestLog = computed(() => displayLogs.value[0]);
 
 const summaryStats = computed(() => {
   const logs = timelineLogs.value;
+  const majorCount = logs.filter((item) => item.type === 'major').length;
+  const minorCount = logs.filter((item) => item.type === 'minor').length;
+  const patchCount = logs.filter((item) => item.type === 'patch').length;
   return [
     {
-      label: '已发布版本',
-      suffix: '个',
+      key: 'published',
+      label: $t('system.versionlog.publishedVersions'),
+      suffix: $t('system.versionlog.unitVersion', logs.length),
       value: logs.length,
     },
     {
-      label: '重大更新',
-      suffix: '次',
-      value: logs.filter((item) => item.type === 'major').length,
+      key: 'major',
+      label: $t('system.versionlog.statMajor'),
+      suffix: $t('system.versionlog.unitRelease', majorCount),
+      value: majorCount,
     },
     {
-      label: '功能优化',
-      suffix: '次',
-      value: logs.filter((item) => item.type === 'minor').length,
+      key: 'minor',
+      label: $t('system.versionlog.statMinor'),
+      suffix: $t('system.versionlog.unitRelease', minorCount),
+      value: minorCount,
     },
     {
-      label: '问题修复',
-      suffix: '次',
-      value: logs.filter((item) => item.type === 'patch').length,
+      key: 'patch',
+      label: $t('system.versionlog.statPatch'),
+      suffix: $t('system.versionlog.unitRelease', patchCount),
+      value: patchCount,
     },
   ];
 });
@@ -159,13 +167,13 @@ const getTypeColor = (type: string) => {
 };
 
 // 获取类型对应的标签文本
-const getTypeLabel = (type: string) => {
+const getTypeLabel = (type: string, typeStr?: string) => {
   const labels: Record<string, string> = {
-    major: '重大更新',
-    minor: '功能优化',
-    patch: '问题修复',
+    major: $t('system.versionlog.typeMajor'),
+    minor: $t('system.versionlog.typeMinor'),
+    patch: $t('system.versionlog.typePatch'),
   };
-  return labels[type] || '其他';
+  return labels[type] || typeStr || $t('system.versionlog.typeOther');
 };
 
 // 获取类型对应的图标
@@ -212,7 +220,7 @@ const handleSuccess = () => {
 const handleDelete = async (id: string) => {
   try {
     await deleteVersionLog(id);
-    message.success('版本删除成功');
+    message.success($t('system.versionlog.deleteSuccess'));
     await fetchTableData();
     await fetchTimelineLogs();
   } catch (error) {
@@ -313,10 +321,8 @@ onMounted(() => {
           </div>
           <div class="hero-copy">
             <p class="eyebrow">Release Notes</p>
-            <h1>系统版本日志</h1>
-            <p>
-              汇总系统版本迭代、功能优化与问题修复，方便团队快速回看发布节奏。
-            </p>
+            <h1>{{ $t('system.versionlog.pageTitle') }}</h1>
+            <p>{{ $t('system.versionlog.pageSubtitle') }}</p>
           </div>
         </div>
         <div class="hero-actions">
@@ -324,17 +330,13 @@ onMounted(() => {
             <template #icon>
               <EditOutlined />
             </template>
-            管理版本日志
+            {{ $t('system.versionlog.manageLogs') }}
           </Button>
         </div>
       </section>
 
       <section class="summary-grid">
-        <div
-          v-for="stat in summaryStats"
-          :key="stat.label"
-          class="summary-card"
-        >
+        <div v-for="stat in summaryStats" :key="stat.key" class="summary-card">
           <span class="summary-label">{{ stat.label }}</span>
           <strong>
             {{ stat.value }}
@@ -345,18 +347,22 @@ onMounted(() => {
 
       <section v-if="latestLog" class="latest-panel">
         <div class="latest-meta">
-          <Tag color="blue">最新发布</Tag>
+          <Tag color="blue">{{ $t('system.versionlog.latestRelease') }}</Tag>
           <span>{{ formatTime(latestLog.releaseDate) }}</span>
         </div>
         <div class="latest-content">
           <div>
             <div class="latest-version">{{ latestLog.versionNo }}</div>
             <h2>{{ latestLog.title }}</h2>
-            <p>{{ latestLog.description || '暂无版本描述' }}</p>
+            <p>
+              {{
+                latestLog.description || $t('system.versionlog.noDescription')
+              }}
+            </p>
           </div>
           <Tag :color="getTypeColor(latestLog.type || '')" class="latest-type">
             <component :is="getTypeIcon(latestLog.type || '')" />
-            {{ latestLog.typeStr || getTypeLabel(latestLog.type || '') }}
+            {{ getTypeLabel(latestLog.type || '', latestLog.typeStr) }}
           </Tag>
         </div>
       </section>
@@ -364,12 +370,15 @@ onMounted(() => {
       <section class="timeline-section">
         <div class="section-heading">
           <div>
-            <h2>发布记录</h2>
-            <p>按发布日期倒序展示已发布版本</p>
+            <h2>{{ $t('system.versionlog.releaseHistory') }}</h2>
+            <p>{{ $t('system.versionlog.releaseHistoryDesc') }}</p>
           </div>
         </div>
 
-        <Empty v-if="displayLogs.length === 0" description="暂无版本日志" />
+        <Empty
+          v-if="displayLogs.length === 0"
+          :description="$t('system.versionlog.empty')"
+        />
 
         <Timeline v-else mode="left" class="release-timeline">
           <TimelineItem
@@ -388,9 +397,11 @@ onMounted(() => {
                 <div class="version-info">
                   <span class="version-number">{{ log.versionNo }}</span>
                   <Tag :color="getTypeColor(log.type || '')">
-                    {{ log.typeStr || getTypeLabel(log.type || '') }}
+                    {{ getTypeLabel(log.type || '', log.typeStr) }}
                   </Tag>
-                  <Tag v-if="index === 0" color="blue">最新</Tag>
+                  <Tag v-if="index === 0" color="blue">
+                    {{ $t('system.versionlog.latest') }}
+                  </Tag>
                 </div>
                 <div class="version-date">
                   <ClockCircleOutlined />
@@ -400,14 +411,19 @@ onMounted(() => {
 
               <div class="card-body">
                 <h3>{{ log.title }}</h3>
-                <p class="card-desc">{{ log.description || '暂无版本描述' }}</p>
+                <p class="card-desc">
+                  {{ log.description || $t('system.versionlog.noDescription') }}
+                </p>
 
                 <div class="change-grid">
                   <div
                     v-if="normalizeList(log.features).length > 0"
                     class="change-block"
                   >
-                    <h4><RocketOutlined /> 新增功能</h4>
+                    <h4>
+                      <RocketOutlined />
+                      {{ $t('system.versionlog.newFeatures') }}
+                    </h4>
                     <ul>
                       <li
                         v-for="(feature, idx) in normalizeList(log.features)"
@@ -422,7 +438,10 @@ onMounted(() => {
                     v-if="normalizeList(log.fixes).length > 0"
                     class="change-block fix"
                   >
-                    <h4><CheckCircleOutlined /> 问题修复</h4>
+                    <h4>
+                      <CheckCircleOutlined />
+                      {{ $t('system.versionlog.bugFixes') }}
+                    </h4>
                     <ul>
                       <li
                         v-for="(fix, idx) in normalizeList(log.fixes)"
@@ -443,7 +462,7 @@ onMounted(() => {
     <!-- 管理抽屉 -->
     <Drawer
       v-model:open="isDrawerVisible"
-      title="版本日志管理"
+      :title="$t('system.versionlog.drawerTitle')"
       placement="right"
       :width="900"
       class="version-drawer"
@@ -453,7 +472,7 @@ onMounted(() => {
         <div class="toolbar-filters">
           <Input
             v-model:value="searchText"
-            placeholder="搜索版本号或标题"
+            :placeholder="$t('system.versionlog.searchPlaceholder')"
             class="search-input"
             allow-clear
             @press-enter="handleSearch"
@@ -465,19 +484,19 @@ onMounted(() => {
           </Input>
           <Select
             v-model:value="filterType"
-            placeholder="筛选类型"
+            :placeholder="$t('system.versionlog.filterTypePlaceholder')"
             class="type-select"
             allow-clear
             @change="handleSearch"
           >
             <SelectOption value="major">
-              <Tag color="red">重大更新</Tag>
+              <Tag color="red">{{ $t('system.versionlog.typeMajor') }}</Tag>
             </SelectOption>
             <SelectOption value="minor">
-              <Tag color="orange">功能优化</Tag>
+              <Tag color="orange">{{ $t('system.versionlog.typeMinor') }}</Tag>
             </SelectOption>
             <SelectOption value="patch">
-              <Tag color="green">问题修复</Tag>
+              <Tag color="green">{{ $t('system.versionlog.typePatch') }}</Tag>
             </SelectOption>
           </Select>
         </div>
@@ -485,7 +504,7 @@ onMounted(() => {
           <template #icon>
             <PlusOutlined />
           </template>
-          新增版本
+          {{ $t('system.versionlog.createVersion') }}
         </Button>
       </div>
 
@@ -505,7 +524,7 @@ onMounted(() => {
           <template v-if="column.key === 'type'">
             <Tag :color="getTypeColor(record.type || '')" class="type-tag">
               <component :is="getTypeIcon(record.type || '')" />
-              {{ record.typeStr || getTypeLabel(record.type || '') }}
+              {{ getTypeLabel(record.type || '', record.typeStr) }}
             </Tag>
           </template>
 
@@ -520,8 +539,12 @@ onMounted(() => {
 
           <!-- 状态列 -->
           <template v-if="column.key === 'status'">
-            <Tag v-if="record.status === 1" color="green">已发布</Tag>
-            <Tag v-else color="default">草稿</Tag>
+            <Tag v-if="record.status === 1" color="green">
+              {{ $t('system.versionlog.statusPublished') }}
+            </Tag>
+            <Tag v-else color="default">
+              {{ $t('system.versionlog.statusDraft') }}
+            </Tag>
           </template>
 
           <!-- 操作列 -->
@@ -536,12 +559,12 @@ onMounted(() => {
                 <template #icon>
                   <EditOutlined />
                 </template>
-                编辑
+                {{ $t('common.edit') }}
               </Button>
               <Popconfirm
-                title="确定要删除此版本吗？"
-                ok-text="确定"
-                cancel-text="取消"
+                :title="$t('system.versionlog.deleteConfirm')"
+                :ok-text="$t('common.confirm')"
+                :cancel-text="$t('common.cancel')"
                 @confirm="handleDelete(record.id)"
               >
                 <Button
@@ -553,7 +576,7 @@ onMounted(() => {
                   <template #icon>
                     <DeleteOutlined />
                   </template>
-                  删除
+                  {{ $t('common.delete') }}
                 </Button>
               </Popconfirm>
             </Space>

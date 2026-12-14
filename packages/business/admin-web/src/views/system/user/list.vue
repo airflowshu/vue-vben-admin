@@ -61,11 +61,11 @@ const selectedDeptId = ref<null | string>(null);
 // 搜索关键词
 const searchKeyword = ref('');
 // 用户状态选项
-const statusOptions = [
-  { label: '全部', value: '' },
-  { label: '启用', value: 1 },
-  { label: '禁用', value: 0 },
-];
+const statusOptions = computed(() => [
+  { label: $t('system.user.allStatus'), value: '' },
+  { label: $t('common.enabled'), value: 1 },
+  { label: $t('common.disabled'), value: 0 },
+]);
 // 选中的状态
 const selectedStatus = ref<'' | number>('');
 
@@ -76,7 +76,7 @@ const treeData = computed<DeptTreeNode[]>(() => {
   const allDeptNode: DeptTreeNode = {
     id: 'ALL',
     parentId: '0',
-    deptName: '全部',
+    deptName: $t('system.user.allDept'),
     children: [],
     orderNo: 0,
     status: 1, // 根节点默认启用
@@ -180,31 +180,31 @@ const buildSearchParams = (): Partial<SearchRequest> => {
 const gridOptions: VxeGridProps<UserRecord> = {
   columns: [
     { type: 'checkbox', width: 60 },
-    { field: 'username', title: '用户名', width: 120 },
-    { field: 'realName', title: '真实姓名', width: 120 },
+    { field: 'username', title: $t('system.user.username'), width: 120 },
+    { field: 'realName', title: $t('system.user.realName'), width: 120 },
     {
       field: 'genderStr',
-      title: '性别',
+      title: $t('system.user.gender'),
       width: 80,
       slots: { default: 'gender' },
     },
     {
       field: 'dept',
-      title: '所属部门',
+      title: $t('system.user.dept'),
       width: 150,
       slots: { default: 'dept' },
     },
-    { field: 'phone', title: '手机号', width: 130 },
-    { field: 'email', title: '邮箱', minWidth: 180 },
+    { field: 'phone', title: $t('system.user.phone'), width: 130 },
+    { field: 'email', title: $t('system.user.email'), minWidth: 180 },
     {
       field: 'status',
-      title: '状态',
+      title: $t('system.user.status'),
       width: 80,
       slots: { default: 'status' },
     },
     {
       field: 'createTime',
-      title: '创建时间',
+      title: $t('system.user.createTime'),
       width: 180,
       formatter: ({ row }) =>
         row.createTime
@@ -214,7 +214,7 @@ const gridOptions: VxeGridProps<UserRecord> = {
     {
       field: 'action',
       fixed: 'right',
-      title: '操作',
+      title: $t('system.user.operation'),
       width: 260,
       slots: { default: 'action' },
     },
@@ -282,7 +282,8 @@ const gridOptions: VxeGridProps<UserRecord> = {
         /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/,
       );
       const fileName =
-        fileNameMatch?.[1]?.replaceAll('"', '') || '用户列表.xlsx';
+        fileNameMatch?.[1]?.replaceAll('"', '') ||
+        `${$t('system.user.list')}.xlsx`;
 
       // 触发下载
       downloadFileFromBlob({ fileName, source: response.data });
@@ -330,12 +331,12 @@ function handleAssignRole(row: UserRecord) {
 
 function handleDelete(row: UserRecord) {
   Modal.confirm({
-    title: '确认删除',
-    content: `是否确认删除用户 "${row.realName}"？`,
+    title: $t('system.user.deleteConfirmTitle'),
+    content: $t('system.user.deleteConfirm', [row.realName]),
     onOk: async () => {
       try {
         await deleteUser(row.id);
-        message.success('删除成功');
+        message.success($t('system.user.deleteSuccess'));
         await gridApi.reload();
       } catch (error) {
         console.error(error);
@@ -347,19 +348,19 @@ function handleDelete(row: UserRecord) {
 function handleBatchDelete() {
   const selectedRecords = gridApi.grid?.getCheckboxRecords();
   if (!selectedRecords || selectedRecords.length === 0) {
-    message.warning('请先选择要删除的用户');
+    message.warning($t('system.user.selectDeleteUsers'));
     return;
   }
 
   const ids = selectedRecords.map((row) => row.id);
 
   Modal.confirm({
-    title: '确认删除',
-    content: `是否确认删除选中的 ${ids.length} 个用户？`,
+    title: $t('system.user.deleteConfirmTitle'),
+    content: $t('system.user.batchDeleteConfirm', [ids.length]),
     onOk: async () => {
       try {
         await deleteUserBatch(ids);
-        message.success('删除成功');
+        message.success($t('system.user.deleteSuccess'));
         await gridApi.reload();
       } catch (error) {
         console.error(error);
@@ -379,7 +380,7 @@ loadDeptTree();
 <template>
   <ColPage
     auto-content-height
-    title="用户管理"
+    :title="$t('system.user.title')"
     :left-width="20"
     :left-min-width="15"
     :left-max-width="35"
@@ -454,17 +455,19 @@ loadDeptTree();
       >
         <div class="min-w-[200px] flex-1">
           <label class="mb-1.5 block text-sm text-muted-foreground">
-            关键词搜索
+            {{ $t('system.user.keywordSearch') }}
           </label>
           <Input
             v-model:value="searchKeyword"
-            placeholder="用户名/真实姓名/手机号/邮箱"
+            :placeholder="$t('system.user.searchPlaceholder')"
             allow-clear
             @press-enter="handleSearch"
           />
         </div>
         <div class="w-[150px]">
-          <label class="mb-1.5 block text-sm text-muted-foreground">状态</label>
+          <label class="mb-1.5 block text-sm text-muted-foreground">
+            {{ $t('system.user.status') }}
+          </label>
           <Select
             v-model:value="selectedStatus"
             :options="statusOptions"
@@ -474,11 +477,11 @@ loadDeptTree();
         <div class="flex gap-2">
           <Button type="primary" @click="handleSearch">
             <span class="i-ant-design:search-outlined mr-1"></span>
-            搜索
+            {{ $t('common.search') }}
           </Button>
           <Button @click="handleReset">
             <span class="i-ant-design:reload-outlined mr-1"></span>
-            重置
+            {{ $t('common.reset') }}
           </Button>
         </div>
       </div>
@@ -491,19 +494,27 @@ loadDeptTree();
           <Grid>
             <template #toolbar-tools>
               <AccessControl type="code" :codes="['sys:user:add']">
-                <Button type="primary" @click="handleAdd">新增用户</Button>
+                <Button type="primary" @click="handleAdd">
+                  {{ $t('system.user.createUser') }}
+                </Button>
               </AccessControl>
               <AccessControl type="code" :codes="['sys:user:delete']">
                 <Button danger class="ml-2" @click="handleBatchDelete">
-                  批量删除
+                  {{ $t('system.user.batchDelete') }}
                 </Button>
               </AccessControl>
             </template>
 
             <template #gender="{ row }">
-              <Tag v-if="row.genderStr === '男'" color="blue">男</Tag>
-              <Tag v-else-if="row.genderStr === '女'" color="pink">女</Tag>
-              <Tag v-else color="default">未知</Tag>
+              <Tag v-if="row.gender === 'male'" color="blue">
+                {{ $t('system.user.genderMale') }}
+              </Tag>
+              <Tag v-else-if="row.gender === 'female'" color="pink">
+                {{ $t('system.user.genderFemale') }}
+              </Tag>
+              <Tag v-else color="default">
+                {{ $t('system.user.genderUnknown') }}
+              </Tag>
             </template>
 
             <template #dept="{ row }">
@@ -511,14 +522,16 @@ loadDeptTree();
             </template>
 
             <template #status="{ row }">
-              <Tag v-if="row.status === 1" color="success">启用</Tag>
-              <Tag v-else color="error">禁用</Tag>
+              <Tag v-if="row.status === 1" color="success">
+                {{ $t('common.enabled') }}
+              </Tag>
+              <Tag v-else color="error">{{ $t('common.disabled') }}</Tag>
             </template>
 
             <template #action="{ row }">
               <AccessControl type="code" :codes="['sys:user:edit']">
                 <Button size="small" type="link" @click="handleEdit(row)">
-                  编辑
+                  {{ $t('common.edit') }}
                 </Button>
               </AccessControl>
               <AccessControl
@@ -527,7 +540,7 @@ loadDeptTree();
                 :codes="['sys:user:edit']"
               >
                 <Button size="small" type="link" @click="handleAssignRole(row)">
-                  关联角色
+                  {{ $t('system.user.assignRole') }}
                 </Button>
               </AccessControl>
               <AccessControl type="code" :codes="['sys:user:delete']">
@@ -537,7 +550,7 @@ loadDeptTree();
                   type="link"
                   @click="handleDelete(row)"
                 >
-                  删除
+                  {{ $t('common.delete') }}
                 </Button>
               </AccessControl>
             </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { $t } from '@vben/locales';
+
 import { message } from 'ant-design-vue';
 import Upload from 'ant-design-vue/es/upload';
 
@@ -18,10 +20,10 @@ const handleChange = (info: any) => {
     // 上传中
   }
   if (file.status === 'done') {
-    message.success(`${file.name} 上传成功`);
+    message.success($t('app.upload.common.fileUploadSuccess', [file.name]));
     emit('change', fileList);
   } else if (file.status === 'error') {
-    message.error(`${file.name} 上传失败`);
+    message.error($t('app.upload.common.fileUploadFailed', [file.name]));
   }
 };
 
@@ -42,11 +44,11 @@ const handleDrop = (e: DragEvent) => {
     >
       <a-button type="primary">
         <UploadOutlined />
-        点击上传
+        {{ $t('app.upload.basic.clickToUpload') }}
       </a-button>
     </Upload>
     <div class="mt-2 text-gray-500 text-sm">
-      支持拖拽上传，可设置 maxCount 限制上传数量
+      {{ $t('app.upload.basic.hint') }}
     </div>
   </div>
 </template>
