@@ -1,15 +1,27 @@
 import type { SearchRequest } from '@flexboot4/web-kit';
 
+export interface PageResult<T> {
+  pageNumber: number;
+  pageSize: number;
+  records: T[];
+  totalPage: number;
+  totalRow: number;
+}
+
 export interface MediaServer {
   apiSecret?: string;
+  apiSecretConfigured?: boolean;
   baseUrl?: string;
+  createTime?: string;
   defaultStreamApp?: string;
   enabled?: boolean;
   hookEnabled?: boolean;
   hookSecret?: string;
+  hookSecretConfigured?: boolean;
   id?: string;
   lastError?: string;
   lastHookTime?: string;
+  lastModifyTime?: string;
   lastTestTime?: string;
   playDomain?: string;
   publicHost?: string;
@@ -25,12 +37,15 @@ export interface MediaServer {
 export interface MediaGateway {
   active?: boolean;
   catalogSubscribeCycleSeconds?: number;
+  createTime?: string;
   enabled?: boolean;
   gatewayCode?: string;
   gatewayName?: string;
   heartbeatIntervalSeconds?: number;
   id?: string;
   lastError?: string;
+  lastKeepaliveTime?: string;
+  lastModifyTime?: string;
   lastStartTime?: string;
   lastStopTime?: string;
   localIp?: string;
@@ -43,10 +58,12 @@ export interface MediaGateway {
   rtpPortEnd?: number;
   rtpPortStart?: number;
   runtimeStatus?: string;
+  server?: MediaServer;
   serverId?: string;
   sipDomain?: string;
   sipId?: string;
   sipPassword?: string;
+  sipPasswordConfigured?: boolean;
   threadPoolSize?: number;
   transport?: string;
 }
@@ -55,13 +72,16 @@ export interface MediaDevice {
   accessType?: string;
   address?: string;
   civilCode?: string;
+  createTime?: string;
   deviceCode?: string;
   deviceName?: string;
+  gateway?: MediaGateway;
   gatewayId?: string;
   id?: string;
   ip?: string;
   lastCatalogTime?: string;
   lastKeepaliveTime?: string;
+  lastModifyTime?: string;
   lastRegisterTime?: string;
   manufacturer?: string;
   mediaUrl?: string;
@@ -69,9 +89,11 @@ export interface MediaDevice {
   onlineStatus?: string;
   owner?: string;
   password?: string;
+  passwordConfigured?: boolean;
   port?: number;
   registerStatus?: string;
   remark?: string;
+  server?: MediaServer;
   serverId?: string;
   streamMode?: string;
   username?: string;
@@ -83,6 +105,7 @@ export interface MediaChannel {
   channelName?: string;
   channelType?: string;
   civilCode?: string;
+  createTime?: string;
   deviceId?: string;
   fixedUrl?: string;
   gatewayId?: string;
@@ -114,7 +137,6 @@ export interface MediaStreamSession {
   id?: string;
   playProtocol?: string;
   playUrl?: string;
-  proxyKey?: string;
   rtpPort?: number;
   serverId?: string;
   sessionType?: string;
@@ -165,9 +187,11 @@ export interface MediaScreenSlot {
 }
 
 export interface MediaScreen {
+  createTime?: string;
   enabled?: boolean;
   id?: string;
   isDefault?: boolean;
+  lastModifyTime?: string;
   layoutJson?: string;
   layoutType?: string;
   remark?: string;
@@ -180,13 +204,16 @@ export interface MediaScreenDetail {
 }
 
 export interface MediaCascadePlatform {
+  createTime?: string;
   enabled?: boolean;
+  gateway?: MediaGateway;
   gatewayId?: string;
   heartbeatIntervalSeconds?: number;
   host?: string;
   id?: string;
   lastError?: string;
   lastKeepaliveTime?: string;
+  lastModifyTime?: string;
   lastRegisterTime?: string;
   manufacturer?: string;
   onlineStatus?: string;
@@ -199,6 +226,7 @@ export interface MediaCascadePlatform {
   sipDomain?: string;
   sipId?: string;
   sipPassword?: string;
+  sipPasswordConfigured?: boolean;
   transport?: string;
 }
 

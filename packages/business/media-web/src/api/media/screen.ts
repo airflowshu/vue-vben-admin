@@ -2,10 +2,18 @@ import type {
   MediaScreen,
   MediaScreenDetail,
   MediaSearchRequest,
+  PageResult,
   ScreenSaveRequest,
 } from './types';
 
 import { useFlexbootRequestClient } from '@flexboot4/web-kit';
+
+export function getMediaScreenPage(params: MediaSearchRequest) {
+  return useFlexbootRequestClient().post<PageResult<MediaScreen>>(
+    '/admin/media/screen/page',
+    params,
+  );
+}
 
 export function getMediaScreenList(params: MediaSearchRequest) {
   return useFlexbootRequestClient().post<MediaScreen[]>(

@@ -5,6 +5,7 @@ import type {
   MediaDeviceDetail,
   MediaPlayResponse,
   MediaSearchRequest,
+  PageResult,
   PlaybackQueryRequest,
   PlaybackRecordItem,
   PlaybackStartRequest,
@@ -12,6 +13,13 @@ import type {
 } from './types';
 
 import { useFlexbootRequestClient } from '@flexboot4/web-kit';
+
+export function getMediaDevicePage(params: MediaSearchRequest) {
+  return useFlexbootRequestClient().post<PageResult<MediaDevice>>(
+    '/admin/media/device/page',
+    params,
+  );
+}
 
 export function getMediaDeviceList(params: MediaSearchRequest) {
   return useFlexbootRequestClient().post<MediaDevice[]>(
@@ -49,6 +57,12 @@ export function getMediaDeviceChannels(id: string) {
   );
 }
 
+export function syncMediaDeviceCatalog(id: string) {
+  return useFlexbootRequestClient().post<boolean>(
+    `/admin/media/device/${id}/sync-catalog`,
+  );
+}
+
 export function getMediaChannelList(params: MediaSearchRequest) {
   return useFlexbootRequestClient().post<MediaChannel[]>(
     '/admin/media/channel/list',
@@ -56,11 +70,19 @@ export function getMediaChannelList(params: MediaSearchRequest) {
   );
 }
 
-export function saveMediaChannel(data: Partial<MediaChannel>) {
-  return useFlexbootRequestClient().post<MediaChannel>(
-    '/admin/media/channel',
+export function createMediaChannel(data: Partial<MediaChannel>) {
+  return useFlexbootRequestClient().post<boolean>('/admin/media/channel', data);
+}
+
+export function updateMediaChannel(id: string, data: Partial<MediaChannel>) {
+  return useFlexbootRequestClient().put<boolean>(
+    `/admin/media/channel/${id}`,
     data,
   );
+}
+
+export function saveMediaChannel(data: Partial<MediaChannel>) {
+  return data.id ? updateMediaChannel(data.id, data) : createMediaChannel(data);
 }
 
 export function deleteMediaChannel(id: string) {

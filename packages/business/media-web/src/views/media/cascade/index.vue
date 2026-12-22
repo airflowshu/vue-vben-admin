@@ -1,6 +1,8 @@
 <script lang="ts" setup>
+import type { SearchItem, SearchRequest } from '@flexboot4/web-kit';
+import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
+
 import type {
-  CascadeBindingView,
   MediaCascadePlatform,
   MediaChannel,
   MediaGateway,
@@ -9,512 +11,432 @@ import type {
 
 import { computed, onMounted, reactive, ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
+import { AccessControl } from '@vben/access';
+import { Page, useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
+import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import {
   Button,
-  Drawer,
-  Empty,
-  Form,
   Input,
   message,
   Popconfirm,
   Select,
   Space,
-  Switch,
-  Table,
   Tag,
+  Tooltip,
 } from 'ant-design-vue';
 
 import {
-  createMediaCascadePlatform,
   deleteMediaCascadePlatform,
-  getCascadeBindings,
-  getMediaCascadePlatformList,
+  getMediaCascadePlatformPage,
+  pushCascadeCatalog,
   registerCascadePlatform,
-  saveCascadeBindings,
   stopCascadePlatform,
-  updateMediaCascadePlatform,
 } from '../../../api/media/cascade';
 import { getMediaChannelList } from '../../../api/media/device';
 import { getMediaGatewayList } from '../../../api/media/gateway';
 import { getMediaServerList } from '../../../api/media/server';
+import MediaServerHealthAlert from '../../../components/MediaServerHealthAlert.vue';
+import CascadeBindDrawer from './components/cascade-bind-drawer.vue';
+import CascadeFormDrawer from './components/cascade-form-drawer.vue';
 
 defineOptions({ name: 'MediaCascadePage' });
 
-const loading = ref(false);
-const saving = ref(false);
-const bindSaving = ref(false);
-const open = ref(false);
-const bindOpen = ref(false);
-const rows = ref<MediaCascadePlatform[]>([]);
-const bindings = ref<CascadeBindingView[]>([]);
+const hasHealthyServer = ref(true);
+const filters = reactive({
+  keyword: '',
+  onlineStatus: undefined as string | undefined,
+});
+const actionLoading = reactive<Record<string, boolean>>({});
 const channels = ref<MediaChannel[]>([]);
 const serverOptions = ref<MediaServer[]>([]);
 const gatewayOptions = ref<MediaGateway[]>([]);
-const currentPlatformId = ref<string>();
 
-const formModel = reactive<MediaCascadePlatform>({
-  enabled: true,
-  transport: 'UDP',
-  port: 5060,
-  heartbeatIntervalSeconds: 60,
-  registerExpiresSeconds: 3600,
+const [FormDrawer, formDrawerApi] = useVbenDrawer({
+  connectedComponent: CascadeFormDrawer,
 });
 
-const columns = computed(() => [
-  { title: $t('media.cascade.platformName'), dataIndex: 'platformName' },
-  { title: $t('media.cascade.platformCode'), dataIndex: 'platformCode' },
-  { title: $t('media.common.sipId'), dataIndex: 'sipId' },
-  { title: $t('media.cascade.host'), dataIndex: 'host' },
-  { title: $t('media.common.status'), dataIndex: 'onlineStatus' },
-  { title: $t('media.common.action'), key: 'action', width: 320 },
+const [BindDrawer, bindDrawerApi] = useVbenDrawer({
+  connectedComponent: CascadeBindDrawer,
+});
+
+const statusOptions = computed(() => [
+  { label: $t('media.common.statusOnline'), value: 'ONLINE' },
+  { label: $t('media.common.statusOffline'), value: 'OFFLINE' },
+  { label: $t('media.common.statusUnknown'), value: 'UNKNOWN' },
 ]);
 
-function getOnlineStatusLabel(status?: string) {
+function getOnlineStatusMeta(status?: string) {
   if (status === 'ONLINE') {
-    return $t('media.common.statusOnline');
+    return { color: 'success', label: $t('media.common.statusOnline') };
   }
-  if (!status || status === 'OFFLINE') {
-    return $t('media.common.statusOffline');
+  if (status === 'OFFLINE') {
+    return { color: 'error', label: $t('media.common.statusOffline') };
   }
-  return status;
+  return { color: 'default', label: $t('media.common.statusUnknown') };
 }
 
-function createSearch() {
-  return {
-    pageNumber: 1,
-    pageSize: 200,
-    logic: 'AND' as const,
-    orders: [{ column: 'createTime', asc: false }],
-    items: [],
-  };
-}
+const gridOptions: VxeGridProps<MediaCascadePlatform> = {
+  columns: [
+    {
+      field: 'platformName',
+      minWidth: 160,
+      title: $t('media.cascade.platformName'),
+    },
+    {
+      field: 'platformCode',
+      minWidth: 160,
+      title: $t('media.cascade.platformCode'),
+    },
+    { field: 'sipId', minWidth: 190, title: $t('media.common.sipId') },
+    {
+      field: 'host',
+      formatter: ({ row }) =>
+        `${row.host || '-'}:${row.port ?? 5060} (${row.transport || 'UDP'})`,
+      minWidth: 190,
+      title: $t('media.cascade.host'),
+    },
+    {
+      field: 'onlineStatus',
+      slots: { default: 'onlineStatus' },
+      title: $t('media.common.status'),
+      width: 100,
+    },
+    {
+      field: 'lastRegisterTime',
+      formatter: ({ row }) => row.lastRegisterTime || '-',
+      title: $t('media.cascade.lastRegisterTime'),
+      width: 170,
+    },
+    {
+      field: 'lastKeepaliveTime',
+      formatter: ({ row }) => row.lastKeepaliveTime || '-',
+      title: $t('media.cascade.lastKeepaliveTime'),
+      width: 170,
+    },
+    {
+      field: 'action',
+      fixed: 'right',
+      slots: { default: 'action' },
+      title: $t('media.common.action'),
+      width: 400,
+    },
+  ],
+  pagerConfig: { enabled: true },
+  proxyConfig: {
+    ajax: {
+      query: async ({ page }) => {
+        const items: SearchItem[] = [];
+        const kw = filters.keyword.trim();
+        if (kw) {
+          items.push({
+            children: [
+              { field: 'platformName', op: 'like', val: kw },
+              { field: 'platformCode', op: 'like', val: kw },
+              { field: 'sipId', op: 'like', val: kw },
+            ],
+            logic: 'OR',
+          });
+        }
+        if (filters.onlineStatus) {
+          items.push({
+            field: 'onlineStatus',
+            op: 'eq',
+            val: filters.onlineStatus,
+          });
+        }
+        const params: SearchRequest = {
+          items,
+          logic: 'AND',
+          orders: [{ asc: false, column: 'createTime' }],
+          pageNumber: page.currentPage,
+          pageSize: page.pageSize,
+        };
+        const res = await getMediaCascadePlatformPage(params);
+        return {
+          items: res.records ?? [],
+          total: res.totalRow ?? 0,
+        };
+      },
+    },
+  },
+  toolbarConfig: {
+    custom: true,
+    refresh: true,
+    zoom: true,
+  },
+};
+
+const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
 
 async function loadMeta() {
-  const [serverRows, gatewayRows, channelRows] = await Promise.all([
-    getMediaServerList(createSearch()),
-    getMediaGatewayList(createSearch()),
-    getMediaChannelList(createSearch()),
-  ]);
-  serverOptions.value = serverRows;
-  gatewayOptions.value = gatewayRows;
-  channels.value = channelRows;
-}
-
-async function loadRows() {
-  loading.value = true;
   try {
-    rows.value = await getMediaCascadePlatformList(createSearch());
-    if (rows.value[0]?.id) {
-      await openBindings(rows.value[0]);
-    }
+    const req = {
+      items: [],
+      logic: 'AND' as const,
+      orders: [{ asc: false, column: 'createTime' }],
+      pageNumber: 1,
+      pageSize: 500,
+    };
+    const [servers, gateways, channelRows] = await Promise.all([
+      getMediaServerList(req),
+      getMediaGatewayList(req),
+      getMediaChannelList(req),
+    ]);
+    serverOptions.value = servers ?? [];
+    gatewayOptions.value = gateways ?? [];
+    channels.value = channelRows ?? [];
+    hasHealthyServer.value = serverOptions.value.some(
+      (item) => item.enabled && item.status === 'HEALTHY',
+    );
   } catch (error) {
     console.error(error);
     message.error($t('media.cascade.loadFailed'));
-  } finally {
-    loading.value = false;
   }
 }
 
-function resetForm() {
-  Object.assign(formModel, {
-    id: undefined,
-    serverId: undefined,
-    gatewayId: undefined,
-    platformName: '',
-    platformCode: '',
-    sipId: '',
-    sipDomain: '',
-    sipPassword: '',
-    host: '',
-    port: 5060,
-    transport: 'UDP',
-    manufacturer: '',
-    enabled: true,
-    heartbeatIntervalSeconds: 60,
-    registerExpiresSeconds: 3600,
-    remark: '',
-  });
+function handleSearch() {
+  gridApi.reload();
 }
 
-function editRow(row?: MediaCascadePlatform) {
-  resetForm();
-  if (row) {
-    Object.assign(formModel, row);
-  }
-  open.value = true;
+function handleReset() {
+  filters.keyword = '';
+  filters.onlineStatus = undefined;
+  gridApi.reload();
 }
 
-async function submitForm() {
-  saving.value = true;
-  try {
-    await (formModel.id
-      ? updateMediaCascadePlatform(formModel.id, formModel)
-      : createMediaCascadePlatform(formModel));
-    open.value = false;
-    message.success($t('media.cascade.saveSuccess'));
-    await loadRows();
-  } catch (error) {
-    console.error(error);
-    message.error($t('media.common.saveFailed'));
-  } finally {
-    saving.value = false;
-  }
+function openCreate() {
+  formDrawerApi
+    .setData({
+      gateways: gatewayOptions.value,
+      mode: 'create',
+      servers: serverOptions.value,
+    })
+    .open();
+}
+
+function openEdit(row: MediaCascadePlatform) {
+  formDrawerApi
+    .setData({
+      gateways: gatewayOptions.value,
+      mode: 'edit',
+      record: row,
+      servers: serverOptions.value,
+    })
+    .open();
+}
+
+function openBindings(row: MediaCascadePlatform) {
+  bindDrawerApi
+    .setData({
+      channels: channels.value,
+      platform: row,
+    })
+    .open();
 }
 
 async function removeRow(row: MediaCascadePlatform) {
   if (!row.id) return;
-  await deleteMediaCascadePlatform(row.id);
-  message.success($t('media.common.deleteSuccess'));
-  await loadRows();
+  try {
+    await deleteMediaCascadePlatform(row.id);
+    message.success($t('media.common.deleteSuccess'));
+    gridApi.reload();
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.common.deleteFailed'));
+  }
 }
 
 async function doRegister(row: MediaCascadePlatform) {
   if (!row.id) return;
-  await registerCascadePlatform(row.id);
-  message.success($t('media.cascade.registerSuccess'));
-  await loadRows();
+  actionLoading[row.id] = true;
+  try {
+    const ok = await registerCascadePlatform(row.id);
+    if (ok) {
+      message.success($t('media.cascade.registerSuccess'));
+    } else {
+      message.error($t('media.cascade.registerFailed'));
+    }
+    gridApi.reload();
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.cascade.registerFailed'));
+  } finally {
+    actionLoading[row.id] = false;
+  }
+}
+
+async function doPushCatalog(row: MediaCascadePlatform) {
+  if (!row.id) return;
+  actionLoading[row.id] = true;
+  try {
+    const ok = await pushCascadeCatalog(row.id);
+    if (ok) {
+      message.success($t('media.cascade.pushCatalogSuccess'));
+    } else {
+      message.error($t('media.cascade.pushCatalogFailed'));
+    }
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.cascade.pushCatalogFailed'));
+  } finally {
+    actionLoading[row.id] = false;
+  }
 }
 
 async function doStop(row: MediaCascadePlatform) {
   if (!row.id) return;
-  await stopCascadePlatform(row.id);
-  message.success($t('media.cascade.stopSuccess'));
-  await loadRows();
-}
-
-async function openBindings(row: MediaCascadePlatform) {
-  if (!row.id) return;
-  currentPlatformId.value = row.id;
-  bindings.value = await getCascadeBindings(row.id);
-  bindOpen.value = true;
-}
-
-function bindingFor(channelId?: string) {
-  return bindings.value.find((item) => item.binding.channelId === channelId);
-}
-
-async function saveBindings() {
-  if (!currentPlatformId.value) return;
-  bindSaving.value = true;
+  actionLoading[row.id] = true;
   try {
-    await saveCascadeBindings({
-      platformId: currentPlatformId.value,
-      bindings: channels.value
-        .map((channel) => ({
-          id: bindingFor(channel.id)?.binding.id,
-          channelId: channel.id || '',
-          gbChannelCode:
-            bindingFor(channel.id)?.binding.gbChannelCode ||
-            channel.channelCode ||
-            '',
-          enabled: bindingFor(channel.id)?.binding.enabled || false,
-          liveEnabled: bindingFor(channel.id)?.binding.liveEnabled || false,
-          playbackEnabled:
-            bindingFor(channel.id)?.binding.playbackEnabled || false,
-        }))
-        .filter((item) => item.enabled),
-    });
-    message.success($t('media.cascade.bindingSaveSuccess'));
-    bindOpen.value = false;
+    const ok = await stopCascadePlatform(row.id);
+    if (ok) {
+      message.success($t('media.cascade.stopSuccess'));
+    } else {
+      message.error($t('media.cascade.stopFailed'));
+    }
+    gridApi.reload();
   } catch (error) {
     console.error(error);
-    message.error($t('media.cascade.bindingSaveFailed'));
+    message.error($t('media.cascade.stopFailed'));
   } finally {
-    bindSaving.value = false;
+    actionLoading[row.id] = false;
   }
 }
 
-onMounted(async () => {
-  await Promise.all([loadMeta(), loadRows()]);
+function isPlatformOnline(status?: string) {
+  return status === 'ONLINE';
+}
+
+onMounted(() => {
+  void loadMeta();
 });
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="cascade-page">
-      <div class="cascade-page__header">
-        <div>
-          <h3>{{ $t('media.cascade.title') }}</h3>
-          <p>{{ $t('media.cascade.description') }}</p>
-        </div>
-        <Space>
-          <Button @click="loadRows">{{ $t('common.refresh') }}</Button>
-          <Button type="primary" @click="editRow()">
+    <div class="flex flex-col gap-3">
+      <MediaServerHealthAlert :has-healthy-server="hasHealthyServer" />
+
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
+      >
+        <Space wrap>
+          <Input
+            v-model:value="filters.keyword"
+            allow-clear
+            class="w-64"
+            :placeholder="$t('media.cascade.searchPlaceholder')"
+            @press-enter="handleSearch"
+          />
+          <Select
+            v-model:value="filters.onlineStatus"
+            allow-clear
+            class="w-36"
+            :options="statusOptions"
+            :placeholder="$t('media.common.status')"
+            @change="handleSearch"
+          />
+          <Button type="primary" @click="handleSearch">
+            {{ $t('media.common.search') }}
+          </Button>
+          <Button @click="handleReset">{{ $t('media.common.reset') }}</Button>
+        </Space>
+        <AccessControl type="code" :codes="['media:cascade:platform:add']">
+          <Button type="primary" @click="openCreate">
             {{ $t('media.cascade.addPlatform') }}
           </Button>
-        </Space>
+        </AccessControl>
       </div>
 
-      <Table
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        row-key="id"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'onlineStatus'">
-            <Tag
-              :color="record.onlineStatus === 'ONLINE' ? 'success' : 'default'"
-            >
-              {{ getOnlineStatusLabel(record.onlineStatus) }}
+      <Grid>
+        <template #onlineStatus="{ row }">
+          <Tooltip v-if="row.lastError" :title="row.lastError">
+            <Tag :color="getOnlineStatusMeta(row.onlineStatus).color">
+              {{ getOnlineStatusMeta(row.onlineStatus).label }}
             </Tag>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <Space>
-              <Button size="small" @click="editRow(record)">
+          </Tooltip>
+          <Tag v-else :color="getOnlineStatusMeta(row.onlineStatus).color">
+            {{ getOnlineStatusMeta(row.onlineStatus).label }}
+          </Tag>
+        </template>
+
+        <template #action="{ row }">
+          <Space :size="2">
+            <AccessControl type="code" :codes="['media:cascade:platform:edit']">
+              <Button size="small" type="link" @click="openEdit(row)">
                 {{ $t('media.common.edit') }}
               </Button>
-              <Button size="small" @click="openBindings(record)">
+            </AccessControl>
+            <AccessControl
+              type="code"
+              :codes="['media:cascade:list', 'media:cascade:bind']"
+            >
+              <Button size="small" type="link" @click="openBindings(row)">
                 {{ $t('media.cascade.bindAction') }}
               </Button>
-              <Button size="small" @click="doRegister(record)">
+            </AccessControl>
+            <AccessControl
+              v-if="!isPlatformOnline(row.onlineStatus)"
+              type="code"
+              :codes="['media:cascade:bind']"
+            >
+              <Button
+                :loading="Boolean(row.id && actionLoading[row.id])"
+                size="small"
+                type="link"
+                @click="doRegister(row)"
+              >
                 {{ $t('media.cascade.registerAction') }}
               </Button>
-              <Button size="small" @click="doStop(record)">
+            </AccessControl>
+            <AccessControl
+              v-if="isPlatformOnline(row.onlineStatus)"
+              type="code"
+              :codes="['media:cascade:bind']"
+            >
+              <Button
+                :loading="Boolean(row.id && actionLoading[row.id])"
+                size="small"
+                type="link"
+                @click="doPushCatalog(row)"
+              >
+                {{ $t('media.cascade.pushCatalogAction') }}
+              </Button>
+            </AccessControl>
+            <AccessControl
+              v-if="isPlatformOnline(row.onlineStatus)"
+              type="code"
+              :codes="['media:cascade:bind']"
+            >
+              <Button
+                :loading="Boolean(row.id && actionLoading[row.id])"
+                size="small"
+                type="link"
+                @click="doStop(row)"
+              >
                 {{ $t('media.common.stop') }}
               </Button>
+            </AccessControl>
+            <AccessControl
+              type="code"
+              :codes="['media:cascade:platform:delete']"
+            >
               <Popconfirm
                 :title="$t('media.common.deleteConfirm')"
-                @confirm="removeRow(record)"
+                @confirm="removeRow(row)"
               >
-                <Button size="small" danger>{{ $t('common.delete') }}</Button>
+                <Button danger size="small" type="link">
+                  {{ $t('common.delete') }}
+                </Button>
               </Popconfirm>
-            </Space>
-          </template>
+            </AccessControl>
+          </Space>
         </template>
-      </Table>
+      </Grid>
 
-      <Drawer
-        v-model:open="open"
-        :title="
-          formModel.id
-            ? $t('media.cascade.editTitle')
-            : $t('media.cascade.createTitle')
-        "
-        :loading="saving"
-        width="560px"
-        @confirm="submitForm"
-      >
-        <Form layout="horizontal" label-class="drawer-form-label">
-          <div class="cascade-page__grid">
-            <Form.Item :label="$t('media.common.server')">
-              <Select
-                v-model:value="formModel.serverId"
-                :options="
-                  serverOptions.map((item) => ({
-                    label: item.serverName,
-                    value: item.id,
-                  }))
-                "
-                allow-clear
-              />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.gateway')">
-              <Select
-                v-model:value="formModel.gatewayId"
-                :options="
-                  gatewayOptions.map((item) => ({
-                    label: item.gatewayName,
-                    value: item.id,
-                  }))
-                "
-                allow-clear
-              />
-            </Form.Item>
-          </div>
-          <div class="cascade-page__grid">
-            <Form.Item :label="$t('media.cascade.platformName')">
-              <Input v-model:value="formModel.platformName" />
-            </Form.Item>
-            <Form.Item :label="$t('media.cascade.platformCode')">
-              <Input v-model:value="formModel.platformCode" />
-            </Form.Item>
-          </div>
-          <div class="cascade-page__grid">
-            <Form.Item :label="$t('media.common.sipId')">
-              <Input v-model:value="formModel.sipId" />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.sipDomain')">
-              <Input v-model:value="formModel.sipDomain" />
-            </Form.Item>
-          </div>
-          <Form.Item :label="$t('media.common.sipPassword')">
-            <Input v-model:value="formModel.sipPassword" />
-          </Form.Item>
-          <div class="cascade-page__grid">
-            <Form.Item :label="$t('media.cascade.host')">
-              <Input v-model:value="formModel.host" />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.port')">
-              <Input v-model:value="formModel.port" />
-            </Form.Item>
-          </div>
-          <div class="cascade-page__grid">
-            <Form.Item :label="$t('media.common.transport')">
-              <Select
-                v-model:value="formModel.transport"
-                :options="[
-                  { label: 'UDP', value: 'UDP' },
-                  { label: 'TCP', value: 'TCP' },
-                ]"
-              />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.manufacturer')">
-              <Input v-model:value="formModel.manufacturer" />
-            </Form.Item>
-          </div>
-          <div class="cascade-page__grid">
-            <Form.Item :label="$t('media.cascade.heartbeatInterval')">
-              <Input v-model:value="formModel.heartbeatIntervalSeconds" />
-            </Form.Item>
-            <Form.Item :label="$t('media.cascade.registerExpires')">
-              <Input v-model:value="formModel.registerExpiresSeconds" />
-            </Form.Item>
-          </div>
-          <Form.Item :label="$t('media.common.enabled')">
-            <Switch v-model:checked="formModel.enabled" />
-          </Form.Item>
-          <Form.Item :label="$t('media.common.remark')">
-            <Input.TextArea v-model:value="formModel.remark" :rows="3" />
-          </Form.Item>
-        </Form>
-      </Drawer>
-
-      <Drawer
-        v-model:open="bindOpen"
-        :title="$t('media.cascade.bind')"
-        :loading="bindSaving"
-        width="560px"
-        @confirm="saveBindings"
-      >
-        <template v-if="channels.length > 0">
-          <div class="cascade-page__bindings">
-            <div
-              v-for="channel in channels"
-              :key="channel.id"
-              class="cascade-page__binding-item"
-            >
-              <div class="cascade-page__binding-meta">
-                <strong>{{ channel.channelName }}</strong>
-                <span>{{ channel.channelCode }}</span>
-              </div>
-              <Switch
-                :checked="bindingFor(channel.id)?.binding.enabled || false"
-                @update:checked="
-                  (checked) => {
-                    const value = checked === true;
-                    const binding = bindingFor(channel.id);
-                    if (binding) {
-                      binding.binding.enabled = value;
-                      binding.binding.liveEnabled = value;
-                      binding.binding.playbackEnabled = value;
-                    } else if (value) {
-                      bindings.push({
-                        binding: {
-                          channelId: channel.id,
-                          gbChannelCode: channel.channelCode,
-                          enabled: true,
-                          liveEnabled: true,
-                          playbackEnabled: true,
-                        },
-                        channel,
-                      });
-                    }
-                  }
-                "
-              />
-              <Input
-                :value="
-                  bindingFor(channel.id)?.binding.gbChannelCode ||
-                  channel.channelCode
-                "
-                @update:value="
-                  (value) => {
-                    const binding = bindingFor(channel.id);
-                    if (binding) {
-                      binding.binding.gbChannelCode = value;
-                    }
-                  }
-                "
-              />
-            </div>
-          </div>
-        </template>
-        <Empty v-else :description="$t('media.cascade.noChannelsToBind')" />
-      </Drawer>
+      <FormDrawer @success="() => gridApi.reload()" />
+      <BindDrawer @success="() => gridApi.reload()" />
     </div>
   </Page>
 </template>
-
-<style scoped>
-.cascade-page {
-  --cascade-text: hsl(var(--foreground));
-  --cascade-muted-text: hsl(var(--muted-foreground));
-  --cascade-subtle-bg: hsl(var(--muted));
-  --cascade-subtle-border: hsl(var(--border));
-
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  color: var(--cascade-text);
-}
-
-.cascade-page__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.cascade-page__header h3 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.cascade-page__header p {
-  margin: 8px 0 0;
-  color: var(--cascade-muted-text);
-}
-
-.cascade-page__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.cascade-page__bindings {
-  display: grid;
-  gap: 12px;
-}
-
-.cascade-page__binding-item {
-  display: grid;
-  grid-template-columns: 1fr auto 280px;
-  gap: 12px;
-  align-items: center;
-  padding: 12px;
-  background: var(--cascade-subtle-bg);
-  border: 1px solid var(--cascade-subtle-border);
-  border-radius: 12px;
-}
-
-.cascade-page__binding-meta {
-  display: flex;
-  flex-direction: column;
-}
-
-.cascade-page__binding-meta span {
-  color: var(--cascade-muted-text);
-}
-
-.drawer-form-label :deep(.ant-form-item-label) {
-  flex-shrink: 0;
-  width: 96px;
-}
-
-.drawer-form-label :deep(.ant-form-item-label > label) {
-  width: 96px;
-}
-</style>

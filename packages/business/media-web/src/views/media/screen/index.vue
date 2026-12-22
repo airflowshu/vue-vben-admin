@@ -1,124 +1,192 @@
 <script lang="ts" setup>
 import type {
   MediaChannel,
+  MediaPlayResponse,
   MediaScreen,
   MediaScreenDetail,
+  MediaScreenSlot,
 } from '../../../api/media/types';
 
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
+import { AccessControl } from '@vben/access';
+import { Page, useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import {
   Button,
-  Drawer,
   Empty,
-  Form,
   Input,
   message,
   Popconfirm,
-  Select,
   Space,
-  Switch,
   Table,
+  Tag,
 } from 'ant-design-vue';
 
-import { getMediaChannelList } from '../../../api/media/device';
+import {
+  getMediaChannelList,
+  startChannelLive,
+  stopChannelLive,
+} from '../../../api/media/device';
 import {
   deleteMediaScreen,
   getMediaScreenDetail,
-  getMediaScreenList,
-  saveMediaScreenLayout,
+  getMediaScreenPage,
 } from '../../../api/media/screen';
+import { getMediaServerList } from '../../../api/media/server';
+import MediaPlayer from '../../../components/MediaPlayer.vue';
+import MediaServerHealthAlert from '../../../components/MediaServerHealthAlert.vue';
+import ScreenFormDrawer from './components/screen-form-drawer.vue';
 
 defineOptions({ name: 'MediaScreenPage' });
 
 const loading = ref(false);
-const saving = ref(false);
-const open = ref(false);
+const hasHealthyServer = ref(true);
+const keyword = ref('');
+const pagination = reactive({ current: 1, pageSize: 10, total: 0 });
 const rows = ref<MediaScreen[]>([]);
 const channels = ref<MediaChannel[]>([]);
 const currentDetail = ref<MediaScreenDetail | null>(null);
+const slotSessions = reactive<Record<number, MediaPlayResponse>>({});
+const slotLoading = reactive<Record<number, boolean>>({});
 
-const formModel = reactive<MediaScreenDetail>({
-  screen: {
-    screenName: '',
-    layoutType: 'FOUR',
-    enabled: true,
-    isDefault: false,
-  },
-  slots: [],
+const [FormDrawer, formDrawerApi] = useVbenDrawer({
+  connectedComponent: ScreenFormDrawer,
 });
 
 const columns = computed(() => [
-  { title: $t('media.screen.screenName'), dataIndex: 'screenName' },
-  { title: $t('media.screen.layout'), dataIndex: 'layoutType' },
-  { title: $t('media.screen.isDefault'), dataIndex: 'isDefault' },
-  { title: $t('media.common.enabled'), dataIndex: 'enabled' },
-  { title: $t('media.common.action'), key: 'action', width: 180 },
+  { dataIndex: 'screenName', title: $t('media.screen.screenName') },
+  { dataIndex: 'layoutType', title: $t('media.screen.layout'), width: 120 },
+  { dataIndex: 'isDefault', title: $t('media.screen.isDefault'), width: 70 },
+  { key: 'action', title: $t('media.common.action'), width: 165 },
 ]);
 
-const layoutOptions = computed(() => [
-  { label: $t('media.screen.layoutOne'), value: 'ONE' },
-  { label: $t('media.screen.layoutFour'), value: 'FOUR' },
-  { label: $t('media.screen.layoutNine'), value: 'NINE' },
-]);
+const channelMap = computed(
+  () => new Map(channels.value.map((item) => [item.id, item])),
+);
 
-function getLayoutTypeLabel(layoutType?: string) {
-  if (layoutType === 'ONE') {
-    return $t('media.screen.layoutOne');
-  }
-  if (layoutType === 'FOUR') {
-    return $t('media.screen.layoutFour');
-  }
-  if (layoutType === 'NINE') {
-    return $t('media.screen.layoutNine');
-  }
-  return layoutType || '-';
+const gridColumns = computed(() => {
+  const layout = currentDetail.value?.screen.layoutType;
+  if (layout === 'ONE') return 1;
+  if (layout === 'NINE') return 3;
+  return 2;
+});
+
+function getLayoutLabel(layoutType?: string) {
+  if (layoutType === 'ONE') return $t('media.screen.layoutOne');
+  if (layoutType === 'NINE') return $t('media.screen.layoutNine');
+  return $t('media.screen.layoutFour');
 }
 
-function createSearch() {
-  return {
-    pageNumber: 1,
-    pageSize: 200,
-    logic: 'AND' as const,
-    orders: [{ column: 'createTime', asc: false }],
-    items: [],
-  };
-}
-
-function buildSlotsByLayout(layoutType: string) {
-  let size = 9;
-  if (layoutType === 'ONE') {
-    size = 1;
-  } else if (layoutType === 'FOUR') {
-    size = 4;
+async function stopAllSlots() {
+  const entries = Object.entries(slotSessions);
+  for (const [key] of entries) {
+    Reflect.deleteProperty(slotSessions, Number(key));
   }
-  return Array.from({ length: size }).map((_, index) => ({
-    slotIndex: index,
-    slotName: $t('media.screen.slotIndex', { index: index + 1 }),
-    x: 0,
-    y: 0,
-    width: 1,
-    height: 1,
-    sessionType: 'LIVE',
-    channelId: undefined,
-    optionsJson: '',
-  }));
+  await Promise.allSettled(
+    entries
+      .map(([, session]) => session.sessionId)
+      .filter(Boolean)
+      .map((id) => stopChannelLive(id)),
+  );
 }
 
-async function loadData() {
+async function stopSlot(slotIndex: number) {
+  const active = slotSessions[slotIndex];
+  if (!active) return;
+  Reflect.deleteProperty(slotSessions, slotIndex);
+  try {
+    if (active.sessionId) {
+      await stopChannelLive(active.sessionId);
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function playSlot(slot: MediaScreenSlot) {
+  const idx = slot.slotIndex ?? 0;
+  if (!slot.channelId) return;
+  slotLoading[idx] = true;
+  try {
+    await stopSlot(idx);
+    const resp = await startChannelLive({
+      channelId: slot.channelId,
+      protocol: 'ws-flv',
+    });
+    slotSessions[idx] = resp;
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.screen.playSlotFailed', { index: idx + 1 }));
+  } finally {
+    slotLoading[idx] = false;
+  }
+}
+
+async function playAllSlots() {
+  const slots = currentDetail.value?.slots ?? [];
+  await Promise.allSettled(
+    slots
+      .filter((slot) => Boolean(slot.channelId))
+      .map((slot) => playSlot(slot)),
+  );
+}
+
+async function loadMeta() {
+  try {
+    const [channelRows, serverRows] = await Promise.all([
+      getMediaChannelList({
+        items: [],
+        logic: 'AND',
+        orders: [{ asc: false, column: 'createTime' }],
+        pageNumber: 1,
+        pageSize: 500,
+      }),
+      getMediaServerList({
+        items: [],
+        logic: 'AND',
+        orders: [{ asc: false, column: 'createTime' }],
+        pageNumber: 1,
+        pageSize: 50,
+      }),
+    ]);
+    channels.value = channelRows ?? [];
+    hasHealthyServer.value = (serverRows ?? []).some(
+      (item) => item.enabled && item.status === 'HEALTHY',
+    );
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function selectScreen(row: MediaScreen) {
+  if (!row.id) return;
+  await stopAllSlots();
+  try {
+    currentDetail.value = await getMediaScreenDetail(row.id);
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.screen.loadDetailFailed'));
+  }
+}
+
+async function loadRows() {
   loading.value = true;
   try {
-    const [screenRows, channelRows] = await Promise.all([
-      getMediaScreenList(createSearch()),
-      getMediaChannelList(createSearch()),
-    ]);
-    rows.value = screenRows;
-    channels.value = channelRows;
-    if (screenRows[0]?.id) {
-      await selectScreen(screenRows[0]);
+    const kw = keyword.value.trim();
+    const res = await getMediaScreenPage({
+      items: kw ? [{ field: 'screenName', op: 'like', val: kw }] : [],
+      logic: 'AND',
+      orders: [{ asc: false, column: 'createTime' }],
+      pageNumber: pagination.current,
+      pageSize: pagination.pageSize,
+    });
+    rows.value = res.records ?? [];
+    pagination.total = res.totalRow ?? 0;
+
+    if (!currentDetail.value && rows.value[0]?.id) {
+      await selectScreen(rows.value[0]);
     }
   } catch (error) {
     console.error(error);
@@ -128,172 +196,231 @@ async function loadData() {
   }
 }
 
-async function selectScreen(row: MediaScreen) {
+function handleTableChange(page: { current?: number; pageSize?: number }) {
+  pagination.current = page.current ?? 1;
+  pagination.pageSize = page.pageSize ?? 10;
+  void loadRows();
+}
+
+function handleSearch() {
+  pagination.current = 1;
+  void loadRows();
+}
+
+function openCreate() {
+  formDrawerApi.setData({ channels: channels.value, mode: 'create' }).open();
+}
+
+// 编辑任意行前先加载最新详情，避免清空未选中方案的槽位配置
+async function openEdit(row: MediaScreen) {
   if (!row.id) return;
-  currentDetail.value = await getMediaScreenDetail(row.id);
-}
-
-function openForm(row?: MediaScreenDetail) {
-  if (row) {
-    formModel.screen = { ...row.screen };
-    formModel.slots = row.slots.map((item) => ({ ...item }));
-  } else {
-    formModel.screen = {
-      screenName: '',
-      layoutType: 'FOUR',
-      enabled: true,
-      isDefault: false,
-    };
-    formModel.slots = buildSlotsByLayout('FOUR');
-  }
-  open.value = true;
-}
-
-function onLayoutChange(layoutType: string) {
-  formModel.screen.layoutType = layoutType;
-  formModel.slots = buildSlotsByLayout(layoutType);
-}
-
-async function submitForm() {
-  saving.value = true;
   try {
-    await saveMediaScreenLayout({
-      id: formModel.screen.id,
-      screenName: formModel.screen.screenName || '',
-      layoutType: formModel.screen.layoutType || 'FOUR',
-      layoutJson: formModel.screen.layoutJson,
-      enabled: formModel.screen.enabled,
-      isDefault: formModel.screen.isDefault,
-      slots: formModel.slots.map((slot) => ({
-        id: slot.id,
-        slotIndex: slot.slotIndex || 0,
-        slotName: slot.slotName,
-        x: slot.x,
-        y: slot.y,
-        width: slot.width,
-        height: slot.height,
-        channelId: slot.channelId,
-        sessionType: slot.sessionType,
-        optionsJson: slot.optionsJson,
-      })),
-    });
-    open.value = false;
-    message.success($t('media.screen.saveSuccess'));
-    await loadData();
+    const detail = await getMediaScreenDetail(row.id);
+    formDrawerApi
+      .setData({ channels: channels.value, detail, mode: 'edit' })
+      .open();
   } catch (error) {
     console.error(error);
-    message.error($t('media.common.saveFailed'));
-  } finally {
-    saving.value = false;
+    message.error($t('media.screen.loadDetailFailed'));
   }
+}
+
+async function handleSaved(saved: MediaScreenDetail) {
+  currentDetail.value = saved;
+  await loadRows();
 }
 
 async function removeScreen(row: MediaScreen) {
   if (!row.id) return;
-  await deleteMediaScreen(row.id);
-  message.success($t('media.common.deleteSuccess'));
-  if (currentDetail.value?.screen.id === row.id) {
-    currentDetail.value = null;
+  try {
+    if (currentDetail.value?.screen.id === row.id) {
+      await stopAllSlots();
+      currentDetail.value = null;
+    }
+    await deleteMediaScreen(row.id);
+    message.success($t('media.common.deleteSuccess'));
+    await loadRows();
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.common.deleteFailed'));
   }
-  await loadData();
 }
 
-onMounted(() => {
-  loadData();
+onMounted(async () => {
+  await Promise.all([loadMeta(), loadRows()]);
+});
+
+onBeforeUnmount(() => {
+  void stopAllSlots();
 });
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="screen-page">
-      <div class="screen-page__header">
-        <div>
-          <h3>{{ $t('media.screen.title') }}</h3>
-          <p>{{ $t('media.screen.description') }}</p>
-        </div>
-        <Space>
-          <Button @click="loadData">{{ $t('common.refresh') }}</Button>
-          <Button type="primary" @click="openForm()">
-            {{ $t('media.screen.addScreen') }}
-          </Button>
-        </Space>
-      </div>
+    <div class="flex flex-col gap-3">
+      <MediaServerHealthAlert :has-healthy-server="hasHealthyServer" />
 
-      <div class="screen-page__layout">
-        <div class="screen-page__panel">
+      <div class="grid grid-cols-1 gap-4 xl:grid-cols-[420px_1fr]">
+        <div class="rounded-xl border border-border bg-card p-4">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <Input.Search
+              v-model:value="keyword"
+              allow-clear
+              class="w-48"
+              :placeholder="$t('media.screen.searchPlaceholder')"
+              @search="handleSearch"
+            />
+            <AccessControl type="code" :codes="['media:screen:add']">
+              <Button size="small" type="primary" @click="openCreate">
+                {{ $t('media.screen.addScreen') }}
+              </Button>
+            </AccessControl>
+          </div>
+
           <Table
             :columns="columns"
             :data-source="rows"
             :loading="loading"
+            :pagination="{
+              current: pagination.current,
+              pageSize: pagination.pageSize,
+              size: 'small',
+              total: pagination.total,
+            }"
             row-key="id"
             size="small"
+            @change="handleTableChange"
           >
             <template #bodyCell="{ column, record }">
               <template v-if="column.dataIndex === 'layoutType'">
-                {{ getLayoutTypeLabel(record.layoutType) }}
+                <Tag color="blue">{{ getLayoutLabel(record.layoutType) }}</Tag>
               </template>
               <template v-else-if="column.dataIndex === 'isDefault'">
-                {{ record.isDefault ? $t('common.yes') : $t('common.no') }}
-              </template>
-              <template v-else-if="column.dataIndex === 'enabled'">
-                {{
-                  record.enabled
-                    ? $t('media.common.enabled')
-                    : $t('media.common.disabled')
-                }}
+                <Tag v-if="record.isDefault" color="gold">
+                  {{ $t('common.yes') }}
+                </Tag>
+                <span v-else>-</span>
               </template>
               <template v-else-if="column.key === 'action'">
-                <Space>
-                  <Button size="small" @click="selectScreen(record)">
-                    {{ $t('media.common.view') }}
-                  </Button>
+                <Space :size="2">
                   <Button
                     size="small"
-                    @click="
-                      openForm(
-                        currentDetail && currentDetail.screen.id === record.id
-                          ? currentDetail
-                          : { screen: record, slots: [] },
-                      )
-                    "
+                    type="link"
+                    @click="selectScreen(record)"
                   >
-                    {{ $t('media.common.edit') }}
+                    {{ $t('media.common.view') }}
                   </Button>
-                  <Popconfirm
-                    :title="$t('media.common.deleteConfirm')"
-                    @confirm="removeScreen(record)"
+                  <AccessControl
+                    type="code"
+                    :codes="['media:screen:edit', 'media:screen:save']"
                   >
-                    <Button size="small" danger>
-                      {{ $t('common.delete') }}
+                    <Button size="small" type="link" @click="openEdit(record)">
+                      {{ $t('media.common.edit') }}
                     </Button>
-                  </Popconfirm>
+                  </AccessControl>
+                  <AccessControl type="code" :codes="['media:screen:delete']">
+                    <Popconfirm
+                      :title="$t('media.common.deleteConfirm')"
+                      @confirm="removeScreen(record)"
+                    >
+                      <Button danger size="small" type="link">
+                        {{ $t('common.delete') }}
+                      </Button>
+                    </Popconfirm>
+                  </AccessControl>
                 </Space>
               </template>
             </template>
           </Table>
         </div>
 
-        <div class="screen-page__panel">
+        <div class="rounded-xl border border-border bg-card p-4">
           <template v-if="currentDetail">
-            <div class="screen-page__preview">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold">
+                  {{ currentDetail.screen.screenName }}
+                </span>
+                <Tag color="blue">
+                  {{ getLayoutLabel(currentDetail.screen.layoutType) }}
+                </Tag>
+              </div>
+              <Space>
+                <AccessControl type="code" :codes="['media:channel:live']">
+                  <Button size="small" type="primary" @click="playAllSlots">
+                    {{ $t('media.screen.playAll') }}
+                  </Button>
+                </AccessControl>
+                <Button size="small" @click="stopAllSlots">
+                  {{ $t('media.screen.stopAll') }}
+                </Button>
+              </Space>
+            </div>
+
+            <div
+              class="grid gap-3"
+              :style="{
+                gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
+              }"
+            >
               <div
                 v-for="slot in currentDetail.slots"
                 :key="slot.id || slot.slotIndex"
-                class="screen-page__slot"
+                class="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-2"
               >
-                <div class="screen-page__slot-index">
-                  {{
-                    $t('media.screen.slotIndex', {
-                      index: (slot.slotIndex || 0) + 1,
-                    })
-                  }}
+                <div class="flex items-center justify-between gap-2 px-1">
+                  <span class="truncate text-xs font-medium">
+                    {{
+                      $t('media.screen.slotIndex', {
+                        index: (slot.slotIndex || 0) + 1,
+                      })
+                    }}
+                    ·
+                    {{
+                      slot.channelId
+                        ? channelMap.get(slot.channelId)?.channelName ||
+                          slot.channelId
+                        : $t('media.screen.unboundChannel')
+                    }}
+                  </span>
+                  <Space v-if="slot.channelId" :size="2">
+                    <AccessControl type="code" :codes="['media:channel:live']">
+                      <Button
+                        :loading="Boolean(slotLoading[slot.slotIndex ?? 0])"
+                        size="small"
+                        type="link"
+                        @click="playSlot(slot)"
+                      >
+                        {{ $t('media.screen.playSlot') }}
+                      </Button>
+                    </AccessControl>
+                    <Button
+                      v-if="slotSessions[slot.slotIndex ?? 0]"
+                      danger
+                      size="small"
+                      type="link"
+                      @click="stopSlot(slot.slotIndex ?? 0)"
+                    >
+                      {{ $t('media.screen.stopSlot') }}
+                    </Button>
+                  </Space>
                 </div>
-                <div>
-                  {{
-                    channels.find((item) => item.id === slot.channelId)
-                      ?.channelName || $t('media.screen.unboundChannel')
-                  }}
-                </div>
+
+                <MediaPlayer
+                  compact
+                  :empty-text="
+                    slot.channelId
+                      ? $t('media.player.empty')
+                      : $t('media.screen.unboundChannel')
+                  "
+                  preferred-protocol="ws-flv"
+                  :title="
+                    slot.channelId
+                      ? channelMap.get(slot.channelId)?.channelName || ''
+                      : ''
+                  "
+                  :urls="slotSessions[slot.slotIndex ?? 0]?.urls || {}"
+                />
               </div>
             </div>
           </template>
@@ -301,210 +428,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <Drawer
-        v-model:open="open"
-        :title="
-          formModel.screen.id
-            ? $t('media.screen.editTitle')
-            : $t('media.screen.createTitle')
-        "
-        :loading="saving"
-        width="640px"
-        @confirm="submitForm"
-      >
-        <Form layout="horizontal" label-class="drawer-form-label">
-          <div class="screen-page__grid">
-            <Form.Item :label="$t('media.screen.screenName')">
-              <Input v-model:value="formModel.screen.screenName" />
-            </Form.Item>
-            <Form.Item :label="$t('media.screen.layoutType')">
-              <Select
-                v-model:value="formModel.screen.layoutType"
-                :options="layoutOptions"
-                @change="(value) => onLayoutChange(String(value || 'FOUR'))"
-              />
-            </Form.Item>
-          </div>
-          <div class="screen-page__grid">
-            <Form.Item :label="$t('media.common.enabled')">
-              <Switch v-model:checked="formModel.screen.enabled" />
-            </Form.Item>
-            <Form.Item :label="$t('media.screen.defaultScreen')">
-              <Switch v-model:checked="formModel.screen.isDefault" />
-            </Form.Item>
-          </div>
-          <Form.Item :label="$t('media.screen.layoutJson')">
-            <Input.TextArea
-              v-model:value="formModel.screen.layoutJson"
-              :rows="3"
-            />
-          </Form.Item>
-          <div class="screen-page__slots">
-            <div
-              v-for="slot in formModel.slots"
-              :key="slot.slotIndex"
-              class="screen-page__slot-form"
-            >
-              <strong>
-                {{
-                  $t('media.screen.slotIndex', {
-                    index: (slot.slotIndex || 0) + 1,
-                  })
-                }}
-              </strong>
-              <Select
-                v-model:value="slot.channelId"
-                :options="
-                  channels.map((item) => ({
-                    label: `${item.channelName} (${item.channelCode})`,
-                    value: item.id,
-                  }))
-                "
-                allow-clear
-                show-search
-              />
-            </div>
-          </div>
-        </Form>
-      </Drawer>
+      <FormDrawer @success="handleSaved" />
     </div>
   </Page>
 </template>
-
-<style scoped>
-.screen-page {
-  --screen-panel-bg: hsl(var(--card));
-  --screen-panel-border: hsl(var(--border));
-  --screen-subtle-bg: hsl(var(--muted));
-  --screen-subtle-border: hsl(var(--border));
-  --screen-text: hsl(var(--foreground));
-  --screen-muted-text: hsl(var(--muted-foreground));
-  --screen-slot-bg: linear-gradient(135deg, #0f172a, #1f2937);
-  --screen-slot-border: rgb(148 163 184 / 24%);
-  --screen-slot-text: #f8fafc;
-  --screen-slot-muted: rgb(248 250 252 / 72%);
-
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  color: var(--screen-text);
-}
-
-.screen-page__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.screen-page__header h3 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.screen-page__header p {
-  margin: 8px 0 0;
-  color: var(--screen-muted-text);
-}
-
-.screen-page__layout {
-  display: grid;
-  grid-template-columns: 42% 1fr;
-  gap: 16px;
-}
-
-.screen-page__panel {
-  min-height: 420px;
-  padding: 16px;
-  background: var(--screen-panel-bg);
-  border: 1px solid var(--screen-panel-border);
-  border-radius: 16px;
-}
-
-.screen-page__preview {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.screen-page__slot {
-  min-height: 120px;
-  padding: 16px;
-  color: var(--screen-slot-text);
-  background: var(--screen-slot-bg);
-  border: 1px solid var(--screen-slot-border);
-  border-radius: 12px;
-}
-
-.screen-page__slot-index {
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: var(--screen-slot-muted);
-}
-
-.screen-page__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.screen-page__slots {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.screen-page__slot-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  background: var(--screen-subtle-bg);
-  border: 1px solid var(--screen-subtle-border);
-  border-radius: 12px;
-}
-
-:global(.dark) .screen-page {
-  --screen-panel-bg: color-mix(
-    in srgb,
-    hsl(var(--card)),
-    hsl(var(--background)) 12%
-  );
-  --screen-subtle-bg: color-mix(
-    in srgb,
-    hsl(var(--muted)),
-    hsl(var(--card)) 32%
-  );
-  --screen-subtle-border: color-mix(
-    in srgb,
-    hsl(var(--border)),
-    hsl(var(--foreground)) 10%
-  );
-  --screen-slot-bg: linear-gradient(
-    135deg,
-    color-mix(in srgb, hsl(var(--primary)), hsl(var(--card)) 74%),
-    color-mix(in srgb, hsl(var(--card)), #020617 34%)
-  );
-  --screen-slot-border: color-mix(
-    in srgb,
-    hsl(var(--primary)),
-    hsl(var(--border)) 62%
-  );
-  --screen-slot-text: hsl(var(--foreground));
-  --screen-slot-muted: hsl(var(--muted-foreground));
-}
-
-@media (width <= 1280px) {
-  .screen-page__layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-.drawer-form-label :deep(.ant-form-item-label) {
-  flex-shrink: 0;
-  width: 96px;
-}
-
-.drawer-form-label :deep(.ant-form-item-label > label) {
-  width: 96px;
-}
-</style>

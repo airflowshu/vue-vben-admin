@@ -1,153 +1,203 @@
 <script lang="ts" setup>
+import type { SearchItem, SearchRequest } from '@flexboot4/web-kit';
+import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
+
 import type {
   MediaServer,
   MediaServerHookInfo,
 } from '../../../api/media/types';
 
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
+import { AccessControl } from '@vben/access';
+import { Page, useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
+import { CopyOutlined } from '@ant-design/icons-vue';
+import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import {
+  Alert,
   Button,
-  Drawer,
-  Form,
   Input,
   message,
+  Modal,
   Popconfirm,
+  Select,
   Space,
-  Switch,
   Table,
   Tag,
+  Tooltip,
 } from 'ant-design-vue';
 
 import {
-  createMediaServer,
+  closeMediaServerStream,
   deleteMediaServer,
   getMediaServerHookInfo,
-  getMediaServerList,
+  getMediaServerPage,
   getMediaServerStreams,
   syncMediaServerHook,
   testMediaServer,
-  updateMediaServer,
 } from '../../../api/media/server';
+import ServerFormDrawer from './components/server-form-drawer.vue';
 
 defineOptions({ name: 'MediaServerPage' });
 
-const loading = ref(false);
-const saving = ref(false);
-const open = ref(false);
-const streamOpen = ref(false);
-const hookOpen = ref(false);
-const rows = ref<MediaServer[]>([]);
-const streamRows = ref<Array<Record<string, any>>>([]);
-const hookInfo = ref<MediaServerHookInfo>();
-const formModel = reactive<MediaServer>({
-  enabled: true,
-  hookEnabled: true,
-  serverType: 'ZLMEDIAKIT',
+const filters = reactive({
+  keyword: '',
+  status: undefined as string | undefined,
 });
 
-const columns = computed(() => [
-  { title: $t('media.server.name'), dataIndex: 'serverName' },
-  { title: $t('media.server.address'), dataIndex: 'baseUrl' },
-  { title: $t('media.server.playDomain'), dataIndex: 'playDomain' },
-  { title: $t('media.common.status'), dataIndex: 'status' },
-  { title: $t('media.server.defaultApp'), dataIndex: 'defaultStreamApp' },
-  { title: $t('media.server.lastTestTime'), dataIndex: 'lastTestTime' },
-  { title: $t('media.common.action'), key: 'action', width: 360 },
+const streamOpen = ref(false);
+const streamLoading = ref(false);
+const streamServerId = ref('');
+const streamRows = ref<Array<Record<string, unknown>>>([]);
+
+const hookOpen = ref(false);
+const hookLoading = ref(false);
+const hookSyncing = ref(false);
+const hookInfo = ref<MediaServerHookInfo>();
+const testingMap = reactive<Record<string, boolean>>({});
+const syncingMap = reactive<Record<string, boolean>>({});
+
+const [FormDrawer, formDrawerApi] = useVbenDrawer({
+  connectedComponent: ServerFormDrawer,
+});
+
+const statusOptions = computed(() => [
+  { label: $t('media.server.statusHealthy'), value: 'HEALTHY' },
+  { label: $t('media.common.statusOffline'), value: 'OFFLINE' },
+  { label: $t('media.common.statusUnknown'), value: 'UNKNOWN' },
 ]);
 
 const streamColumns = computed(() => [
-  { title: $t('media.server.streamSchema'), dataIndex: 'schema' },
-  { title: $t('media.server.streamApp'), dataIndex: 'app' },
-  { title: $t('media.server.streamId'), dataIndex: 'stream' },
-  { title: $t('media.server.streamReader'), dataIndex: 'readerCount' },
-  { title: $t('media.server.streamAlive'), dataIndex: 'aliveSecond' },
+  { dataIndex: 'schema', title: $t('media.server.streamSchema'), width: 100 },
+  { dataIndex: 'app', title: $t('media.server.streamApp'), width: 120 },
+  { dataIndex: 'stream', title: $t('media.server.streamId') },
+  {
+    dataIndex: 'readerCount',
+    title: $t('media.server.streamReader'),
+    width: 100,
+  },
+  {
+    dataIndex: 'aliveSecond',
+    title: $t('media.server.streamAlive'),
+    width: 120,
+  },
+  { key: 'action', title: $t('media.common.action'), width: 100 },
 ]);
 
-function getServerStatusLabel(status?: string) {
+function getServerStatusMeta(status?: string) {
   if (status === 'HEALTHY') {
-    return $t('media.server.statusHealthy');
-  }
-  if (status === 'UNHEALTHY') {
-    return $t('media.server.statusUnhealthy');
+    return { color: 'success', label: $t('media.server.statusHealthy') };
   }
   if (status === 'OFFLINE') {
-    return $t('media.common.statusOffline');
+    return { color: 'error', label: $t('media.common.statusOffline') };
   }
-  if (!status || status === 'UNKNOWN') {
-    return $t('media.common.statusUnknown');
+  if (status === 'UNHEALTHY') {
+    return { color: 'warning', label: $t('media.server.statusUnhealthy') };
   }
-  return status;
+  return { color: 'default', label: $t('media.common.statusUnknown') };
 }
 
-function createSearch() {
-  return {
-    pageNumber: 1,
-    pageSize: 200,
-    logic: 'AND' as const,
-    orders: [{ column: 'createTime', asc: false }],
-    items: [],
-  };
+const gridOptions: VxeGridProps<MediaServer> = {
+  columns: [
+    { field: 'serverName', minWidth: 160, title: $t('media.server.name') },
+    { field: 'baseUrl', minWidth: 220, title: $t('media.server.address') },
+    {
+      field: 'playDomain',
+      formatter: ({ row }) => row.playDomain || row.publicHost || '-',
+      minWidth: 180,
+      title: $t('media.server.playDomain'),
+    },
+    {
+      field: 'status',
+      slots: { default: 'status' },
+      title: $t('media.common.status'),
+      width: 110,
+    },
+    {
+      field: 'defaultStreamApp',
+      title: $t('media.server.defaultApp'),
+      width: 100,
+    },
+    {
+      field: 'lastTestTime',
+      formatter: ({ row }) => row.lastTestTime || '-',
+      title: $t('media.server.lastTestTime'),
+      width: 170,
+    },
+    {
+      field: 'lastHookTime',
+      formatter: ({ row }) => row.lastHookTime || '-',
+      title: $t('media.server.lastHookTime'),
+      width: 170,
+    },
+    {
+      field: 'action',
+      fixed: 'right',
+      slots: { default: 'action' },
+      title: $t('media.common.action'),
+      width: 390,
+    },
+  ],
+  pagerConfig: { enabled: true },
+  proxyConfig: {
+    ajax: {
+      query: async ({ page }) => {
+        const items: SearchItem[] = [];
+        const kw = filters.keyword.trim();
+        if (kw) {
+          items.push({
+            children: [
+              { field: 'serverName', op: 'like', val: kw },
+              { field: 'baseUrl', op: 'like', val: kw },
+            ],
+            logic: 'OR',
+          });
+        }
+        if (filters.status) {
+          items.push({ field: 'status', op: 'eq', val: filters.status });
+        }
+        const params: SearchRequest = {
+          items,
+          logic: 'AND',
+          orders: [{ asc: false, column: 'createTime' }],
+          pageNumber: page.currentPage,
+          pageSize: page.pageSize,
+        };
+        const res = await getMediaServerPage(params);
+        return {
+          items: res.records ?? [],
+          total: res.totalRow ?? 0,
+        };
+      },
+    },
+  },
+  toolbarConfig: {
+    custom: true,
+    refresh: true,
+    zoom: true,
+  },
+};
+
+const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
+
+function handleSearch() {
+  gridApi.reload();
 }
 
-async function loadRows() {
-  loading.value = true;
-  try {
-    rows.value = await getMediaServerList(createSearch());
-  } catch (error) {
-    console.error(error);
-    message.error($t('media.server.loadFailed'));
-  } finally {
-    loading.value = false;
-  }
+function handleReset() {
+  filters.keyword = '';
+  filters.status = undefined;
+  gridApi.reload();
 }
 
-function resetForm() {
-  Object.assign(formModel, {
-    id: undefined,
-    serverName: '',
-    serverType: 'ZLMEDIAKIT',
-    baseUrl: '',
-    apiSecret: '',
-    hookSecret: '',
-    publicHost: '',
-    playDomain: '',
-    rtpIp: '',
-    rtpPortStart: 0,
-    rtpPortEnd: 0,
-    defaultStreamApp: 'rtp',
-    enabled: true,
-    hookEnabled: true,
-    remark: '',
-  });
+function openCreate() {
+  formDrawerApi.setData({ mode: 'create' }).open();
 }
 
-function editRow(row?: MediaServer) {
-  resetForm();
-  if (row) {
-    Object.assign(formModel, row);
-  }
-  open.value = true;
-}
-
-async function submitForm() {
-  saving.value = true;
-  try {
-    await (formModel.id
-      ? updateMediaServer(formModel.id, formModel)
-      : createMediaServer(formModel));
-    open.value = false;
-    message.success($t('media.common.saveSuccess'));
-    await loadRows();
-  } catch (error) {
-    console.error(error);
-    message.error($t('media.common.saveFailed'));
-  } finally {
-    saving.value = false;
-  }
+function openEdit(row: MediaServer) {
+  formDrawerApi.setData({ mode: 'edit', record: row }).open();
 }
 
 async function removeRow(row: MediaServer) {
@@ -155,7 +205,7 @@ async function removeRow(row: MediaServer) {
   try {
     await deleteMediaServer(row.id);
     message.success($t('media.common.deleteSuccess'));
-    await loadRows();
+    gridApi.reload();
   } catch (error) {
     console.error(error);
     message.error($t('media.common.deleteFailed'));
@@ -163,259 +213,288 @@ async function removeRow(row: MediaServer) {
 }
 
 async function testRow(row: MediaServer) {
+  if (!row.id) return;
+  testingMap[row.id] = true;
   try {
     const result = await testMediaServer({ serverId: row.id });
-    message[result.success ? 'success' : 'warning'](
-      result.version
-        ? $t('media.server.testResultWithVersion', {
-            message: result.message,
-            version: result.version,
-          })
-        : result.message,
-    );
-    await loadRows();
+    if (result.success) {
+      message.success(
+        result.version
+          ? $t('media.server.testResultWithVersion', {
+              message: result.message,
+              version: result.version,
+            })
+          : result.message,
+      );
+    } else {
+      message.warning(result.message || $t('media.server.testFailed'));
+    }
+    gridApi.reload();
   } catch (error) {
     console.error(error);
     message.error($t('media.server.testFailed'));
+  } finally {
+    testingMap[row.id] = false;
   }
 }
 
 async function viewStreams(row: MediaServer) {
   if (!row.id) return;
+  streamServerId.value = row.id;
+  streamOpen.value = true;
+  streamLoading.value = true;
   try {
     streamRows.value = await getMediaServerStreams(row.id);
-    streamOpen.value = true;
   } catch (error) {
     console.error(error);
     message.error($t('media.server.loadStreamsFailed'));
+  } finally {
+    streamLoading.value = false;
+  }
+}
+
+async function handleCloseStream(record: Record<string, unknown>) {
+  const app = String(record.app ?? '');
+  const stream = String(record.stream ?? '');
+  if (!streamServerId.value || !app || !stream) return;
+  try {
+    await closeMediaServerStream(streamServerId.value, app, stream, true);
+    message.success($t('media.server.closeStreamSuccess'));
+    streamRows.value = await getMediaServerStreams(streamServerId.value);
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.server.closeStreamFailed'));
   }
 }
 
 async function viewHookInfo(row: MediaServer) {
   if (!row.id) return;
+  hookOpen.value = true;
+  hookLoading.value = true;
   try {
     hookInfo.value = await getMediaServerHookInfo(row.id);
-    hookOpen.value = true;
   } catch (error) {
     console.error(error);
     message.error($t('media.server.loadHookFailed'));
+  } finally {
+    hookLoading.value = false;
   }
 }
 
-async function syncHook(row: MediaServer) {
-  if (!row.id) return;
+async function syncHook(serverId?: string) {
+  if (!serverId) return;
+  syncingMap[serverId] = true;
+  hookSyncing.value = true;
   try {
-    await syncMediaServerHook(row.id);
+    await syncMediaServerHook(serverId);
     message.success($t('media.server.syncHookSuccess'));
-    await loadRows();
+    gridApi.reload();
   } catch (error) {
     console.error(error);
     message.error($t('media.server.syncHookFailed'));
+  } finally {
+    syncingMap[serverId] = false;
+    hookSyncing.value = false;
   }
 }
 
-onMounted(() => {
-  loadRows();
-});
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    message.success($t('media.player.copySuccess'));
+  } catch (error) {
+    console.error(error);
+    message.warning($t('media.player.copyFailed'));
+  }
+}
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="media-page">
-      <div class="media-page__header">
-        <div>
-          <h3>{{ $t('media.server.title') }}</h3>
-          <p>{{ $t('media.server.description') }}</p>
-        </div>
-        <Space>
-          <Button @click="loadRows">{{ $t('common.refresh') }}</Button>
-          <Button type="primary" @click="editRow()">
+    <div class="flex flex-col gap-3">
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
+      >
+        <Space wrap>
+          <Input
+            v-model:value="filters.keyword"
+            allow-clear
+            class="w-60"
+            :placeholder="$t('media.server.searchPlaceholder')"
+            @press-enter="handleSearch"
+          />
+          <Select
+            v-model:value="filters.status"
+            allow-clear
+            class="w-36"
+            :options="statusOptions"
+            :placeholder="$t('media.common.status')"
+            @change="handleSearch"
+          />
+          <Button type="primary" @click="handleSearch">
+            {{ $t('media.common.search') }}
+          </Button>
+          <Button @click="handleReset">{{ $t('media.common.reset') }}</Button>
+        </Space>
+        <AccessControl type="code" :codes="['media:server:add']">
+          <Button type="primary" @click="openCreate">
             {{ $t('media.server.addServer') }}
           </Button>
-        </Space>
+        </AccessControl>
       </div>
 
-      <Table
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        row-key="id"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'status'">
-            <Tag :color="record.status === 'HEALTHY' ? 'success' : 'default'">
-              {{ getServerStatusLabel(record.status) }}
+      <Grid>
+        <template #status="{ row }">
+          <Tooltip v-if="row.lastError" :title="row.lastError">
+            <Tag :color="getServerStatusMeta(row.status).color">
+              {{ getServerStatusMeta(row.status).label }}
             </Tag>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <Space>
-              <Button size="small" @click="editRow(record)">
+          </Tooltip>
+          <Tag v-else :color="getServerStatusMeta(row.status).color">
+            {{ getServerStatusMeta(row.status).label }}
+          </Tag>
+        </template>
+
+        <template #action="{ row }">
+          <Space :size="4">
+            <AccessControl type="code" :codes="['media:server:edit']">
+              <Button size="small" type="link" @click="openEdit(row)">
                 {{ $t('media.common.edit') }}
               </Button>
-              <Button size="small" @click="testRow(record)">
+            </AccessControl>
+            <AccessControl type="code" :codes="['media:server:test']">
+              <Button
+                :loading="Boolean(row.id && testingMap[row.id])"
+                size="small"
+                type="link"
+                @click="testRow(row)"
+              >
                 {{ $t('media.common.test') }}
               </Button>
-              <Button size="small" @click="viewStreams(record)">
+            </AccessControl>
+            <AccessControl type="code" :codes="['media:server:list']">
+              <Button size="small" type="link" @click="viewStreams(row)">
                 {{ $t('media.server.streamsAction') }}
               </Button>
-              <Button size="small" @click="viewHookInfo(record)">
+            </AccessControl>
+            <AccessControl type="code" :codes="['media:server:test']">
+              <Button size="small" type="link" @click="viewHookInfo(row)">
                 {{ $t('media.server.hookAction') }}
               </Button>
-              <Button size="small" @click="syncHook(record)">
+            </AccessControl>
+            <AccessControl type="code" :codes="['media:server:test']">
+              <Button
+                :loading="Boolean(row.id && syncingMap[row.id])"
+                size="small"
+                type="link"
+                @click="syncHook(row.id)"
+              >
                 {{ $t('media.server.syncHookAction') }}
               </Button>
+            </AccessControl>
+            <AccessControl type="code" :codes="['media:server:delete']">
               <Popconfirm
                 :title="$t('media.common.deleteConfirm')"
-                @confirm="removeRow(record)"
+                @confirm="removeRow(row)"
               >
-                <Button size="small" danger>{{ $t('common.delete') }}</Button>
+                <Button danger size="small" type="link">
+                  {{ $t('common.delete') }}
+                </Button>
               </Popconfirm>
-            </Space>
-          </template>
+            </AccessControl>
+          </Space>
         </template>
-      </Table>
+      </Grid>
 
-      <Drawer
-        v-model:open="open"
-        :title="
-          formModel.id
-            ? $t('media.server.editTitle')
-            : $t('media.server.createTitle')
-        "
-        :loading="saving"
-        width="560px"
-        @confirm="submitForm"
-      >
-        <Form layout="horizontal" label-class="drawer-form-label">
-          <Form.Item :label="$t('media.server.serverName')">
-            <Input v-model:value="formModel.serverName" />
-          </Form.Item>
-          <Form.Item :label="$t('media.server.baseUrl')">
-            <Input v-model:value="formModel.baseUrl" />
-          </Form.Item>
-          <Form.Item :label="$t('media.server.apiSecret')">
-            <Input v-model:value="formModel.apiSecret" />
-          </Form.Item>
-          <Form.Item :label="$t('media.server.hookSecret')">
-            <Input v-model:value="formModel.hookSecret" />
-          </Form.Item>
-          <Form.Item :label="$t('media.server.playDomain')">
-            <Input v-model:value="formModel.playDomain" />
-          </Form.Item>
-          <Form.Item :label="$t('media.server.publicHost')">
-            <Input v-model:value="formModel.publicHost" />
-          </Form.Item>
-          <Form.Item :label="$t('media.server.defaultStreamApp')">
-            <Input v-model:value="formModel.defaultStreamApp" />
-          </Form.Item>
-          <Form.Item :label="$t('media.common.rtpIp')">
-            <Input v-model:value="formModel.rtpIp" />
-          </Form.Item>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.common.rtpPortStart')">
-              <Input v-model:value="formModel.rtpPortStart" />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.rtpPortEnd')">
-              <Input v-model:value="formModel.rtpPortEnd" />
-            </Form.Item>
-          </div>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.common.enabled')">
-              <Switch v-model:checked="formModel.enabled" />
-            </Form.Item>
-            <Form.Item :label="$t('media.server.hookEnabled')">
-              <Switch v-model:checked="formModel.hookEnabled" />
-            </Form.Item>
-          </div>
-          <Form.Item :label="$t('media.common.remark')">
-            <Input.TextArea v-model:value="formModel.remark" :rows="3" />
-          </Form.Item>
-        </Form>
-      </Drawer>
+      <FormDrawer @success="() => gridApi.reload()" />
 
       <Modal
         v-model:open="streamOpen"
+        :footer="null"
         :title="$t('media.server.streamListTitle')"
-        width="960px"
-        footer=""
+        width="920px"
       >
         <Table
           :columns="streamColumns"
           :data-source="streamRows"
-          row-key="stream"
-        />
+          :loading="streamLoading"
+          :pagination="{ pageSize: 10 }"
+          :row-key="
+            (rec: Record<string, unknown>) =>
+              `${String(rec.schema)}-${String(rec.app)}-${String(rec.stream)}`
+          "
+          size="small"
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'action'">
+              <AccessControl type="code" :codes="['media:server:test']">
+                <Popconfirm
+                  :title="
+                    $t('media.server.closeStreamConfirm', {
+                      app: String(record.app ?? ''),
+                      stream: String(record.stream ?? ''),
+                    })
+                  "
+                  @confirm="handleCloseStream(record)"
+                >
+                  <Button danger size="small" type="link">
+                    {{ $t('media.server.closeStreamAction') }}
+                  </Button>
+                </Popconfirm>
+              </AccessControl>
+            </template>
+          </template>
+        </Table>
       </Modal>
 
       <Modal
         v-model:open="hookOpen"
         :title="$t('media.server.hookConfigTitle')"
-        width="860px"
-        footer=""
+        width="820px"
       >
-        <div v-if="hookInfo" class="hook-info">
+        <Alert
+          class="mb-4"
+          :message="$t('media.server.hookTip')"
+          show-icon
+          type="info"
+        />
+        <div v-if="hookInfo && !hookLoading" class="flex flex-col gap-3">
           <div>
-            <strong>admin_params</strong>
-            <Input :value="hookInfo.adminParams" readonly />
+            <strong class="mb-1 block text-xs">hook.admin_params</strong>
+            <Input.Group compact class="flex">
+              <Input :value="hookInfo.adminParams" readonly />
+              <Button @click="copyText(hookInfo.adminParams)">
+                <template #icon><CopyOutlined /></template>
+              </Button>
+            </Input.Group>
           </div>
           <div v-for="(url, key) in hookInfo.urls" :key="key">
-            <strong>{{ key }}</strong>
-            <Input :value="url" readonly />
+            <strong class="mb-1 block text-xs">{{ key }}</strong>
+            <Input.Group compact class="flex">
+              <Input :value="url" readonly />
+              <Button @click="copyText(url)">
+                <template #icon><CopyOutlined /></template>
+              </Button>
+            </Input.Group>
           </div>
         </div>
+        <template #footer>
+          <Space>
+            <Button @click="hookOpen = false">
+              {{ $t('media.common.cancel') }}
+            </Button>
+            <AccessControl type="code" :codes="['media:server:test']">
+              <Button
+                :loading="hookSyncing"
+                type="primary"
+                @click="syncHook(hookInfo?.serverId)"
+              >
+                {{ $t('media.server.syncHookAction') }}
+              </Button>
+            </AccessControl>
+          </Space>
+        </template>
       </Modal>
     </div>
   </Page>
 </template>
-
-<style scoped>
-.media-page {
-  --media-text: hsl(var(--foreground));
-  --media-muted-text: hsl(var(--muted-foreground));
-
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  color: var(--media-text);
-}
-
-.media-page__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.media-page__header h3 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.media-page__header p {
-  margin: 8px 0 0;
-  color: var(--media-muted-text);
-}
-
-.media-page__inline {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.hook-info {
-  display: grid;
-  gap: 12px;
-}
-
-.hook-info strong {
-  display: block;
-  margin-bottom: 4px;
-}
-
-.drawer-form-label :deep(.ant-form-item-label) {
-  flex-shrink: 0;
-  width: 96px;
-}
-
-.drawer-form-label :deep(.ant-form-item-label > label) {
-  width: 96px;
-}
-</style>

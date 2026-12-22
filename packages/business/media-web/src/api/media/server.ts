@@ -4,9 +4,17 @@ import type {
   MediaServerHookInfo,
   MediaServerTestRequest,
   MediaServerTestResult,
+  PageResult,
 } from './types';
 
 import { useFlexbootRequestClient } from '@flexboot4/web-kit';
+
+export function getMediaServerPage(params: MediaSearchRequest) {
+  return useFlexbootRequestClient().post<PageResult<MediaServer>>(
+    '/admin/media/server/page',
+    params,
+  );
+}
 
 export function getMediaServerList(params: MediaSearchRequest) {
   return useFlexbootRequestClient().post<MediaServer[]>(
@@ -44,9 +52,22 @@ export function getMediaServerStreams(
   app?: string,
   stream?: string,
 ) {
-  return useFlexbootRequestClient().get<Array<Record<string, any>>>(
+  return useFlexbootRequestClient().get<Array<Record<string, unknown>>>(
     `/admin/media/server/${id}/streams`,
     { params: { app, stream } },
+  );
+}
+
+export function closeMediaServerStream(
+  id: string,
+  app: string,
+  stream: string,
+  force = true,
+) {
+  return useFlexbootRequestClient().post<boolean>(
+    `/admin/media/server/${id}/close-stream`,
+    null,
+    { params: { app, stream, force } },
   );
 }
 

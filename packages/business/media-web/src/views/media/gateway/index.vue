@@ -1,153 +1,195 @@
 <script lang="ts" setup>
-import type { MediaGateway, MediaServer } from '../../../api/media/types';
+import type { SearchItem, SearchRequest } from '@flexboot4/web-kit';
+import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
+
+import type { MediaGateway } from '../../../api/media/types';
 
 import { computed, onMounted, reactive, ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
+import { AccessControl } from '@vben/access';
+import { Page, useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
+import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
 import {
   Button,
-  Drawer,
-  Form,
   Input,
   message,
   Popconfirm,
   Select,
   Space,
-  Switch,
-  Table,
   Tag,
+  Tooltip,
 } from 'ant-design-vue';
 
 import {
-  createMediaGateway,
   deleteMediaGateway,
-  getMediaGatewayList,
+  getMediaGatewayPage,
   reloadMediaGateway,
   startMediaGateway,
   stopMediaGateway,
-  updateMediaGateway,
 } from '../../../api/media/gateway';
 import { getMediaServerList } from '../../../api/media/server';
+import MediaServerHealthAlert from '../../../components/MediaServerHealthAlert.vue';
+import GatewayFormDrawer from './components/gateway-form-drawer.vue';
 
 defineOptions({ name: 'MediaGatewayPage' });
 
-const loading = ref(false);
-const saving = ref(false);
-const open = ref(false);
-const rows = ref<MediaGateway[]>([]);
-const serverOptions = ref<MediaServer[]>([]);
+const hasHealthyServer = ref(true);
+const filters = reactive({
+  keyword: '',
+  runtimeStatus: undefined as string | undefined,
+});
+const actionLoading = reactive<Record<string, boolean>>({});
 
-const formModel = reactive<MediaGateway>({
-  enabled: true,
-  active: false,
-  transport: 'UDP',
-  localPort: 5060,
-  publicPort: 5060,
-  heartbeatIntervalSeconds: 60,
-  registerExpiresSeconds: 3600,
-  catalogSubscribeCycleSeconds: 300,
-  threadPoolSize: 2,
+const [FormDrawer, formDrawerApi] = useVbenDrawer({
+  connectedComponent: GatewayFormDrawer,
 });
 
-const columns = computed(() => [
-  { title: $t('media.gateway.name'), dataIndex: 'gatewayName' },
-  { title: $t('media.gateway.code'), dataIndex: 'gatewayCode' },
-  { title: $t('media.common.sipId'), dataIndex: 'sipId' },
-  { title: $t('media.gateway.domain'), dataIndex: 'sipDomain' },
-  { title: $t('media.gateway.transportShort'), dataIndex: 'transport' },
-  { title: $t('media.gateway.runtimeStatus'), dataIndex: 'runtimeStatus' },
-  { title: $t('media.common.enabled'), dataIndex: 'enabled' },
-  { title: $t('media.common.action'), key: 'action', width: 320 },
+const statusOptions = computed(() => [
+  { label: $t('media.common.statusRunning'), value: 'RUNNING' },
+  { label: $t('media.common.statusStarting'), value: 'STARTING' },
+  { label: $t('media.common.statusStopped'), value: 'STOPPED' },
+  { label: $t('media.common.statusError'), value: 'ERROR' },
 ]);
 
-function getRuntimeStatusLabel(status?: string) {
+function getRuntimeStatusMeta(status?: string) {
   if (status === 'RUNNING') {
-    return $t('media.common.statusRunning');
+    return { color: 'success', label: $t('media.common.statusRunning') };
   }
-  if (!status || status === 'STOPPED') {
-    return $t('media.common.statusStopped');
+  if (status === 'STARTING') {
+    return { color: 'processing', label: $t('media.common.statusStarting') };
   }
-  return status;
+  if (status === 'ERROR') {
+    return { color: 'error', label: $t('media.common.statusError') };
+  }
+  return { color: 'default', label: $t('media.common.statusStopped') };
 }
 
-function createSearch() {
-  return {
-    pageNumber: 1,
-    pageSize: 200,
-    logic: 'AND' as const,
-    orders: [{ column: 'createTime', asc: false }],
-    items: [],
-  };
-}
+const gridOptions: VxeGridProps<MediaGateway> = {
+  columns: [
+    {
+      field: 'gatewayName',
+      minWidth: 160,
+      slots: { default: 'gatewayName' },
+      title: $t('media.gateway.name'),
+    },
+    { field: 'gatewayCode', minWidth: 170, title: $t('media.gateway.code') },
+    { field: 'sipId', minWidth: 190, title: $t('media.common.sipId') },
+    { field: 'sipDomain', width: 130, title: $t('media.gateway.domain') },
+    {
+      field: 'transport',
+      formatter: ({ row }) =>
+        `${row.transport || 'UDP'} :${row.localPort ?? 5060}`,
+      title: $t('media.gateway.transportShort'),
+      width: 110,
+    },
+    {
+      field: 'runtimeStatus',
+      slots: { default: 'runtimeStatus' },
+      title: $t('media.gateway.runtimeStatus'),
+      width: 110,
+    },
+    {
+      field: 'enabled',
+      slots: { default: 'enabled' },
+      title: $t('media.common.enabled'),
+      width: 90,
+    },
+    {
+      field: 'lastStartTime',
+      formatter: ({ row }) => row.lastStartTime || '-',
+      title: $t('media.gateway.lastStartTime'),
+      width: 170,
+    },
+    {
+      field: 'action',
+      fixed: 'right',
+      slots: { default: 'action' },
+      title: $t('media.common.action'),
+      width: 320,
+    },
+  ],
+  pagerConfig: { enabled: true },
+  proxyConfig: {
+    ajax: {
+      query: async ({ page }) => {
+        const items: SearchItem[] = [];
+        const kw = filters.keyword.trim();
+        if (kw) {
+          items.push({
+            children: [
+              { field: 'gatewayName', op: 'like', val: kw },
+              { field: 'gatewayCode', op: 'like', val: kw },
+              { field: 'sipId', op: 'like', val: kw },
+            ],
+            logic: 'OR',
+          });
+        }
+        if (filters.runtimeStatus) {
+          items.push({
+            field: 'runtimeStatus',
+            op: 'eq',
+            val: filters.runtimeStatus,
+          });
+        }
+        const params: SearchRequest = {
+          items,
+          logic: 'AND',
+          orders: [{ asc: false, column: 'createTime' }],
+          pageNumber: page.currentPage,
+          pageSize: page.pageSize,
+        };
+        const res = await getMediaGatewayPage(params);
+        return {
+          items: res.records ?? [],
+          total: res.totalRow ?? 0,
+        };
+      },
+    },
+  },
+  toolbarConfig: {
+    custom: true,
+    refresh: true,
+    zoom: true,
+  },
+};
 
-async function loadRows() {
-  loading.value = true;
+const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
+
+async function checkHealthyServer() {
   try {
-    rows.value = await getMediaGatewayList(createSearch());
+    const servers = await getMediaServerList({
+      items: [],
+      logic: 'AND',
+      orders: [{ asc: false, column: 'createTime' }],
+      pageNumber: 1,
+      pageSize: 50,
+    });
+    hasHealthyServer.value = servers.some(
+      (item) => item.enabled && item.status === 'HEALTHY',
+    );
   } catch (error) {
     console.error(error);
-    message.error($t('media.gateway.loadFailed'));
-  } finally {
-    loading.value = false;
   }
 }
 
-async function loadServers() {
-  serverOptions.value = await getMediaServerList(createSearch());
+function handleSearch() {
+  gridApi.reload();
 }
 
-function resetForm() {
-  Object.assign(formModel, {
-    id: undefined,
-    serverId: undefined,
-    gatewayName: '',
-    gatewayCode: '',
-    sipId: '',
-    sipDomain: '',
-    sipPassword: '',
-    localIp: '',
-    localPort: 5060,
-    publicIp: '',
-    publicPort: 5060,
-    transport: 'UDP',
-    rtpIp: '',
-    rtpPortStart: 0,
-    rtpPortEnd: 0,
-    heartbeatIntervalSeconds: 60,
-    registerExpiresSeconds: 3600,
-    catalogSubscribeCycleSeconds: 300,
-    threadPoolSize: 2,
-    enabled: true,
-    active: false,
-    remark: '',
-  });
+function handleReset() {
+  filters.keyword = '';
+  filters.runtimeStatus = undefined;
+  gridApi.reload();
 }
 
-function editRow(row?: MediaGateway) {
-  resetForm();
-  if (row) {
-    Object.assign(formModel, row);
-  }
-  open.value = true;
+function openCreate() {
+  formDrawerApi.setData({ mode: 'create' }).open();
 }
 
-async function submitForm() {
-  saving.value = true;
-  try {
-    await (formModel.id
-      ? updateMediaGateway(formModel.id, formModel)
-      : createMediaGateway(formModel));
-    open.value = false;
-    message.success($t('media.common.saveSuccess'));
-    await loadRows();
-  } catch (error) {
-    console.error(error);
-    message.error($t('media.common.saveFailed'));
-  } finally {
-    saving.value = false;
-  }
+function openEdit(row: MediaGateway) {
+  formDrawerApi.setData({ mode: 'edit', record: row }).open();
 }
 
 async function removeRow(row: MediaGateway) {
@@ -155,7 +197,7 @@ async function removeRow(row: MediaGateway) {
   try {
     await deleteMediaGateway(row.id);
     message.success($t('media.common.deleteSuccess'));
-    await loadRows();
+    gridApi.reload();
   } catch (error) {
     console.error(error);
     message.error($t('media.common.deleteFailed'));
@@ -164,251 +206,201 @@ async function removeRow(row: MediaGateway) {
 
 async function reloadRow(row: MediaGateway) {
   if (!row.id) return;
-  await reloadMediaGateway({ gatewayId: row.id, autoStart: true });
-  message.success($t('media.gateway.reloadSuccess'));
-  await loadRows();
+  actionLoading[row.id] = true;
+  try {
+    const ok = await reloadMediaGateway({ autoStart: true, gatewayId: row.id });
+    if (ok) {
+      message.success($t('media.gateway.reloadSuccess'));
+    } else {
+      message.error($t('media.gateway.reloadFailed'));
+    }
+    gridApi.reload();
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.gateway.reloadFailed'));
+  } finally {
+    actionLoading[row.id] = false;
+  }
 }
 
 async function startRow(row: MediaGateway) {
   if (!row.id) return;
-  await startMediaGateway(row.id);
-  message.success($t('media.gateway.startSuccess'));
-  await loadRows();
+  actionLoading[row.id] = true;
+  try {
+    const ok = await startMediaGateway(row.id);
+    if (ok) {
+      message.success($t('media.gateway.startSuccess'));
+    } else {
+      message.error($t('media.gateway.startFailed'));
+    }
+    gridApi.reload();
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.gateway.startFailed'));
+  } finally {
+    actionLoading[row.id] = false;
+  }
 }
 
 async function stopRow(row: MediaGateway) {
   if (!row.id) return;
-  await stopMediaGateway(row.id);
-  message.success($t('media.gateway.stopSuccess'));
-  await loadRows();
+  actionLoading[row.id] = true;
+  try {
+    const ok = await stopMediaGateway(row.id);
+    if (ok) {
+      message.success($t('media.gateway.stopSuccess'));
+    } else {
+      message.error($t('media.gateway.stopFailed'));
+    }
+    gridApi.reload();
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.gateway.stopFailed'));
+  } finally {
+    actionLoading[row.id] = false;
+  }
 }
 
-onMounted(async () => {
-  await Promise.all([loadRows(), loadServers()]);
+function isGatewayRunning(status?: string) {
+  return status === 'RUNNING' || status === 'STARTING';
+}
+
+onMounted(() => {
+  void checkHealthyServer();
 });
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="media-page">
-      <div class="media-page__header">
-        <div>
-          <h3>{{ $t('media.gateway.title') }}</h3>
-          <p>{{ $t('media.gateway.description') }}</p>
-        </div>
-        <Space>
-          <Button @click="loadRows">{{ $t('common.refresh') }}</Button>
-          <Button type="primary" @click="editRow()">
+    <div class="flex flex-col gap-3">
+      <MediaServerHealthAlert :has-healthy-server="hasHealthyServer" />
+
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3"
+      >
+        <Space wrap>
+          <Input
+            v-model:value="filters.keyword"
+            allow-clear
+            class="w-64"
+            :placeholder="$t('media.gateway.searchPlaceholder')"
+            @press-enter="handleSearch"
+          />
+          <Select
+            v-model:value="filters.runtimeStatus"
+            allow-clear
+            class="w-36"
+            :options="statusOptions"
+            :placeholder="$t('media.gateway.runtimeStatus')"
+            @change="handleSearch"
+          />
+          <Button type="primary" @click="handleSearch">
+            {{ $t('media.common.search') }}
+          </Button>
+          <Button @click="handleReset">{{ $t('media.common.reset') }}</Button>
+        </Space>
+        <AccessControl type="code" :codes="['media:gateway:add']">
+          <Button type="primary" @click="openCreate">
             {{ $t('media.gateway.addGateway') }}
           </Button>
-        </Space>
+        </AccessControl>
       </div>
 
-      <Table
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        row-key="id"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'runtimeStatus'">
-            <Tag
-              :color="
-                record.runtimeStatus === 'RUNNING' ? 'success' : 'default'
-              "
-            >
-              {{ getRuntimeStatusLabel(record.runtimeStatus) }}
+      <Grid>
+        <template #gatewayName="{ row }">
+          <Space :size="6">
+            <span>{{ row.gatewayName }}</span>
+            <Tag v-if="row.active" color="gold">
+              {{ $t('media.gateway.activeGateway') }}
             </Tag>
-          </template>
-          <template v-else-if="column.dataIndex === 'enabled'">
-            <Tag :color="record.enabled ? 'blue' : 'default'">
-              {{
-                record.enabled
-                  ? $t('media.common.enabled')
-                  : $t('media.common.disabled')
-              }}
+          </Space>
+        </template>
+
+        <template #runtimeStatus="{ row }">
+          <Tooltip v-if="row.lastError" :title="row.lastError">
+            <Tag :color="getRuntimeStatusMeta(row.runtimeStatus).color">
+              {{ getRuntimeStatusMeta(row.runtimeStatus).label }}
             </Tag>
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <Space>
-              <Button size="small" @click="editRow(record)">
+          </Tooltip>
+          <Tag v-else :color="getRuntimeStatusMeta(row.runtimeStatus).color">
+            {{ getRuntimeStatusMeta(row.runtimeStatus).label }}
+          </Tag>
+        </template>
+
+        <template #enabled="{ row }">
+          <Tag :color="row.enabled ? 'blue' : 'default'">
+            {{
+              row.enabled
+                ? $t('media.common.enabled')
+                : $t('media.common.disabled')
+            }}
+          </Tag>
+        </template>
+
+        <template #action="{ row }">
+          <Space :size="4">
+            <AccessControl type="code" :codes="['media:gateway:edit']">
+              <Button size="small" type="link" @click="openEdit(row)">
                 {{ $t('media.common.edit') }}
               </Button>
-              <Button size="small" @click="reloadRow(record)">
+            </AccessControl>
+            <AccessControl
+              v-if="isGatewayRunning(row.runtimeStatus)"
+              type="code"
+              :codes="['media:gateway:reload']"
+            >
+              <Button
+                :loading="Boolean(row.id && actionLoading[row.id])"
+                size="small"
+                type="link"
+                @click="reloadRow(row)"
+              >
                 {{ $t('media.gateway.reloadAction') }}
               </Button>
-              <Button size="small" @click="startRow(record)">
+            </AccessControl>
+            <AccessControl
+              v-if="!isGatewayRunning(row.runtimeStatus)"
+              type="code"
+              :codes="['media:gateway:reload']"
+            >
+              <Button
+                :loading="Boolean(row.id && actionLoading[row.id])"
+                size="small"
+                type="link"
+                @click="startRow(row)"
+              >
                 {{ $t('media.common.start') }}
               </Button>
-              <Button size="small" @click="stopRow(record)">
+            </AccessControl>
+            <AccessControl
+              v-if="isGatewayRunning(row.runtimeStatus)"
+              type="code"
+              :codes="['media:gateway:reload']"
+            >
+              <Button
+                :loading="Boolean(row.id && actionLoading[row.id])"
+                size="small"
+                type="link"
+                @click="stopRow(row)"
+              >
                 {{ $t('media.common.stop') }}
               </Button>
+            </AccessControl>
+            <AccessControl type="code" :codes="['media:gateway:delete']">
               <Popconfirm
                 :title="$t('media.common.deleteConfirm')"
-                @confirm="removeRow(record)"
+                @confirm="removeRow(row)"
               >
-                <Button size="small" danger>{{ $t('common.delete') }}</Button>
+                <Button danger size="small" type="link">
+                  {{ $t('common.delete') }}
+                </Button>
               </Popconfirm>
-            </Space>
-          </template>
+            </AccessControl>
+          </Space>
         </template>
-      </Table>
+      </Grid>
 
-      <Drawer
-        v-model:open="open"
-        :title="
-          formModel.id
-            ? $t('media.gateway.editTitle')
-            : $t('media.gateway.createTitle')
-        "
-        :loading="saving"
-        width="560px"
-        @confirm="submitForm"
-      >
-        <Form layout="horizontal" label-class="drawer-form-label">
-          <Form.Item :label="$t('media.gateway.server')">
-            <Select
-              v-model:value="formModel.serverId"
-              :options="
-                serverOptions.map((item) => ({
-                  label: item.serverName,
-                  value: item.id,
-                }))
-              "
-              allow-clear
-            />
-          </Form.Item>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.gateway.gatewayName')">
-              <Input v-model:value="formModel.gatewayName" />
-            </Form.Item>
-            <Form.Item :label="$t('media.gateway.gatewayCode')">
-              <Input v-model:value="formModel.gatewayCode" />
-            </Form.Item>
-          </div>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.common.sipId')">
-              <Input v-model:value="formModel.sipId" />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.sipDomain')">
-              <Input v-model:value="formModel.sipDomain" />
-            </Form.Item>
-          </div>
-          <Form.Item :label="$t('media.common.sipPassword')">
-            <Input v-model:value="formModel.sipPassword" />
-          </Form.Item>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.gateway.localIp')">
-              <Input v-model:value="formModel.localIp" />
-            </Form.Item>
-            <Form.Item :label="$t('media.gateway.localPort')">
-              <Input v-model:value="formModel.localPort" />
-            </Form.Item>
-          </div>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.gateway.publicIp')">
-              <Input v-model:value="formModel.publicIp" />
-            </Form.Item>
-            <Form.Item :label="$t('media.gateway.publicPort')">
-              <Input v-model:value="formModel.publicPort" />
-            </Form.Item>
-          </div>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.common.rtpIp')">
-              <Input v-model:value="formModel.rtpIp" />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.transport')">
-              <Select
-                v-model:value="formModel.transport"
-                :options="[
-                  { label: 'UDP', value: 'UDP' },
-                  { label: 'TCP', value: 'TCP' },
-                ]"
-              />
-            </Form.Item>
-          </div>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.common.rtpPortStart')">
-              <Input v-model:value="formModel.rtpPortStart" />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.rtpPortEnd')">
-              <Input v-model:value="formModel.rtpPortEnd" />
-            </Form.Item>
-          </div>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.gateway.heartbeatIntervalSeconds')">
-              <Input v-model:value="formModel.heartbeatIntervalSeconds" />
-            </Form.Item>
-            <Form.Item :label="$t('media.gateway.registerExpiresSeconds')">
-              <Input v-model:value="formModel.registerExpiresSeconds" />
-            </Form.Item>
-          </div>
-          <div class="media-page__inline">
-            <Form.Item
-              :label="$t('media.gateway.catalogSubscribeCycleSeconds')"
-            >
-              <Input v-model:value="formModel.catalogSubscribeCycleSeconds" />
-            </Form.Item>
-            <Form.Item :label="$t('media.gateway.threadPoolSize')">
-              <Input v-model:value="formModel.threadPoolSize" />
-            </Form.Item>
-          </div>
-          <div class="media-page__inline">
-            <Form.Item :label="$t('media.common.enabled')">
-              <Switch v-model:checked="formModel.enabled" />
-            </Form.Item>
-            <Form.Item :label="$t('media.gateway.activeGateway')">
-              <Switch v-model:checked="formModel.active" />
-            </Form.Item>
-          </div>
-          <Form.Item :label="$t('media.common.remark')">
-            <Input.TextArea v-model:value="formModel.remark" :rows="3" />
-          </Form.Item>
-        </Form>
-      </Drawer>
+      <FormDrawer @success="() => gridApi.reload()" />
     </div>
   </Page>
 </template>
-
-<style scoped>
-.media-page {
-  --media-text: hsl(var(--foreground));
-  --media-muted-text: hsl(var(--muted-foreground));
-
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  color: var(--media-text);
-}
-
-.media-page__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.media-page__header h3 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.media-page__header p {
-  margin: 8px 0 0;
-  color: var(--media-muted-text);
-}
-
-.media-page__inline {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.drawer-form-label :deep(.ant-form-item-label) {
-  flex-shrink: 0;
-  width: 96px;
-}
-
-.drawer-form-label :deep(.ant-form-item-label > label) {
-  width: 96px;
-}
-</style>

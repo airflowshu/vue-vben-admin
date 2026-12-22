@@ -3,9 +3,17 @@ import type {
   CascadeBindRequest,
   MediaCascadePlatform,
   MediaSearchRequest,
+  PageResult,
 } from './types';
 
 import { useFlexbootRequestClient } from '@flexboot4/web-kit';
+
+export function getMediaCascadePlatformPage(params: MediaSearchRequest) {
+  return useFlexbootRequestClient().post<PageResult<MediaCascadePlatform>>(
+    '/admin/media/cascade/page',
+    params,
+  );
+}
 
 export function getMediaCascadePlatformList(params: MediaSearchRequest) {
   return useFlexbootRequestClient().post<MediaCascadePlatform[]>(
@@ -58,5 +66,11 @@ export function registerCascadePlatform(id: string) {
 export function stopCascadePlatform(id: string) {
   return useFlexbootRequestClient().post<boolean>(
     `/admin/media/cascade/${id}/stop`,
+  );
+}
+
+export function pushCascadeCatalog(id: string) {
+  return useFlexbootRequestClient().post<boolean>(
+    `/admin/media/cascade/${id}/push-catalog`,
   );
 }

@@ -2,9 +2,17 @@ import type {
   GatewayReloadRequest,
   MediaGateway,
   MediaSearchRequest,
+  PageResult,
 } from './types';
 
 import { useFlexbootRequestClient } from '@flexboot4/web-kit';
+
+export function getMediaGatewayPage(params: MediaSearchRequest) {
+  return useFlexbootRequestClient().post<PageResult<MediaGateway>>(
+    '/admin/media/gateway/page',
+    params,
+  );
+}
 
 export function getMediaGatewayList(params: MediaSearchRequest) {
   return useFlexbootRequestClient().post<MediaGateway[]>(

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { SearchItem } from '@flexboot4/web-kit';
 import type { Dayjs } from 'dayjs';
 
 import type {
@@ -11,68 +12,77 @@ import type {
   PlaybackRecordItem,
 } from '../../../api/media/types';
 
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 
-import { Page } from '@vben/common-ui';
+import { AccessControl } from '@vben/access';
+import { Page, useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
+import { CopyOutlined } from '@ant-design/icons-vue';
 import { uploadSingleFileApi } from '@flexboot4/admin-web/api/file';
 import {
   Button,
   DatePicker,
-  Drawer,
   Empty,
-  Form,
   Input,
-  InputNumber,
   message,
   Modal,
   Popconfirm,
   Select,
+  Slider,
   Space,
-  Switch,
   Table,
   Tag,
+  Tooltip,
 } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
 import {
   controlChannelPtz,
-  createMediaDevice,
   deleteMediaChannel,
   deleteMediaDevice,
   getMediaDeviceDetail,
-  getMediaDeviceList,
+  getMediaDevicePage,
   queryChannelPlayback,
-  saveMediaChannel,
   startChannelLive,
   startChannelPlayback,
   stopChannelLive,
   stopChannelPlayback,
-  updateMediaDevice,
+  syncMediaDeviceCatalog,
 } from '../../../api/media/device';
 import { getMediaGatewayList } from '../../../api/media/gateway';
 import { getMediaServerList } from '../../../api/media/server';
+import MediaPlayer from '../../../components/MediaPlayer.vue';
+import MediaServerHealthAlert from '../../../components/MediaServerHealthAlert.vue';
+import ChannelFormDrawer from './components/channel-form-drawer.vue';
+import DeviceFormDrawer from './components/device-form-drawer.vue';
 
 defineOptions({ name: 'MediaDevicePage' });
 
 const loading = ref(false);
 const detailLoading = ref(false);
-const savingDevice = ref(false);
-const savingChannel = ref(false);
-const deviceOpen = ref(false);
-const channelOpen = ref(false);
+const catalogSyncing = ref(false);
+const hasHealthyServer = ref(true);
 const playbackSelectOpen = ref(false);
 const selectingPlayback = ref(false);
+
+const filters = reactive({
+  accessType: undefined as string | undefined,
+  keyword: '',
+  onlineStatus: undefined as string | undefined,
+});
+const pagination = reactive({ current: 1, pageSize: 15, total: 0 });
 
 const rows = ref<MediaDevice[]>([]);
 const currentDetail = ref<MediaDeviceDetail | null>(null);
 const currentChannel = ref<MediaChannel | null>(null);
 const currentLive = ref<MediaPlayResponse | null>(null);
 const currentPlayback = ref<MediaPlayResponse | null>(null);
+const preferredProtocol = ref('ws-flv');
+const ptzSpeed = ref(100);
 const serverOptions = ref<MediaServer[]>([]);
 const gatewayOptions = ref<MediaGateway[]>([]);
-const videoRef = ref<HTMLVideoElement | null>(null);
+const playerRef = ref<InstanceType<typeof MediaPlayer> | null>(null);
 const pendingPlaybackChannel = ref<MediaChannel | null>(null);
 const playbackSegmentRows = ref<Array<PlaybackRecordItem & { key: string }>>(
   [],
@@ -83,54 +93,97 @@ const playbackRange = ref<[Dayjs, Dayjs]>([
   dayjs(),
 ]);
 
-const deviceForm = reactive<MediaDevice>({
-  accessType: 'GB28181',
-  streamMode: 'AUTO',
+const [DeviceDrawer, deviceDrawerApi] = useVbenDrawer({
+  connectedComponent: DeviceFormDrawer,
 });
 
-const channelForm = reactive<MediaChannel>({
-  channelType: 'VIDEO',
-  hasRecord: false,
-  streamApp: 'rtp',
+const [ChannelDrawer, channelDrawerApi] = useVbenDrawer({
+  connectedComponent: ChannelFormDrawer,
 });
 
 const deviceColumns = computed(() => [
-  { title: $t('media.device.deviceName'), dataIndex: 'deviceName' },
-  { title: $t('media.device.deviceCode'), dataIndex: 'deviceCode' },
-  { title: $t('media.device.accessType'), dataIndex: 'accessType' },
-  { title: $t('media.device.onlineStatus'), dataIndex: 'onlineStatus' },
-  { title: $t('media.device.registerStatus'), dataIndex: 'registerStatus' },
-  { title: $t('media.common.action'), key: 'action', width: 200 },
+  { dataIndex: 'deviceName', title: $t('media.device.deviceName') },
+  {
+    dataIndex: 'accessType',
+    title: $t('media.device.accessType'),
+    width: 90,
+  },
+  {
+    dataIndex: 'onlineStatus',
+    title: $t('media.device.onlineStatus'),
+    width: 75,
+  },
+  { key: 'action', title: $t('media.common.action'), width: 110 },
 ]);
 
 const channelColumns = computed(() => [
-  { title: $t('media.device.channelName'), dataIndex: 'channelName' },
-  { title: $t('media.device.channelCode'), dataIndex: 'channelCode' },
-  { title: $t('media.device.channelStatus'), dataIndex: 'status' },
-  { title: $t('media.device.playStatus'), dataIndex: 'playStatus' },
-  { title: $t('media.device.fixedUrl'), dataIndex: 'fixedUrl' },
-  { title: $t('media.common.action'), key: 'action', width: 320 },
+  { dataIndex: 'channelName', title: $t('media.device.channelName') },
+  { dataIndex: 'channelCode', title: $t('media.device.channelCode') },
+  { dataIndex: 'status', title: $t('media.device.channelStatus'), width: 80 },
+  { dataIndex: 'playStatus', title: $t('media.device.playStatus'), width: 85 },
+  { key: 'action', title: $t('media.common.action'), width: 250 },
 ]);
 
 const playbackSegmentColumns = computed(() => [
-  { title: $t('media.device.recordName'), dataIndex: 'name' },
-  { title: $t('media.device.startTime'), dataIndex: 'startTime' },
-  { title: $t('media.device.endTime'), dataIndex: 'endTime' },
-  { title: $t('media.device.address'), dataIndex: 'address' },
+  { dataIndex: 'name', title: $t('media.device.recordName') },
+  { dataIndex: 'startTime', title: $t('media.device.startTime') },
+  { dataIndex: 'endTime', title: $t('media.device.endTime') },
+  { dataIndex: 'address', title: $t('media.device.address') },
 ]);
 
-const accessTypeOptions = computed(() => [
+const accessTypeFilterOptions = computed(() => [
+  { label: $t('media.device.accessTypeFixedAddress'), value: 'FIXED_ADDRESS' },
   { label: 'GB28181', value: 'GB28181' },
-  {
-    label: $t('media.device.accessTypeFixedAddress'),
-    value: 'FIXED_ADDRESS',
-  },
 ]);
 
-const channelTypeOptions = computed(() => [
-  { label: $t('media.device.channelTypeVideo'), value: 'VIDEO' },
-  { label: $t('media.device.channelTypeAudio'), value: 'AUDIO' },
-  { label: $t('media.device.channelTypeAlarm'), value: 'ALARM' },
+const onlineFilterOptions = computed(() => [
+  { label: $t('media.common.statusOnline'), value: 'ONLINE' },
+  { label: $t('media.common.statusOffline'), value: 'OFFLINE' },
+]);
+
+const activeDeviceId = computed(() => currentDetail.value?.device.id);
+
+const playerUrls = computed<Record<string, string>>(
+  () => currentPlayback.value?.urls ?? currentLive.value?.urls ?? {},
+);
+
+const isFixedDevice = computed(
+  () => currentDetail.value?.device.accessType === 'FIXED_ADDRESS',
+);
+
+const isPtzDisabled = computed(() => {
+  if (!currentChannel.value?.id) return true;
+  if (isFixedDevice.value) return true;
+  const ptzType = currentChannel.value.ptzType?.trim().toUpperCase();
+  return ptzType === 'NONE';
+});
+
+const selectedPlaybackSegment = computed(() =>
+  playbackSegmentRows.value.find(
+    (item) => item.key === selectedPlaybackSegmentKey.value,
+  ),
+);
+
+const playbackSegmentRowSelection = computed(() => ({
+  onChange: (keys: Array<number | string>) => {
+    selectedPlaybackSegmentKey.value = keys[0] ? String(keys[0]) : undefined;
+  },
+  selectedRowKeys: selectedPlaybackSegmentKey.value
+    ? [selectedPlaybackSegmentKey.value]
+    : [],
+  type: 'radio' as const,
+}));
+
+const ptzPadButtons = computed(() => [
+  { cmd: 'UP_LEFT', label: $t('media.device.ptzUpLeft') },
+  { cmd: 'UP', label: $t('media.device.ptzUp') },
+  { cmd: 'UP_RIGHT', label: $t('media.device.ptzUpRight') },
+  { cmd: 'LEFT', label: $t('media.device.ptzLeft') },
+  { cmd: 'STOP', label: $t('media.device.ptzStop') },
+  { cmd: 'RIGHT', label: $t('media.device.ptzRight') },
+  { cmd: 'DOWN_LEFT', label: $t('media.device.ptzDownLeft') },
+  { cmd: 'DOWN', label: $t('media.device.ptzDown') },
+  { cmd: 'DOWN_RIGHT', label: $t('media.device.ptzDownRight') },
 ]);
 
 function getAccessTypeLabel(accessType?: string) {
@@ -140,179 +193,67 @@ function getAccessTypeLabel(accessType?: string) {
   return accessType || '-';
 }
 
-function getOnlineStatusLabel(status?: string) {
+function getOnlineStatusMeta(status?: string) {
   if (status === 'ONLINE') {
-    return $t('media.common.statusOnline');
+    return { color: 'success', label: $t('media.common.statusOnline') };
   }
   if (status === 'OFFLINE') {
-    return $t('media.common.statusOffline');
+    return { color: 'error', label: $t('media.common.statusOffline') };
   }
-  if (!status || status === 'UNKNOWN') {
-    return $t('media.common.statusUnknown');
-  }
-  return status;
+  return { color: 'default', label: $t('media.common.statusUnknown') };
 }
 
 function getRegisterStatusLabel(status?: string) {
-  if (status === 'REGISTERED') {
-    return $t('media.device.statusRegistered');
-  }
-  if (!status || status === 'UNREGISTERED') {
-    return $t('media.device.statusUnregistered');
-  }
-  return status;
+  if (status === 'REGISTERED') return $t('media.device.statusRegistered');
+  if (status === 'TIMEOUT') return $t('media.common.statusTimeout');
+  if (status === 'FIXED') return $t('media.device.statusFixed');
+  return $t('media.device.statusUnregistered');
 }
 
-function getChannelStatusLabel(status?: string) {
-  if (status === 'ONLINE') {
-    return $t('media.common.statusOnline');
+function getPlayStatusMeta(status?: string) {
+  if (status === 'ONLINE' || status === 'PLAYING') {
+    return { color: 'processing', label: $t('media.device.playStatusPlaying') };
   }
-  if (!status || status === 'OFFLINE') {
-    return $t('media.common.statusOffline');
-  }
-  return status;
-}
-
-function getPlayStatusLabel(status?: string) {
-  if (status === 'ONLINE') {
-    return $t('media.common.statusOnline');
-  }
-  if (status === 'PLAYING') {
-    return $t('media.device.playStatusPlaying');
+  if (status === 'PENDING') {
+    return { color: 'warning', label: $t('media.device.playStatusPending') };
   }
   if (status === 'STOPPED') {
-    return $t('media.common.statusStopped');
+    return { color: 'default', label: $t('media.common.statusStopped') };
   }
-  if (!status || status === 'IDLE') {
-    return $t('media.device.playStatusIdle');
-  }
-  return status;
+  return { color: 'default', label: $t('media.device.playStatusIdle') };
 }
 
-const playerUrls = computed<Record<string, string>>(
-  () => currentPlayback.value?.urls ?? currentLive.value?.urls ?? {},
-);
-
-const previewUrl = computed(() => {
-  const urls = playerUrls.value;
-  return urls.hls || urls['http-fmp4'] || urls['http-flv'] || '';
-});
-
-const activeDeviceId = computed(() => currentDetail.value?.device.id);
-
-const selectedPlaybackSegment = computed(() =>
-  playbackSegmentRows.value.find(
-    (item) => item.key === selectedPlaybackSegmentKey.value,
-  ),
-);
-
-const playbackSegmentRowSelection = computed(() => ({
-  type: 'radio' as const,
-  selectedRowKeys: selectedPlaybackSegmentKey.value
-    ? [selectedPlaybackSegmentKey.value]
-    : [],
-  onChange: (keys: Array<number | string>) => {
-    selectedPlaybackSegmentKey.value = keys[0] ? String(keys[0]) : undefined;
-  },
-}));
-
-function createSearch() {
-  return {
-    pageNumber: 1,
-    pageSize: 200,
-    logic: 'AND' as const,
-    orders: [{ column: 'createTime', asc: false }],
-    items: [],
-  };
-}
-
-function resetPlayerState() {
-  currentChannel.value = null;
+async function releaseActiveSession() {
+  const liveId = currentLive.value?.sessionId;
+  const playbackId = currentPlayback.value?.sessionId;
   currentLive.value = null;
   currentPlayback.value = null;
-}
+  currentChannel.value = null;
 
-function resetDeviceForm() {
-  Object.assign(deviceForm, {
-    id: undefined,
-    serverId: undefined,
-    gatewayId: undefined,
-    deviceName: '',
-    deviceCode: '',
-    accessType: 'GB28181',
-    manufacturer: '',
-    model: '',
-    owner: '',
-    civilCode: '',
-    address: '',
-    ip: '',
-    port: undefined,
-    username: '',
-    password: '',
-    mediaUrl: '',
-    streamMode: 'AUTO',
-    remark: '',
-  });
-}
-
-function resetChannelForm() {
-  Object.assign(channelForm, {
-    id: undefined,
-    serverId: currentDetail.value?.device.serverId,
-    gatewayId: currentDetail.value?.device.gatewayId,
-    deviceId: currentDetail.value?.device.id,
-    channelName: '',
-    channelCode: '',
-    channelType: 'VIDEO',
-    ptzType: '',
-    fixedUrl: '',
-    streamApp: 'rtp',
-    streamId: '',
-    hasRecord: false,
-    remark: '',
-  });
-}
-
-function openDeviceModal(row?: MediaDevice) {
-  resetDeviceForm();
-  if (row) {
-    Object.assign(deviceForm, row);
-  }
-  deviceOpen.value = true;
-}
-
-function openChannelModal(row?: MediaChannel) {
-  resetChannelForm();
-  if (row) {
-    Object.assign(channelForm, row);
-  }
-  channelOpen.value = true;
-}
-
-function closePlaybackSelector() {
-  playbackSelectOpen.value = false;
-  pendingPlaybackChannel.value = null;
-  playbackSegmentRows.value = [];
-  selectedPlaybackSegmentKey.value = undefined;
-}
-
-function buildPlaybackSegmentKey(record: PlaybackRecordItem, index: number) {
-  return [
-    record.deviceId || 'channel',
-    record.startTime,
-    record.endTime,
-    index,
-  ].join('-');
+  await Promise.allSettled([
+    liveId ? stopChannelLive(liveId) : Promise.resolve(true),
+    playbackId ? stopChannelPlayback(playbackId) : Promise.resolve(true),
+  ]);
 }
 
 async function loadMeta() {
   try {
+    const req = {
+      items: [],
+      logic: 'AND' as const,
+      orders: [{ asc: false, column: 'createTime' }],
+      pageNumber: 1,
+      pageSize: 200,
+    };
     const [servers, gateways] = await Promise.all([
-      getMediaServerList(createSearch()),
-      getMediaGatewayList(createSearch()),
+      getMediaServerList(req),
+      getMediaGatewayList(req),
     ]);
-    serverOptions.value = servers;
-    gatewayOptions.value = gateways;
+    serverOptions.value = servers ?? [];
+    gatewayOptions.value = gateways ?? [];
+    hasHealthyServer.value = serverOptions.value.some(
+      (item) => item.enabled && item.status === 'HEALTHY',
+    );
   } catch (error) {
     console.error(error);
     message.error($t('media.device.loadMetaFailed'));
@@ -322,7 +263,9 @@ async function loadMeta() {
 async function selectDevice(row: MediaDevice) {
   if (!row.id) return;
   detailLoading.value = true;
-  resetPlayerState();
+  if (currentDetail.value?.device.id !== row.id) {
+    await releaseActiveSession();
+  }
   try {
     currentDetail.value = await getMediaDeviceDetail(row.id);
   } catch (error) {
@@ -336,19 +279,50 @@ async function selectDevice(row: MediaDevice) {
 async function loadRows() {
   loading.value = true;
   try {
-    const list = await getMediaDeviceList(createSearch());
-    rows.value = list;
+    const items: SearchItem[] = [];
+    const kw = filters.keyword.trim();
+    if (kw) {
+      items.push({
+        children: [
+          { field: 'deviceName', op: 'like', val: kw },
+          { field: 'deviceCode', op: 'like', val: kw },
+        ],
+        logic: 'OR',
+      });
+    }
+    if (filters.accessType) {
+      items.push({
+        field: 'accessType',
+        op: 'eq',
+        val: filters.accessType,
+      });
+    }
+    if (filters.onlineStatus) {
+      items.push({
+        field: 'onlineStatus',
+        op: 'eq',
+        val: filters.onlineStatus,
+      });
+    }
+    const res = await getMediaDevicePage({
+      items,
+      logic: 'AND',
+      orders: [{ asc: false, column: 'createTime' }],
+      pageNumber: pagination.current,
+      pageSize: pagination.pageSize,
+    });
+    rows.value = res.records ?? [];
+    pagination.total = res.totalRow ?? 0;
 
     const currentId = currentDetail.value?.device.id;
     const nextDevice = currentId
-      ? (list.find((item) => item.id === currentId) ?? list[0])
-      : list[0];
-
+      ? (rows.value.find((item) => item.id === currentId) ?? rows.value[0])
+      : rows.value[0];
     if (nextDevice?.id) {
       await selectDevice(nextDevice);
     } else {
+      await releaseActiveSession();
       currentDetail.value = null;
-      resetPlayerState();
     }
   } catch (error) {
     console.error(error);
@@ -358,49 +332,72 @@ async function loadRows() {
   }
 }
 
-async function submitDevice() {
-  savingDevice.value = true;
-  try {
-    await (deviceForm.id
-      ? updateMediaDevice(deviceForm.id, deviceForm)
-      : createMediaDevice(deviceForm));
-    deviceOpen.value = false;
-    message.success($t('media.device.saveDeviceSuccess'));
-    await loadRows();
-  } catch (error) {
-    console.error(error);
-    message.error($t('media.device.saveDeviceFailed'));
-  } finally {
-    savingDevice.value = false;
-  }
+function handleTableChange(page: { current?: number; pageSize?: number }) {
+  pagination.current = page.current ?? 1;
+  pagination.pageSize = page.pageSize ?? 15;
+  void loadRows();
 }
 
-async function submitChannel() {
-  savingChannel.value = true;
-  try {
-    await saveMediaChannel(channelForm);
-    channelOpen.value = false;
-    message.success($t('media.device.saveChannelSuccess'));
-    if (currentDetail.value?.device.id) {
-      await selectDevice(currentDetail.value.device);
-    }
-  } catch (error) {
-    console.error(error);
-    message.error($t('media.device.saveChannelFailed'));
-  } finally {
-    savingChannel.value = false;
-  }
+function handleSearch() {
+  pagination.current = 1;
+  void loadRows();
+}
+
+function handleReset() {
+  filters.keyword = '';
+  filters.accessType = undefined;
+  filters.onlineStatus = undefined;
+  handleSearch();
+}
+
+function openCreateDevice() {
+  deviceDrawerApi
+    .setData({
+      gateways: gatewayOptions.value,
+      mode: 'create',
+      servers: serverOptions.value,
+    })
+    .open();
+}
+
+function openEditDevice(row: MediaDevice) {
+  deviceDrawerApi
+    .setData({
+      gateways: gatewayOptions.value,
+      mode: 'edit',
+      record: row,
+      servers: serverOptions.value,
+    })
+    .open();
+}
+
+function openCreateChannel() {
+  if (!currentDetail.value?.device) return;
+  channelDrawerApi
+    .setData({ device: currentDetail.value.device, mode: 'create' })
+    .open();
+}
+
+function openEditChannel(row: MediaChannel) {
+  if (!currentDetail.value?.device) return;
+  channelDrawerApi
+    .setData({
+      device: currentDetail.value.device,
+      mode: 'edit',
+      record: row,
+    })
+    .open();
 }
 
 async function removeDevice(row: MediaDevice) {
   if (!row.id) return;
   try {
+    if (currentDetail.value?.device.id === row.id) {
+      await releaseActiveSession();
+      currentDetail.value = null;
+    }
     await deleteMediaDevice(row.id);
     message.success($t('media.common.deleteSuccess'));
-    if (currentDetail.value?.device.id === row.id) {
-      currentDetail.value = null;
-      resetPlayerState();
-    }
     await loadRows();
   } catch (error) {
     console.error(error);
@@ -411,12 +408,12 @@ async function removeDevice(row: MediaDevice) {
 async function removeChannel(row: MediaChannel) {
   if (!row.id) return;
   try {
-    await deleteMediaChannel(row.id);
     if (currentChannel.value?.id === row.id) {
-      resetPlayerState();
+      await releaseActiveSession();
     }
+    await deleteMediaChannel(row.id);
     message.success($t('media.common.deleteSuccess'));
-    if (currentDetail.value?.device.id) {
+    if (currentDetail.value?.device) {
       await selectDevice(currentDetail.value.device);
     }
   } catch (error) {
@@ -425,15 +422,35 @@ async function removeChannel(row: MediaChannel) {
   }
 }
 
+async function handleSyncCatalog() {
+  const id = currentDetail.value?.device.id;
+  if (!id) return;
+  catalogSyncing.value = true;
+  try {
+    await syncMediaDeviceCatalog(id);
+    message.success($t('media.device.syncCatalogSuccess'));
+    setTimeout(() => {
+      if (currentDetail.value?.device.id === id) {
+        void selectDevice(currentDetail.value.device);
+      }
+    }, 1500);
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.device.syncCatalogFailed'));
+  } finally {
+    catalogSyncing.value = false;
+  }
+}
+
 async function playLive(row: MediaChannel) {
   if (!row.id) return;
   try {
+    await releaseActiveSession();
     currentChannel.value = row;
     currentLive.value = await startChannelLive({
       channelId: row.id,
-      protocol: 'hls',
+      protocol: preferredProtocol.value,
     });
-    currentPlayback.value = null;
     message.success($t('media.device.liveStartSuccess'));
   } catch (error) {
     console.error(error);
@@ -441,22 +458,33 @@ async function playLive(row: MediaChannel) {
   }
 }
 
-async function playBack(row: MediaChannel) {
+function closePlaybackSelector() {
+  playbackSelectOpen.value = false;
+  pendingPlaybackChannel.value = null;
+  playbackSegmentRows.value = [];
+  selectedPlaybackSegmentKey.value = undefined;
+}
+
+async function queryPlayback(row: MediaChannel) {
   if (!row.id) return;
+  if (isFixedDevice.value) {
+    message.warning($t('media.device.playbackFixedUnsupported'));
+    return;
+  }
   try {
     const records = await queryChannelPlayback({
       channelId: row.id,
-      startTime: playbackRange.value[0].format('YYYY-MM-DD HH:mm:ss'),
       endTime: playbackRange.value[1].format('YYYY-MM-DD HH:mm:ss'),
+      startTime: playbackRange.value[0].format('YYYY-MM-DD HH:mm:ss'),
     });
-    if (records.length === 0) {
+    if (!records || records.length === 0) {
       message.warning($t('media.device.noPlaybackSegments'));
       return;
     }
     pendingPlaybackChannel.value = row;
-    playbackSegmentRows.value = records.map((item, index) => ({
+    playbackSegmentRows.value = records.map((item, idx) => ({
       ...item,
-      key: buildPlaybackSegmentKey(item, index),
+      key: `${item.deviceId || 'ch'}-${item.startTime}-${item.endTime}-${idx}`,
     }));
     selectedPlaybackSegmentKey.value = playbackSegmentRows.value[0]?.key;
     playbackSelectOpen.value = true;
@@ -475,14 +503,14 @@ async function startSelectedPlayback() {
   }
   selectingPlayback.value = true;
   try {
+    await releaseActiveSession();
     currentChannel.value = row;
     currentPlayback.value = await startChannelPlayback({
       channelId: row.id,
-      startTime: selected.startTime,
       endTime: selected.endTime,
-      protocol: 'hls',
+      protocol: preferredProtocol.value,
+      startTime: selected.startTime,
     });
-    currentLive.value = null;
     closePlaybackSelector();
     message.success($t('media.device.playbackStartSuccess'));
   } catch (error) {
@@ -498,6 +526,7 @@ async function stopCurrentLive() {
   try {
     await stopChannelLive(currentLive.value.sessionId);
     currentLive.value = null;
+    currentChannel.value = null;
     message.success($t('media.device.liveStopSuccess'));
   } catch (error) {
     console.error(error);
@@ -510,6 +539,7 @@ async function stopCurrentPlayback() {
   try {
     await stopChannelPlayback(currentPlayback.value.sessionId);
     currentPlayback.value = null;
+    currentChannel.value = null;
     message.success($t('media.device.playbackStopSuccess'));
   } catch (error) {
     console.error(error);
@@ -522,56 +552,68 @@ async function sendPtz(command: string) {
     message.warning($t('media.device.selectPlayingChannelTip'));
     return;
   }
+  if (isPtzDisabled.value) return;
   try {
     const ok = await controlChannelPtz({
       channelId: currentChannel.value.id,
       command,
-      speed: 100,
+      speed: command === 'STOP' ? 0 : ptzSpeed.value,
     });
     if (!ok) {
       message.warning($t('media.device.ptzUnsupported'));
-      return;
+    } else if (command !== 'STOP') {
+      message.success($t('media.device.ptzSent', { command }));
     }
-    message.success($t('media.device.ptzSent', { command }));
   } catch (error) {
     console.error(error);
     message.error($t('media.device.ptzSendFailed'));
   }
 }
 
+const activePtzCommand = ref<null | string>(null);
+
+function onPtzPress(command: string) {
+  if (isPtzDisabled.value || !currentChannel.value?.id) return;
+  if (command === 'STOP') {
+    activePtzCommand.value = null;
+    void sendPtz('STOP');
+    return;
+  }
+  activePtzCommand.value = command;
+  void sendPtz(command);
+}
+
+function onPtzRelease(command: string) {
+  if (
+    command !== 'STOP' &&
+    activePtzCommand.value === command &&
+    !isPtzDisabled.value
+  ) {
+    activePtzCommand.value = null;
+    void sendPtz('STOP');
+  }
+}
+
 async function captureSnapshot() {
-  const video = videoRef.value;
-  if (!video || !currentChannel.value?.id) {
+  if (!currentChannel.value?.id || !playerRef.value) {
     message.warning($t('media.device.noSnapshotFrame'));
     return;
   }
   try {
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-    const context = canvas.getContext('2d');
-    if (!context) return;
-
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/png'),
-    );
+    const blob = await playerRef.value.captureSnapshot();
     if (!blob) {
       message.warning($t('media.device.snapshotGenerateFailed'));
       return;
     }
-
     const file = new File(
       [blob],
       `snapshot-${currentChannel.value.channelCode || currentChannel.value.id}.png`,
       { type: 'image/png' },
     );
-
     await uploadSingleFileApi({
-      file,
-      bizType: 'media_snapshot',
       bizId: currentChannel.value.id,
+      bizType: 'media_snapshot',
+      file,
     });
     message.success($t('media.device.snapshotUploadSuccess'));
   } catch (error) {
@@ -580,279 +622,438 @@ async function captureSnapshot() {
   }
 }
 
+async function copyUrl(url: string) {
+  try {
+    await navigator.clipboard.writeText(url);
+    message.success($t('media.player.copySuccess'));
+  } catch (error) {
+    console.error(error);
+    message.warning($t('media.player.copyFailed'));
+  }
+}
+
 onMounted(async () => {
-  await Promise.all([loadMeta(), loadRows()]);
+  await loadMeta();
+  await loadRows();
+});
+
+onBeforeUnmount(() => {
+  void releaseActiveSession();
 });
 </script>
 
 <template>
   <Page auto-content-height>
-    <div class="device-page">
-      <div class="device-page__header">
-        <div>
-          <h3>{{ $t('media.device.title') }}</h3>
-          <p>{{ $t('media.device.description') }}</p>
-        </div>
-        <Space>
-          <Button @click="loadRows">{{ $t('common.refresh') }}</Button>
-          <Button type="primary" @click="openDeviceModal()">
-            {{ $t('media.device.addDevice') }}
-          </Button>
-        </Space>
-      </div>
+    <div class="flex flex-col gap-3">
+      <MediaServerHealthAlert :has-healthy-server="hasHealthyServer" />
 
-      <div class="device-page__layout">
-        <div class="device-page__panel">
-          <div class="device-page__panel-header">
-            <span>{{ $t('media.device.deviceList') }}</span>
+      <div class="grid grid-cols-1 gap-4 xl:grid-cols-[430px_1fr]">
+        <div
+          class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">{{
+              $t('media.device.deviceList')
+            }}</span>
+            <Space>
+              <Button size="small" @click="loadRows">
+                {{ $t('common.refresh') }}
+              </Button>
+              <AccessControl type="code" :codes="['media:device:add']">
+                <Button size="small" type="primary" @click="openCreateDevice">
+                  {{ $t('media.device.addDevice') }}
+                </Button>
+              </AccessControl>
+            </Space>
           </div>
+
+          <div class="flex flex-wrap gap-2">
+            <Input
+              v-model:value="filters.keyword"
+              allow-clear
+              class="flex-1"
+              :placeholder="$t('media.device.searchPlaceholder')"
+              size="small"
+              @press-enter="handleSearch"
+            />
+            <Select
+              v-model:value="filters.accessType"
+              allow-clear
+              class="w-28"
+              :options="accessTypeFilterOptions"
+              :placeholder="$t('media.device.accessType')"
+              size="small"
+              @change="handleSearch"
+            />
+            <Select
+              v-model:value="filters.onlineStatus"
+              allow-clear
+              class="w-24"
+              :options="onlineFilterOptions"
+              :placeholder="$t('media.common.status')"
+              size="small"
+              @change="handleSearch"
+            />
+            <Button size="small" @click="handleReset">
+              {{ $t('media.common.reset') }}
+            </Button>
+          </div>
+
           <Table
             :columns="deviceColumns"
-            :data-source="rows"
-            :loading="loading"
-            :pagination="false"
-            row-key="id"
-            size="small"
-            :row-class-name="
-              (record: MediaDevice) =>
-                record.id && record.id === activeDeviceId
-                  ? 'device-page__row--active'
-                  : ''
-            "
             :custom-row="
               (record: MediaDevice) => ({
                 onClick: () => selectDevice(record),
               })
             "
+            :data-source="rows"
+            :loading="loading"
+            :pagination="{
+              current: pagination.current,
+              pageSize: pagination.pageSize,
+              size: 'small',
+              total: pagination.total,
+            }"
+            :row-class-name="
+              (record: MediaDevice) =>
+                record.id && record.id === activeDeviceId
+                  ? 'device-row--active cursor-pointer'
+                  : 'cursor-pointer'
+            "
+            row-key="id"
+            size="small"
+            @change="handleTableChange"
           >
             <template #bodyCell="{ column, record }">
               <template v-if="column.dataIndex === 'accessType'">
-                {{ getAccessTypeLabel(record.accessType) }}
-              </template>
-              <template v-else-if="column.dataIndex === 'onlineStatus'">
-                <Tag
-                  :color="
-                    record.onlineStatus === 'ONLINE' ? 'success' : 'default'
-                  "
-                >
-                  {{ getOnlineStatusLabel(record.onlineStatus) }}
+                <Tag color="blue">
+                  {{ getAccessTypeLabel(record.accessType) }}
                 </Tag>
               </template>
-              <template v-else-if="column.dataIndex === 'registerStatus'">
-                <Tag
-                  :color="
-                    record.registerStatus === 'REGISTERED'
-                      ? 'processing'
-                      : 'default'
-                  "
-                >
-                  {{ getRegisterStatusLabel(record.registerStatus) }}
+              <template v-else-if="column.dataIndex === 'onlineStatus'">
+                <Tag :color="getOnlineStatusMeta(record.onlineStatus).color">
+                  {{ getOnlineStatusMeta(record.onlineStatus).label }}
                 </Tag>
               </template>
               <template v-else-if="column.key === 'action'">
-                <Space>
-                  <Button size="small" @click.stop="openDeviceModal(record)">
-                    {{ $t('media.common.edit') }}
-                  </Button>
-                  <Popconfirm
-                    :title="$t('media.common.deleteConfirm')"
-                    @confirm="removeDevice(record)"
-                  >
-                    <Button size="small" danger @click.stop>
-                      {{ $t('common.delete') }}
+                <Space :size="2">
+                  <AccessControl type="code" :codes="['media:device:edit']">
+                    <Button
+                      size="small"
+                      type="link"
+                      @click.stop="openEditDevice(record)"
+                    >
+                      {{ $t('media.common.edit') }}
                     </Button>
-                  </Popconfirm>
+                  </AccessControl>
+                  <AccessControl type="code" :codes="['media:device:delete']">
+                    <Popconfirm
+                      :title="$t('media.common.deleteConfirm')"
+                      @confirm="removeDevice(record)"
+                    >
+                      <Button danger size="small" type="link" @click.stop>
+                        {{ $t('common.delete') }}
+                      </Button>
+                    </Popconfirm>
+                  </AccessControl>
                 </Space>
               </template>
             </template>
           </Table>
         </div>
 
-        <div class="device-page__panel device-page__panel--detail">
-          <div class="device-page__panel-header">
-            <span>
-              {{
-                currentDetail?.device?.deviceName ||
-                $t('media.device.deviceDetail')
-              }}
-            </span>
-            <Button
-              type="primary"
-              size="small"
-              :disabled="!currentDetail?.device?.id"
-              @click="openChannelModal()"
-            >
-              {{ $t('media.device.addChannel') }}
-            </Button>
-          </div>
-
+        <div
+          class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+        >
           <template v-if="currentDetail">
-            <div class="device-page__detail">
-              <div class="device-page__meta">
-                <Tag>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-base font-semibold">
+                  {{ currentDetail.device.deviceName }}
+                </span>
+                <Tag color="blue">
                   {{ getAccessTypeLabel(currentDetail.device.accessType) }}
                 </Tag>
                 <Tag>{{ currentDetail.device.deviceCode || '-' }}</Tag>
                 <Tag
                   :color="
-                    currentDetail.device.onlineStatus === 'ONLINE'
-                      ? 'success'
-                      : 'default'
+                    getOnlineStatusMeta(currentDetail.device.onlineStatus).color
                   "
                 >
-                  {{ getOnlineStatusLabel(currentDetail.device.onlineStatus) }}
+                  {{
+                    getOnlineStatusMeta(currentDetail.device.onlineStatus).label
+                  }}
                 </Tag>
-                <Tag
-                  :color="
-                    currentDetail.device.registerStatus === 'REGISTERED'
-                      ? 'processing'
-                      : 'default'
-                  "
-                >
+                <Tag>
                   {{
                     getRegisterStatusLabel(currentDetail.device.registerStatus)
                   }}
                 </Tag>
               </div>
+              <Space>
+                <AccessControl
+                  v-if="!isFixedDevice"
+                  type="code"
+                  :codes="['media:device:edit']"
+                >
+                  <Button
+                    :loading="catalogSyncing"
+                    size="small"
+                    @click="handleSyncCatalog"
+                  >
+                    {{ $t('media.device.syncCatalog') }}
+                  </Button>
+                </AccessControl>
+                <AccessControl type="code" :codes="['media:channel:add']">
+                  <Button
+                    size="small"
+                    type="primary"
+                    @click="openCreateChannel"
+                  >
+                    {{ $t('media.device.addChannel') }}
+                  </Button>
+                </AccessControl>
+              </Space>
+            </div>
 
-              <Table
-                :columns="channelColumns"
-                :data-source="currentDetail.channels"
-                :loading="detailLoading"
-                :pagination="false"
-                row-key="id"
-                size="small"
-              >
-                <template #bodyCell="{ column, record }">
-                  <template v-if="column.dataIndex === 'status'">
-                    <Tag
-                      :color="
-                        record.status === 'ONLINE' ? 'success' : 'default'
-                      "
-                    >
-                      {{ getChannelStatusLabel(record.status) }}
-                    </Tag>
-                  </template>
-                  <template v-else-if="column.dataIndex === 'playStatus'">
-                    <Tag
-                      :color="
-                        record.playStatus === 'ONLINE'
-                          ? 'processing'
-                          : 'default'
-                      "
-                    >
-                      {{ getPlayStatusLabel(record.playStatus) }}
-                    </Tag>
-                  </template>
-                  <template v-else-if="column.key === 'action'">
-                    <Space wrap>
-                      <Button size="small" @click="openChannelModal(record)">
+            <div
+              class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+            >
+              <span v-if="currentDetail.device.ip">
+                {{ $t('media.device.ip') }}: {{ currentDetail.device.ip
+                }}{{
+                  currentDetail.device.port
+                    ? `:${currentDetail.device.port}`
+                    : ''
+                }}
+              </span>
+              <span v-if="currentDetail.device.manufacturer">
+                {{ $t('media.device.manufacturer') }}:
+                {{ currentDetail.device.manufacturer }}
+              </span>
+              <span v-if="currentDetail.device.model">
+                {{ $t('media.device.model') }}: {{ currentDetail.device.model }}
+              </span>
+              <span v-if="currentDetail.device.lastKeepaliveTime">
+                {{ $t('media.device.lastKeepaliveTime') }}:
+                {{ currentDetail.device.lastKeepaliveTime }}
+              </span>
+              <span v-if="currentDetail.device.lastCatalogTime">
+                {{ $t('media.device.lastCatalogTime') }}:
+                {{ currentDetail.device.lastCatalogTime }}
+              </span>
+            </div>
+
+            <Table
+              :columns="channelColumns"
+              :data-source="currentDetail.channels"
+              :loading="detailLoading"
+              :pagination="{ pageSize: 6, size: 'small' }"
+              row-key="id"
+              size="small"
+            >
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.dataIndex === 'status'">
+                  <Tag :color="getOnlineStatusMeta(record.status).color">
+                    {{ getOnlineStatusMeta(record.status).label }}
+                  </Tag>
+                </template>
+                <template v-else-if="column.dataIndex === 'playStatus'">
+                  <Tag :color="getPlayStatusMeta(record.playStatus).color">
+                    {{ getPlayStatusMeta(record.playStatus).label }}
+                  </Tag>
+                </template>
+                <template v-else-if="column.key === 'action'">
+                  <Space :size="2" wrap>
+                    <AccessControl type="code" :codes="['media:channel:edit']">
+                      <Button
+                        size="small"
+                        type="link"
+                        @click="openEditChannel(record)"
+                      >
                         {{ $t('media.common.edit') }}
                       </Button>
-                      <Button size="small" @click="playLive(record)">
+                    </AccessControl>
+                    <AccessControl type="code" :codes="['media:channel:live']">
+                      <Button
+                        size="small"
+                        type="link"
+                        @click="playLive(record)"
+                      >
                         {{ $t('media.device.liveAction') }}
                       </Button>
-                      <Button size="small" @click="playBack(record)">
+                    </AccessControl>
+                    <AccessControl
+                      v-if="!isFixedDevice"
+                      type="code"
+                      :codes="['media:channel:playback']"
+                    >
+                      <Button
+                        size="small"
+                        type="link"
+                        @click="queryPlayback(record)"
+                      >
                         {{ $t('media.device.playbackAction') }}
                       </Button>
+                    </AccessControl>
+                    <AccessControl
+                      type="code"
+                      :codes="['media:channel:delete']"
+                    >
                       <Popconfirm
                         :title="$t('media.common.deleteConfirm')"
                         @confirm="removeChannel(record)"
                       >
-                        <Button size="small" danger>
+                        <Button danger size="small" type="link">
                           {{ $t('common.delete') }}
                         </Button>
                       </Popconfirm>
-                    </Space>
-                  </template>
-                </template>
-              </Table>
-
-              <div class="device-page__player">
-                <div class="device-page__player-toolbar">
-                  <div>
-                    <strong>{{ $t('media.device.currentChannel') }}</strong>
-                    {{ currentChannel?.channelName || '-' }}
-                  </div>
-                  <Space wrap>
-                    <DatePicker.RangePicker
-                      v-model:value="playbackRange"
-                      format="YYYY-MM-DD HH:mm:ss"
-                      show-time
-                    />
-                    <Button :disabled="!currentLive" @click="stopCurrentLive">
-                      {{ $t('media.device.stopLive') }}
-                    </Button>
-                    <Button
-                      :disabled="!currentPlayback"
-                      @click="stopCurrentPlayback"
-                    >
-                      {{ $t('media.device.stopPlayback') }}
-                    </Button>
-                    <Button
-                      type="primary"
-                      :disabled="!previewUrl"
-                      @click="captureSnapshot"
-                    >
-                      {{ $t('media.device.snapshot') }}
-                    </Button>
+                    </AccessControl>
                   </Space>
-                </div>
+                </template>
+              </template>
+            </Table>
 
-                <div class="device-page__video-wrap">
-                  <video
-                    v-if="previewUrl"
-                    ref="videoRef"
-                    :src="previewUrl"
-                    autoplay
-                    class="device-page__video"
-                    controls
-                  ></video>
-                  <Empty v-else :description="$t('media.device.playerEmpty')" />
-                </div>
+            <div
+              class="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-3"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm">
+                  <strong>{{ $t('media.device.currentChannel') }}</strong>
+                  {{ currentChannel?.channelName || '-' }}
+                </span>
+                <Space wrap>
+                  <DatePicker.RangePicker
+                    v-if="!isFixedDevice"
+                    v-model:value="playbackRange"
+                    format="YYYY-MM-DD HH:mm:ss"
+                    show-time
+                    size="small"
+                  />
+                  <Button
+                    :disabled="!currentLive"
+                    size="small"
+                    @click="stopCurrentLive"
+                  >
+                    {{ $t('media.device.stopLive') }}
+                  </Button>
+                  <Button
+                    :disabled="!currentPlayback"
+                    size="small"
+                    @click="stopCurrentPlayback"
+                  >
+                    {{ $t('media.device.stopPlayback') }}
+                  </Button>
+                  <Button
+                    :disabled="Object.keys(playerUrls).length === 0"
+                    size="small"
+                    type="primary"
+                    @click="captureSnapshot"
+                  >
+                    {{ $t('media.device.snapshot') }}
+                  </Button>
+                </Space>
+              </div>
 
-                <div class="device-page__actions">
-                  <Button @click="sendPtz('UP')">
-                    {{ $t('media.device.ptzUp') }}
-                  </Button>
-                  <Button @click="sendPtz('LEFT')">
-                    {{ $t('media.device.ptzLeft') }}
-                  </Button>
-                  <Button @click="sendPtz('RIGHT')">
-                    {{ $t('media.device.ptzRight') }}
-                  </Button>
-                  <Button @click="sendPtz('DOWN')">
-                    {{ $t('media.device.ptzDown') }}
-                  </Button>
-                  <Button @click="sendPtz('ZOOM_IN')">
-                    {{ $t('media.device.ptzZoomIn') }}
-                  </Button>
-                  <Button @click="sendPtz('ZOOM_OUT')">
-                    {{ $t('media.device.ptzZoomOut') }}
-                  </Button>
-                </div>
+              <div class="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_220px]">
+                <MediaPlayer
+                  ref="playerRef"
+                  :empty-text="$t('media.device.playerEmpty')"
+                  :preferred-protocol="preferredProtocol"
+                  :title="currentChannel?.channelName || ''"
+                  :urls="playerUrls"
+                  @protocol-change="(p) => (preferredProtocol = p)"
+                />
 
                 <div
-                  v-if="Object.keys(playerUrls).length > 0"
-                  class="device-page__urls"
+                  class="flex flex-col gap-3 rounded-lg border border-border bg-card p-3"
                 >
-                  <div v-for="(value, key) in playerUrls" :key="key">
-                    <strong>
-                      {{
-                        $t('media.device.urlItemLabel', {
-                          protocol: String(key),
-                        })
-                      }}
-                    </strong>
-                    <a :href="value" rel="noreferrer" target="_blank">{{
-                      value
-                    }}</a>
+                  <div class="text-xs font-semibold">
+                    {{ $t('media.device.ptz') }}
                   </div>
+                  <Tooltip
+                    :title="isPtzDisabled ? $t('media.device.ptzFixedTip') : ''"
+                  >
+                    <div class="grid grid-cols-3 gap-1.5">
+                      <Button
+                        v-for="item in ptzPadButtons"
+                        :key="item.cmd"
+                        :danger="item.cmd === 'STOP'"
+                        :disabled="isPtzDisabled"
+                        size="small"
+                        @mousedown="onPtzPress(item.cmd)"
+                        @mouseleave="onPtzRelease(item.cmd)"
+                        @mouseup="onPtzRelease(item.cmd)"
+                        @touchend.prevent="onPtzRelease(item.cmd)"
+                        @touchstart.prevent="onPtzPress(item.cmd)"
+                      >
+                        {{ item.label }}
+                      </Button>
+                    </div>
+                  </Tooltip>
+                  <Space class="justify-between">
+                    <Button
+                      :disabled="isPtzDisabled"
+                      size="small"
+                      @mousedown="onPtzPress('ZOOM_IN')"
+                      @mouseleave="onPtzRelease('ZOOM_IN')"
+                      @mouseup="onPtzRelease('ZOOM_IN')"
+                      @touchend.prevent="onPtzRelease('ZOOM_IN')"
+                      @touchstart.prevent="onPtzPress('ZOOM_IN')"
+                    >
+                      {{ $t('media.device.ptzZoomIn') }}
+                    </Button>
+                    <Button
+                      :disabled="isPtzDisabled"
+                      size="small"
+                      @mousedown="onPtzPress('ZOOM_OUT')"
+                      @mouseleave="onPtzRelease('ZOOM_OUT')"
+                      @mouseup="onPtzRelease('ZOOM_OUT')"
+                      @touchend.prevent="onPtzRelease('ZOOM_OUT')"
+                      @touchstart.prevent="onPtzPress('ZOOM_OUT')"
+                    >
+                      {{ $t('media.device.ptzZoomOut') }}
+                    </Button>
+                  </Space>
+                  <div>
+                    <div
+                      class="mb-1 flex justify-between text-xs text-muted-foreground"
+                    >
+                      <span>{{ $t('media.device.ptzSpeed') }}</span>
+                      <span>{{ ptzSpeed }}</span>
+                    </div>
+                    <Slider
+                      v-model:value="ptzSpeed"
+                      :disabled="isPtzDisabled"
+                      :max="255"
+                      :min="1"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div
+                v-if="Object.keys(playerUrls).length > 0"
+                class="flex flex-col gap-1 text-xs"
+              >
+                <div
+                  v-for="(value, key) in playerUrls"
+                  :key="key"
+                  class="flex items-center gap-2 break-all"
+                >
+                  <strong class="shrink-0">
+                    {{
+                      $t('media.device.urlItemLabel', { protocol: String(key) })
+                    }}
+                  </strong>
+                  <span class="text-muted-foreground">{{ value }}</span>
+                  <Button size="small" type="link" @click="copyUrl(value)">
+                    <template #icon><CopyOutlined /></template>
+                  </Button>
                 </div>
               </div>
             </div>
           </template>
-
           <Empty v-else :description="$t('media.device.selectDeviceTip')" />
         </div>
       </div>
@@ -861,7 +1062,7 @@ onMounted(async () => {
         v-model:open="playbackSelectOpen"
         :confirm-loading="selectingPlayback"
         :title="$t('media.device.playbackSelectTitle')"
-        width="920px"
+        width="880px"
         @cancel="closePlaybackSelector"
         @ok="startSelectedPlayback"
       >
@@ -875,359 +1076,22 @@ onMounted(async () => {
         />
       </Modal>
 
-      <Drawer
-        v-model:open="deviceOpen"
-        :loading="savingDevice"
-        :mask-closable="false"
-        :title="
-          deviceForm.id
-            ? $t('media.device.editDeviceTitle')
-            : $t('media.device.createDeviceTitle')
+      <DeviceDrawer @success="loadRows" />
+      <ChannelDrawer
+        @success="
+          () => currentDetail?.device && selectDevice(currentDetail.device)
         "
-        width="560px"
-      >
-        <Form class="drawer-form-label" layout="horizontal">
-          <div class="device-page__grid">
-            <Form.Item :label="$t('media.common.server')">
-              <Select
-                v-model:value="deviceForm.serverId"
-                :options="
-                  serverOptions.map((item) => ({
-                    label: item.serverName,
-                    value: item.id,
-                  }))
-                "
-                allow-clear
-              />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.gateway')">
-              <Select
-                v-model:value="deviceForm.gatewayId"
-                :options="
-                  gatewayOptions.map((item) => ({
-                    label: item.gatewayName,
-                    value: item.id,
-                  }))
-                "
-                allow-clear
-              />
-            </Form.Item>
-          </div>
-
-          <div class="device-page__grid">
-            <Form.Item :label="$t('media.device.deviceName')">
-              <Input v-model:value="deviceForm.deviceName" />
-            </Form.Item>
-            <Form.Item :label="$t('media.device.deviceCode')">
-              <Input v-model:value="deviceForm.deviceCode" />
-            </Form.Item>
-          </div>
-
-          <div class="device-page__grid">
-            <Form.Item :label="$t('media.device.accessType')">
-              <Select
-                v-model:value="deviceForm.accessType"
-                :options="accessTypeOptions"
-              />
-            </Form.Item>
-            <Form.Item :label="$t('media.device.streamMode')">
-              <Input v-model:value="deviceForm.streamMode" />
-            </Form.Item>
-          </div>
-
-          <div class="device-page__grid">
-            <Form.Item :label="$t('media.device.ip')">
-              <Input v-model:value="deviceForm.ip" />
-            </Form.Item>
-            <Form.Item :label="$t('media.common.port')">
-              <InputNumber
-                v-model:value="deviceForm.port"
-                class="w-full"
-                :min="0"
-              />
-            </Form.Item>
-          </div>
-
-          <div class="device-page__grid">
-            <Form.Item :label="$t('media.device.username')">
-              <Input v-model:value="deviceForm.username" />
-            </Form.Item>
-            <Form.Item :label="$t('media.device.password')">
-              <Input.Password v-model:value="deviceForm.password" />
-            </Form.Item>
-          </div>
-
-          <Form.Item :label="$t('media.device.mediaUrl')">
-            <Input v-model:value="deviceForm.mediaUrl" />
-          </Form.Item>
-
-          <Form.Item :label="$t('media.common.remark')">
-            <Input.TextArea v-model:value="deviceForm.remark" :rows="3" />
-          </Form.Item>
-        </Form>
-
-        <template #footer>
-          <Space>
-            <Button @click="deviceOpen = false">
-              {{ $t('common.cancel') }}
-            </Button>
-            <Button
-              type="primary"
-              :loading="savingDevice"
-              @click="submitDevice"
-            >
-              {{ $t('media.common.save') }}
-            </Button>
-          </Space>
-        </template>
-      </Drawer>
-
-      <Drawer
-        v-model:open="channelOpen"
-        :loading="savingChannel"
-        :mask-closable="false"
-        :title="
-          channelForm.id
-            ? $t('media.device.editChannelTitle')
-            : $t('media.device.createChannelTitle')
-        "
-        width="560px"
-      >
-        <Form class="drawer-form-label" layout="horizontal">
-          <div class="device-page__grid">
-            <Form.Item :label="$t('media.device.channelName')">
-              <Input v-model:value="channelForm.channelName" />
-            </Form.Item>
-            <Form.Item :label="$t('media.device.channelCode')">
-              <Input v-model:value="channelForm.channelCode" />
-            </Form.Item>
-          </div>
-
-          <div class="device-page__grid">
-            <Form.Item :label="$t('media.device.channelType')">
-              <Select
-                v-model:value="channelForm.channelType"
-                :options="channelTypeOptions"
-              />
-            </Form.Item>
-            <Form.Item :label="$t('media.device.ptzType')">
-              <Input v-model:value="channelForm.ptzType" />
-            </Form.Item>
-          </div>
-
-          <Form.Item :label="$t('media.device.fixedUrl')">
-            <Input v-model:value="channelForm.fixedUrl" />
-          </Form.Item>
-
-          <div class="device-page__grid">
-            <Form.Item :label="$t('media.device.streamApp')">
-              <Input v-model:value="channelForm.streamApp" />
-            </Form.Item>
-            <Form.Item :label="$t('media.device.streamId')">
-              <Input v-model:value="channelForm.streamId" />
-            </Form.Item>
-          </div>
-
-          <Form.Item :label="$t('media.device.hasRecord')">
-            <Switch v-model:checked="channelForm.hasRecord" />
-          </Form.Item>
-
-          <Form.Item :label="$t('media.common.remark')">
-            <Input.TextArea v-model:value="channelForm.remark" :rows="3" />
-          </Form.Item>
-        </Form>
-
-        <template #footer>
-          <Space>
-            <Button @click="channelOpen = false">
-              {{ $t('common.cancel') }}
-            </Button>
-            <Button
-              type="primary"
-              :loading="savingChannel"
-              @click="submitChannel"
-            >
-              {{ $t('media.common.save') }}
-            </Button>
-          </Space>
-        </template>
-      </Drawer>
+      />
     </div>
   </Page>
 </template>
 
 <style scoped>
-.device-page {
-  --device-panel-bg: hsl(var(--card));
-  --device-panel-border: hsl(var(--border));
-  --device-subtle-bg: hsl(var(--muted));
-  --device-subtle-border: hsl(var(--border));
-  --device-text: hsl(var(--foreground));
-  --device-muted-text: hsl(var(--muted-foreground));
-  --device-video-bg: #05070d;
-  --device-link: hsl(var(--primary));
-  --device-row-active-bg: color-mix(
+:deep(.device-row--active > td) {
+  background: color-mix(
     in srgb,
     hsl(var(--primary)),
     transparent 90%
-  );
-
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  color: var(--device-text);
-}
-
-.device-page__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.device-page__header h3 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.device-page__header p {
-  margin: 8px 0 0;
-  color: var(--device-muted-text);
-}
-
-.device-page__layout {
-  display: grid;
-  grid-template-columns: 38% 1fr;
-  gap: 16px;
-}
-
-.device-page__panel {
-  padding: 16px;
-  background: var(--device-panel-bg);
-  border: 1px solid var(--device-panel-border);
-  border-radius: 16px;
-}
-
-.device-page__panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  font-weight: 600;
-}
-
-.device-page__detail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.device-page__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.device-page__player {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  background: var(--device-subtle-bg);
-  border: 1px solid var(--device-subtle-border);
-  border-radius: 12px;
-}
-
-.device-page__player-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.device-page__video-wrap {
-  display: grid;
-  place-items: center;
-  min-height: 320px;
-  overflow: hidden;
-  background: var(--device-video-bg);
-  border: 1px solid var(--device-subtle-border);
-  border-radius: 12px;
-}
-
-.device-page__video {
-  width: 100%;
-  max-height: 480px;
-}
-
-.device-page__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.device-page__urls {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  word-break: break-all;
-}
-
-.device-page__urls a {
-  color: var(--device-link);
-}
-
-.device-page__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.device-page :deep(.device-page__row--active > td) {
-  background: var(--device-row-active-bg) !important;
-}
-
-:global(.dark) .device-page {
-  --device-panel-bg: color-mix(
-    in srgb,
-    hsl(var(--card)),
-    hsl(var(--background)) 12%
-  );
-  --device-subtle-bg: color-mix(
-    in srgb,
-    hsl(var(--muted)),
-    hsl(var(--card)) 32%
-  );
-  --device-subtle-border: color-mix(
-    in srgb,
-    hsl(var(--border)),
-    hsl(var(--foreground)) 10%
-  );
-  --device-video-bg: #02040a;
-  --device-row-active-bg: color-mix(
-    in srgb,
-    hsl(var(--primary)),
-    transparent 82%
-  );
-}
-
-.drawer-form-label :deep(.ant-form-item-label) {
-  flex-shrink: 0;
-  width: 108px;
-}
-
-.drawer-form-label :deep(.ant-form-item-label > label) {
-  width: 108px;
-}
-
-.drawer-form-label :deep(.ant-input-number) {
-  width: 100%;
-}
-
-@media (width <= 1280px) {
-  .device-page__layout {
-    grid-template-columns: 1fr;
-  }
+  ) !important;
 }
 </style>
