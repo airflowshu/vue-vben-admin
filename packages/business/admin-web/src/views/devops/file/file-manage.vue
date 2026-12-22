@@ -8,6 +8,7 @@ import type {
   VxeGridListeners,
   VxeGridProps,
 } from '@flexboot4/web-kit/adapter/vxe-table';
+import type { FilePreviewTarget } from '@flexboot4/web-kit/file-preview';
 
 import { ref, watch } from 'vue';
 
@@ -23,6 +24,12 @@ import {
   uploadSingleFileApi,
 } from '@flexboot4/admin-web/api/file';
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
+import {
+  FilePreviewModal,
+  normalizeBrowserFetchUrl,
+  openWithKkFileView,
+  shouldUseKkFileViewByDefault,
+} from '@flexboot4/web-kit/file-preview';
 import { Button, Input, message, Modal, Tooltip } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
@@ -83,6 +90,9 @@ const categories: FileCategory[] = [
 const activeCategory = ref('all');
 const searchKeyword = ref('');
 const fileInputRef = ref<HTMLInputElement | null>(null);
+const previewModalOpen = ref(false);
+const previewTarget = ref<FilePreviewTarget | null>(null);
+const previewingRow = ref<FileObject | null>(null);
 
 function createGridColumns(): NonNullable<VxeGridProps['columns']> {
   return [
@@ -119,7 +129,7 @@ function createGridColumns(): NonNullable<VxeGridProps['columns']> {
     },
     {
       title: $t('devops.file.action'),
-      width: 150,
+      width: 210,
       fixed: 'right',
       slots: { default: 'action' },
     },
@@ -182,34 +192,8 @@ const gridOptions: VxeGridProps = {
   },
 };
 
-// KKFileView 预览地址前缀
-const PREVIEW_PREFIX = 'http://192.168.11.104:8012/onlinePreview';
-
-// Base64 编码（处理中文和特殊字符）
-function base64Encode(str: string): string {
-  try {
-    return btoa(
-      encodeURIComponent(str).replaceAll(/%([0-9A-F]{2})/g, (_, p1) => {
-        return String.fromCodePoint(Number.parseInt(p1, 16));
-      }),
-    );
-  } catch {
-    return btoa(str);
-  }
-}
-
-function buildPreviewUrl(accessUrl: string, fileName?: string) {
-  const params = new URLSearchParams({
-    url: base64Encode(accessUrl),
-  });
-  if (fileName) {
-    params.set('fullfilename', fileName);
-  }
-  return `${PREVIEW_PREFIX}?${params.toString()}`;
-}
-
-// 处理行点击预览文件
-async function handleRowClick(row: FileObject) {
+// 处理预览文件：默认使用内置轻量化 file-viewer 弹窗；若部署方案声明启用 kkFileView，则走 kkFileView
+async function handlePreview(row: FileObject) {
   if (!row.id) return;
 
   try {
@@ -220,9 +204,18 @@ async function handleRowClick(row: FileObject) {
     );
 
     if (data.url) {
-      // KKFileView 需要 Base64 编码的 URL；本地签名 URL 没有后缀时通过 fullfilename 传入原文件名。
-      const previewUrl = buildPreviewUrl(data.url, row.fileName);
-      window.open(previewUrl, '_blank');
+      if (shouldUseKkFileViewByDefault()) {
+        openWithKkFileView(data.url, row.fileName);
+        return;
+      }
+      previewingRow.value = row;
+      previewTarget.value = {
+        fileExt: row.fileExt,
+        fileName: row.fileName,
+        fileSize: row.fileSize,
+        url: data.url,
+      };
+      previewModalOpen.value = true;
     } else {
       message.error($t('devops.file.accessUrlUnavailable'));
     }
@@ -232,9 +225,15 @@ async function handleRowClick(row: FileObject) {
   }
 }
 
+async function handlePreviewModalDownload() {
+  if (previewingRow.value) {
+    await handleDownload(previewingRow.value);
+  }
+}
+
 const gridEvents: VxeGridListeners = {
   cellClick: ({ row }) => {
-    handleRowClick(row);
+    void handlePreview(row);
   },
 };
 
@@ -285,7 +284,11 @@ async function handleDownload(row: FileObject) {
       true,
     );
     if (data.url) {
-      window.open(data.url, '_blank');
+      window.open(
+        normalizeBrowserFetchUrl(data.url),
+        '_blank',
+        'noopener,noreferrer',
+      );
     } else {
       message.error($t('devops.file.downloadUrlUnavailable'));
     }
@@ -465,6 +468,17 @@ async function handleFileSelect(e: Event) {
             </template>
             <template #action="{ row }">
               <div class="flex items-center gap-2" @click.stop>
+                <Tooltip :title="$t('devops.file.preview')">
+                  <Button type="link" size="small" @click="handlePreview(row)">
+                    <template #icon>
+                      <IconifyIcon
+                        icon="ant-design:eye-outlined"
+                        class="text-lg"
+                      />
+                    </template>
+                    {{ $t('devops.file.preview') }}
+                  </Button>
+                </Tooltip>
                 <AccessControl type="code" :codes="['sys:file:download']">
                   <Tooltip :title="$t('common.download')">
                     <Button
@@ -506,6 +520,12 @@ async function handleFileSelect(e: Event) {
         </div>
       </div>
     </div>
+
+    <FilePreviewModal
+      v-model:open="previewModalOpen"
+      :target="previewTarget"
+      @download="handlePreviewModalDownload"
+    />
   </Page>
 </template>
 

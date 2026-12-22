@@ -5,8 +5,13 @@
     "test": "测试",
     "accessKeyId": "AccessKeyId",
     "accessKeySecret": "AccessKeySecret",
+    "addOtherSupplier": "接入其他厂商",
+    "addSameSupplierConfig": "新增配置",
+    "advancedExtParams": "高级扩展参数 (JSON)",
+    "catalogSummary": "sms4j 3.3.6 可用厂商 {count} 家",
     "configCountPill": "配置 {count}",
     "configId": "配置 ID",
+    "configListTitle": "通道配置列表",
     "configName": "配置名称",
     "configNameExampleDefault": "例如：短信主账号",
     "configNameExampleWithSupplier": "例如：{supplier}主账号",
@@ -19,17 +24,25 @@
     "createTitle": "新增短信供应商配置",
     "defaultBadge": "默认",
     "defaultConfigName": "{supplier}主账号",
+    "deleteConfirmContent": "确认删除配置「{name}」吗？删除后将自动刷新短信通道。",
+    "deleteConfirmTitle": "删除短信配置",
+    "deleteSuccess": "配置删除成功",
     "disableOption": "禁用",
     "disableSuccess": "已禁用该厂商配置",
+    "durationMs": "耗时 {ms} ms",
+    "editAction": "编辑",
     "editSupplierTitle": "编辑{supplier}配置",
     "editTitle": "编辑短信供应商配置",
     "emptyActionTip": "点击“去配置”可直接进入该厂商专属创建流程。",
     "emptyTitle": "暂未读取到 {supplier} 配置",
     "enableOption": "启用",
     "enableSuccess": "已启用该厂商配置",
+    "extFieldsEmpty": "该厂商暂无额外专用属性，如需设置超时或重试等底层参数请展开高级 JSON。",
+    "extFieldsSection": "厂商专用扩展参数",
     "extParams": "扩展参数",
     "extParamsJsonLabel": "扩展参数 (JSON)",
     "extParamsPlaceholder": "JSON 格式，例如：{example}",
+    "fallbackSupplierDesc": "基于 sms4j 3.3.6 标准接口接入的 {supplier} 短信通道。",
     "fieldHints": {
       "accessKey": "AccessKey",
       "accessKeyId": "AccessKeyId",
@@ -47,37 +60,48 @@
       "signature": "签名",
       "templateId": "模板 ID"
     },
-    "heroEyebrow": "SMS Supplier Types",
-    "heroSubtitle": "固定展示 {count} 家已集成的短信厂商。",
+    "heroEyebrow": "SMS4J 3.3.6 · 多厂商聚合",
+    "heroSubtitle": "默认展示 {count} 家推荐短信厂商，支持通过厂商目录接入 sms4j 全部 {catalogCount} 家通道。",
     "heroTitle": "短信供应商配置",
-    "invalidExtParamsJson": "扩展参数必须是合法的 JSON 格式",
+    "invalidExtParamsJson": "扩展参数必须是合法的 JSON 对象",
     "isDefault": "默认配置",
+    "lastFailedAt": "最近失败：{time}",
     "lastPassedAt": "最近通过：{time}",
+    "lastTestFailed": "最近测试失败",
     "lastTestPassed": "最近测试已通过",
     "loadFailed": "加载短信配置失败",
     "maxChars": "最多 {max} 个字符",
-    "multiConfigNote": "当前厂商存在 {count} 条配置，卡片当前展示排序最靠前的一条。",
+    "multiConfigNote": "当前厂商共 {count} 条配置，可直接在此切换启停、测试或新增备援账号。",
     "notEnabled": "未启用",
-    "openFromCardTip": "请从对应厂商卡片进入配置流程",
-    "overviewTip": "点击“去配置”打开抽屉维护该厂商配置。",
+    "openFromCardTip": "请从对应厂商卡片或目录进入配置流程",
+    "otherSupplierPlaceholder": "选择其他短信厂商...",
+    "overviewTip": "支持在卡片内直接新增同厂商多账号、切换启停与发起快速测试。",
     "pending": "待接入",
     "primaryConfig": "当前主配置",
-    "realSendTipDesc": "该操作会调用短信厂商接口发送真实短信，请确认测试手机号和模板参数正确。",
+    "realSendTipDesc": "该操作会调用短信厂商接口发送真实短信（会产生短信费用），请确认测试手机号和模板参数正确。",
     "realSendTipTitle": "真实发送测试",
     "remark": "备注",
     "remarkOptionalPlaceholder": "补充说明（可选）",
     "remarkPlaceholder": "可选，补充说明",
+    "responseCode": "响应码",
     "saveChanges": "保存修改",
     "saveFailedRetry": "保存失败，请稍后重试",
     "saveSuccess": "配置保存成功",
     "sdkAppId": "SDK AppId",
     "sdkAppIdPlaceholder": "部分厂商需要，例如腾讯云",
     "sdkAppIdTencentPlaceholder": "腾讯云场景通常需要填写 SDK AppId",
-    "selectSupplierPlaceholder": "请选择厂商",
+    "sdkRequiredBadge": "缺少可选 SDK 依赖",
+    "secretConfigured": "已配置密钥",
+    "secretKeepTip": "已配置密钥，留空或保持掩码表示不修改原密钥",
+    "secretUnconfigured": "未配置密钥",
+    "selectSupplierPlaceholder": "请选择短信厂商",
+    "selectSupplierRequired": "请先选择短信厂商",
+    "sendTestNow": "立即发送测试",
     "signature": "短信签名",
     "signaturePlaceholder": "例如：【云途商城】",
-    "singleSupplierTipDesc": "当前抽屉只针对一个短信厂商进行配置维护，厂商类型已固定。",
-    "singleSupplierTipTitle": "单厂商配置流程",
+    "singleSupplierTipDesc": "支持根据厂商元信息自动渲染专用扩展字段，并可在保存前发起真实测试验证。",
+    "singleSupplierTipTitle": "厂商参数配置",
+    "statCatalog": "目录支持厂商",
     "statConnected": "已接入厂商",
     "statEnabled": "启用配置",
     "statTotal": "配置总数",
@@ -86,33 +110,88 @@
     "supplierEmptyTip": "当前还没有读取到{supplier}配置，可直接在该卡片完成接入。",
     "supplierType": "厂商类型",
     "suppliers": {
-      "aliyun": {
+      "alibaba": {
         "description": "适合验证码、通知类短信的稳定发送与弹性扩容。",
         "label": "阿里云"
+      },
+      "baidu": {
+        "label": "百度云"
+      },
+      "buding_v2": {
+        "label": "布丁云V2"
+      },
+      "chuanglan": {
+        "label": "创蓝"
       },
       "cloopen": {
         "description": "适合短信、语音等多通道融合触达。",
         "label": "容联云"
       },
+      "ctyun": {
+        "description": "中国电信天翼云短信通道，适合政企通知与验证码场景。",
+        "label": "天翼云"
+      },
+      "danmi": {
+        "label": "旦米"
+      },
+      "dingzhong": {
+        "label": "鼎众"
+      },
+      "emay": {
+        "description": "企业级行业短信与营销触达老牌通道。",
+        "label": "亿美软通"
+      },
       "huawei": {
         "description": "适合政企短信与华为云生态集成场景。",
         "label": "华为云"
       },
-      "mengwang": {
-        "description": "企业级短信通道，适合营销与通知混合场景。",
-        "label": "梦网科技"
+      "huyi": {
+        "label": "互亿无线"
       },
-      "smsbao": {
-        "description": "轻量快速接入，适合中小业务的短信通知。",
-        "label": "短信宝"
+      "jdcloud": {
+        "label": "京东云"
+      },
+      "jiguang": {
+        "label": "极光"
+      },
+      "lianlu": {
+        "label": "联麓"
+      },
+      "luosimao": {
+        "label": "螺丝帽"
+      },
+      "mas": {
+        "label": "移动云MAS"
+      },
+      "montnets": {
+        "description": "企业级短信网关，适合通知与营销混合场景。",
+        "label": "梦网云"
+      },
+      "mysubmail": {
+        "label": "赛邮"
+      },
+      "netease": {
+        "label": "网易云信"
+      },
+      "qiniu": {
+        "label": "七牛云"
       },
       "tencent": {
         "description": "适合多地域业务与国际化发送场景。",
         "label": "腾讯云"
       },
-      "yilian": {
-        "description": "适合行业短信与批量触达配置管理。",
-        "label": "亿联云"
+      "unisms": {
+        "label": "合一短信"
+      },
+      "yixintong": {
+        "label": "亿信通"
+      },
+      "yunpian": {
+        "description": "海外及国内通知验证码敏捷接入通道。",
+        "label": "云片"
+      },
+      "zhutong": {
+        "label": "助通"
       }
     },
     "switchOff": "关",
@@ -122,13 +201,17 @@
     "templateParamsInvalidJson": "模板参数必须是合法的 JSON 格式",
     "templateParamsMustBeObject": "模板参数必须是 JSON 对象",
     "templateParamsRequired": "请输入模板参数 JSON",
+    "testBeforeSave": "保存前测试",
+    "testBeforeSaveDesc": "使用当前表单中的参数即时发送一条真实测试短信，不落库也不会覆盖原配置的测试状态。",
+    "testFailedBadge": "测试失败",
     "testFailedRetry": "测试失败，请稍后重试",
     "testFromCardTip": "请从已配置的厂商卡片发起测试",
     "testNamedTitle": "测试 {name}",
-    "testNotPassedYet": "尚未完成通过测试",
+    "testNotPassedYet": "尚未完成测试",
     "testPassedBadge": "测试通过",
     "testPhone": "测试手机号",
     "testPhonePlaceholder": "请输入接收测试短信的手机号",
+    "testResultTitle": "本次测试结果",
     "testSendFailed": "测试短信发送失败",
     "testSendSuccess": "测试短信发送成功",
     "testTemplateIdPlaceholder": "为空时使用当前配置的模板 ID",
@@ -139,8 +222,108 @@
     "untested": "未测试",
     "updateFailed": "更新失败",
     "updateSuccess": "{supplier}配置更新成功",
+    "viewSendLogs": "查看发送记录",
     "weight": "权重",
     "weightPill": "权重 {weight}",
     "weightPlaceholder": "权重越高越优先"
+  },
+  "log": {
+    "title": "短信发送记录",
+    "action": "操作",
+    "bizType": "业务类型",
+    "bizTypes": {
+      "BIND_PHONE": "绑定手机",
+      "CUSTOM": "业务自定义",
+      "LOGIN": "登录验证",
+      "TEST": "管理端测试"
+    },
+    "blockIp": "拉黑IP",
+    "blockPhone": "拉黑手机号",
+    "blockReason": "拦截原因",
+    "blockSuccess": "已加入黑名单",
+    "clientIp": "客户端IP",
+    "configId": "配置ID",
+    "configName": "配置名称",
+    "createTime": "发送时间",
+    "detail": "详情",
+    "detailTitle": "发送记录详情",
+    "durationMs": "耗时(ms)",
+    "export": "导出记录",
+    "exportFailed": "导出失败",
+    "loadStatsFailed": "加载发送统计失败",
+    "operatorId": "操作人ID",
+    "periodTotal": "近{days}天总请求",
+    "phone": "手机号",
+    "phonePlaceholder": "精确匹配手机号",
+    "rangeLimitError": "日志查询时间范围不能超过 93 天",
+    "requestId": "追踪ID",
+    "responseCode": "响应码",
+    "responseMsg": "响应/说明",
+    "statDays14": "近14天",
+    "statDays30": "近30天",
+    "statDays7": "近7天",
+    "status": "状态",
+    "statuses": {
+      "BLOCKED": "已拦截",
+      "FAILED": "失败",
+      "SUCCESS": "成功"
+    },
+    "supplierStatsTitle": "厂商送达表现",
+    "supplierType": "厂商",
+    "templateId": "模板ID",
+    "templateParams": "模板参数",
+    "timeRange": "时间范围",
+    "todayBlocked": "今日防刷拦截",
+    "todaySuccessRate": "今日送达成功率",
+    "todayTotal": "今日总请求",
+    "topBlockReasonsTitle": "防刷拦截原因 Top 10",
+    "trendTitle": "短信发送趋势"
+  },
+  "guard": {
+    "title": "短信防刷管理",
+    "addBlacklist": "新增黑名单",
+    "allowInternational": "允许国际号码",
+    "allowInternationalDesc": "关闭时仅放行中国大陆 11 位手机号；开启后兼容 + 开头国际号码。",
+    "bizDailyLimits": "按业务类型单号每日上限",
+    "bizDailyLimitsAdd": "添加业务限额",
+    "bizDailyLimitsDesc": "例如 LOGIN=10、BIND_PHONE=10；与全局单手机号每日上限共同生效。",
+    "bizTypePlaceholder": "业务编码，如 LOGIN",
+    "blacklistAddAction": "新增黑名单",
+    "blacklistDeleteAction": "删除黑名单",
+    "blacklistDeleteConfirm": "确认将「{value}」移出黑名单吗？",
+    "blacklistEditAction": "编辑黑名单",
+    "blacklistSectionTitle": "黑白名单管控（手机号 / IP）",
+    "clearExpireTime": "清除过期时间（改为永久有效）",
+    "configSectionTitle": "平台级防刷与日志保留策略",
+    "createTime": "创建时间",
+    "editAction": "修改策略",
+    "editBlacklist": "编辑黑名单",
+    "enabled": "防刷总开关",
+    "expireTime": "过期时间",
+    "expireTimePlaceholder": "留空表示永久有效",
+    "globalMinuteLimit": "全站每分钟熔断阈值",
+    "ipDailyLimit": "单IP每日上限",
+    "ipHourlyLimit": "单IP每小时上限",
+    "logRetentionDays": "发送记录保留天数",
+    "permanent": "永久有效",
+    "phoneCooldownSeconds": "单手机号冷却(秒)",
+    "phoneDailyLimit": "单手机号每日上限",
+    "phoneHourlyLimit": "单手机号每小时上限",
+    "policyLoadFailed": "加载防刷策略失败",
+    "policySaveSuccess": "防刷策略保存成功",
+    "reason": "拉黑原因",
+    "reasonPlaceholder": "例如：恶意高频刷验证码",
+    "remark": "备注",
+    "savePolicy": "保存策略",
+    "status": "状态",
+    "targetType": "目标类型",
+    "targetTypes": {
+      "IP": "IP 地址",
+      "PHONE": "手机号"
+    },
+    "targetValue": "目标值",
+    "targetValuePlaceholder": "请输入手机号或 IP 地址",
+    "testDailyLimit": "测试发送每日上限",
+    "testMinuteLimit": "测试发送每分钟上限"
   }
 }

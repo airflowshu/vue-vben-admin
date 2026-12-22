@@ -33,10 +33,12 @@ interface NotificationRecord {
   titleKey: string;
 }
 
+const DEFAULT_LOCAL_AVATAR = '/logo/default-avatar.svg';
+
 const notificationRecords = ref<NotificationRecord[]>([
   {
     id: 1,
-    avatar: 'https://avatar.vercel.sh/vercel.svg?text=VB',
+    avatar: DEFAULT_LOCAL_AVATAR,
     dateKey: 'app.layout.notifications.threeHoursAgo',
     isRead: true,
     messageKey: 'app.layout.notifications.defaultDescription',
@@ -44,7 +46,7 @@ const notificationRecords = ref<NotificationRecord[]>([
   },
   {
     id: 2,
-    avatar: 'https://avatar.vercel.sh/1',
+    avatar: DEFAULT_LOCAL_AVATAR,
     dateKey: 'app.layout.notifications.justNow',
     isRead: false,
     messageKey: 'app.layout.notifications.defaultDescription',
@@ -52,7 +54,7 @@ const notificationRecords = ref<NotificationRecord[]>([
   },
   {
     id: 3,
-    avatar: 'https://avatar.vercel.sh/1',
+    avatar: DEFAULT_LOCAL_AVATAR,
     date: '2024-01-01',
     isRead: false,
     messageKey: 'app.layout.notifications.defaultDescription',
@@ -60,7 +62,7 @@ const notificationRecords = ref<NotificationRecord[]>([
   },
   {
     id: 4,
-    avatar: 'https://avatar.vercel.sh/satori',
+    avatar: DEFAULT_LOCAL_AVATAR,
     dateKey: 'app.layout.notifications.oneDayAgo',
     isRead: false,
     messageKey: 'app.layout.notifications.defaultDescription',
@@ -68,21 +70,12 @@ const notificationRecords = ref<NotificationRecord[]>([
   },
   {
     id: 5,
-    avatar: 'https://avatar.vercel.sh/satori',
+    avatar: DEFAULT_LOCAL_AVATAR,
     dateKey: 'app.layout.notifications.oneDayAgo',
     isRead: false,
     messageKey: 'app.layout.notifications.defaultDescription',
     titleKey: 'app.layout.notifications.workspaceExampleTitle',
     link: '/workspace',
-  },
-  {
-    id: 6,
-    avatar: 'https://avatar.vercel.sh/satori',
-    dateKey: 'app.layout.notifications.oneDayAgo',
-    isRead: false,
-    messageKey: 'app.layout.notifications.defaultDescription',
-    titleKey: 'app.layout.notifications.externalLinkExampleTitle',
-    link: 'https://doc.vben.pro',
   },
 ]);
 

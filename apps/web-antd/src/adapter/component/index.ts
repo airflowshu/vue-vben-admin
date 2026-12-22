@@ -755,6 +755,7 @@ async function initComponentAdapter() {
     },
     Divider,
     IconPicker: withDefaultPlaceholder(IconPicker, 'select', {
+      autoFetchApi: false,
       iconSlot: 'addonAfter',
       inputComponent: Input,
       modelValueProp: 'value',

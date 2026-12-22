@@ -26,6 +26,7 @@
     "@vben/access": "workspace:*",
     "@vben/common-ui": "workspace:*",
     "@vben/locales": "workspace:*",
+    "@vben/plugins": "workspace:*",
     "@vben/stores": "workspace:*",
     "@vben/types": "workspace:*",
     "@vueuse/core": "catalog:",

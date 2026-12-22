@@ -65,6 +65,7 @@
     "fileSize": "Size",
     "uploadTime": "Upload Time",
     "action": "Actions",
+    "preview": "Preview",
     "accessUrlUnavailable": "Unable to obtain file access URL",
     "previewUrlFailed": "Failed to obtain preview URL",
     "downloadUrlUnavailable": "Unable to obtain file download URL",

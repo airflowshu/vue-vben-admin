@@ -210,6 +210,18 @@ catalogs:
     '@eslint/js':
       specifier: ^10.0.1
       version: 10.0.1
+    '@file-viewer/preset-standard':
+      specifier: ^3.4.1
+      version: 3.4.1
+    '@file-viewer/vite-plugin':
+      specifier: ^3.4.1
+      version: 3.4.1
+    '@file-viewer/vue3':
+      specifier: ^3.4.1
+      version: 3.4.1
+    '@iconify-json/ant-design':
+      specifier: ^1.2.9
+      version: 1.2.9
     '@iconify-json/carbon':
       specifier: ^1.2.22
       version: 1.2.30
@@ -468,6 +480,9 @@ catalogs:
     happy-dom:
       specifier: ^20.14.5
       version: 20.14.5
+    hls.js:
+      specifier: ^1.7.5
+      version: 1.7.5
     html-minifier-terser:
       specifier: ^7.2.0
       version: 7.2.0
@@ -492,6 +507,9 @@ catalogs:
     monaco-editor:
       specifier: ^0.55.1
       version: 0.55.1
+    mpegts.js:
+      specifier: ^1.8.2
+      version: 1.8.2
     nitropack:
       specifier: ^2.13.4
       version: 2.13.4
@@ -691,15 +709,6 @@ importers:
       '@changesets/cli':
         specifier: 'catalog:'
         version: 3.0.3
-      '@iconify-json/carbon':
-        specifier: 'catalog:'
-        version: 1.2.30
-      '@iconify-json/lucide':
-        specifier: 'catalog:'
-        version: 1.2.165
-      '@iconify-json/mdi':
-        specifier: 'catalog:'
-        version: 1.2.3
       '@tsdown/css':
         specifier: 'catalog:'
         version: 0.23.1(jiti@2.7.0)(postcss@8.5.28)(sass-embedded@1.103.1)(sass@1.103.1)(tsdown@0.22.14)(yaml@2.9.1)
@@ -820,6 +829,21 @@ importers:
       '@flexboot4/web-kit':
         specifier: workspace:*
         version: link:../../packages/business/web-kit
+      '@iconify-json/ant-design':
+        specifier: 'catalog:'
+        version: 1.2.9
+      '@iconify-json/carbon':
+        specifier: 'catalog:'
+        version: 1.2.30
+      '@iconify-json/lucide':
+        specifier: 'catalog:'
+        version: 1.2.165
+      '@iconify-json/mdi':
+        specifier: 'catalog:'
+        version: 1.2.3
+      '@iconify/vue':
+        specifier: 'catalog:'
+        version: 5.0.4(vue@3.5.41(typescript@6.0.3))
       '@vben-core/typings':
         specifier: workspace:*
         version: link:../../packages/@core/base/typings
@@ -889,6 +913,10 @@ importers:
       vue-router:
         specifier: 'catalog:'
         version: 5.2.0(@vue/compiler-sfc@3.5.41)(esbuild@0.28.2)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.41(typescript@6.0.3)))(rolldown@1.2.9)(rollup@4.62.5)(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@10.2.2))(sass-embedded@1.103.1)(sass@1.103.1)(terser@5.50.0)(yaml@2.9.1))(vue@3.5.41(typescript@6.0.3))
+    devDependencies:
+      '@file-viewer/vite-plugin':
+        specifier: 'catalog:'
+        version: 3.4.1(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@10.2.2))(sass-embedded@1.103.1)(sass@1.103.1)(terser@5.50.0)(yaml@2.9.1))
 
   docs:
     dependencies:
@@ -1585,6 +1613,9 @@ importers:
       '@vben/locales':
         specifier: workspace:*
         version: link:../../locales
+      '@vben/plugins':
+        specifier: workspace:*
+        version: link:../../effects/plugins
       '@vben/stores':
         specifier: workspace:*
         version: link:../../stores
@@ -1616,12 +1647,18 @@ importers:
 
   packages/business/media-web:
     dependencies:
+      '@ant-design/icons-vue':
+        specifier: 'catalog:'
+        version: 7.0.1(vue@3.5.41(typescript@6.0.3))
       '@flexboot4/admin-web':
         specifier: workspace:*
         version: link:../admin-web
       '@flexboot4/web-kit':
         specifier: workspace:*
         version: link:../web-kit
+      '@vben/access':
+        specifier: workspace:*
+        version: link:../../effects/access
       '@vben/common-ui':
         specifier: workspace:*
         version: link:../../effects/common-ui
@@ -1637,9 +1674,18 @@ importers:
       dayjs:
         specifier: 'catalog:'
         version: 1.11.23
+      hls.js:
+        specifier: 'catalog:'
+        version: 1.7.5
+      mpegts.js:
+        specifier: 'catalog:'
+        version: 1.8.2
       vue:
         specifier: 3.5.41
         version: 3.5.41(typescript@6.0.3)
+      vue-router:
+        specifier: 'catalog:'
+        version: 5.2.0(@vue/compiler-sfc@3.5.43)(esbuild@0.28.2)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.41(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.62.5)(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@10.2.2))(sass-embedded@1.103.1)(sass@1.103.1)(terser@5.50.0)(yaml@2.9.1))(vue@3.5.41(typescript@6.0.3))
     devDependencies:
       '@vben/tsconfig':
         specifier: workspace:*
@@ -1653,21 +1699,36 @@ importers:
       '@flexboot4/web-kit':
         specifier: workspace:*
         version: link:../web-kit
+      '@vben/access':
+        specifier: workspace:*
+        version: link:../../effects/access
       '@vben/common-ui':
         specifier: workspace:*
         version: link:../../effects/common-ui
       '@vben/locales':
         specifier: workspace:*
         version: link:../../locales
+      '@vben/plugins':
+        specifier: workspace:*
+        version: link:../../effects/plugins
       '@vben/types':
         specifier: workspace:*
         version: link:../../types
+      '@vben/utils':
+        specifier: workspace:*
+        version: link:../../utils
       ant-design-vue:
         specifier: 'catalog:'
         version: 4.2.6(vue@3.5.41(typescript@6.0.3))
+      dayjs:
+        specifier: 'catalog:'
+        version: 1.11.23
       vue:
         specifier: 3.5.41
         version: 3.5.41(typescript@6.0.3)
+      vue-router:
+        specifier: 'catalog:'
+        version: 5.2.0(@vue/compiler-sfc@3.5.43)(esbuild@0.28.2)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.41(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.62.5)(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@10.2.2))(sass-embedded@1.103.1)(sass@1.103.1)(terser@5.50.0)(yaml@2.9.1))(vue@3.5.41(typescript@6.0.3))
     devDependencies:
       '@vben/tsconfig':
         specifier: workspace:*
@@ -1675,6 +1736,12 @@ importers:
 
   packages/business/web-kit:
     dependencies:
+      '@file-viewer/preset-standard':
+        specifier: 'catalog:'
+        version: 3.4.1
+      '@file-viewer/vue3':
+        specifier: 'catalog:'
+        version: 3.4.1(vue@3.5.41(typescript@6.0.3))
       '@vben/common-ui':
         specifier: workspace:*
         version: link:../../effects/common-ui
@@ -3693,6 +3760,91 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
+  '@file-viewer/asset-installer@3.4.1':
+    resolution: {integrity: sha512-8iCg1PlkLnD8oj3oK3RRDSiazFQlO8QrzqxyA8bEobJEDgokIsh1Jda9v/yOPwoBH3MiRVBicDZT+fzIaRjkuw==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  '@file-viewer/assets-standard@3.4.1':
+    resolution: {integrity: sha512-UARMzmXjSIDsEVTv8xn5xa6a8zhUaqmJaryOu//2U0YIioWCx1XcnEryG6YT5X/hSLeOKsu7wFGZPQFnsKBIAA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  '@file-viewer/capability-pdf-identity-repair@3.4.1':
+    resolution: {integrity: sha512-Se0yOFbCt2SqSE6IFigoGXLkZ/5ZsTwSsvfRagAO5fx5RuS71l5v+nnQbWFOzwTp86P/oVIpC05TD9GEDbse/Q==}
+
+  '@file-viewer/capability-pptx-charts@3.4.1':
+    resolution: {integrity: sha512-CMkOVUAnzCkofeTli58Nyp9fWiiGoTixPxSeDLUYq9wJkcOoz353EQybtpUNI0e3QdmrELQFCiEm6qMypaC+0w==}
+
+  '@file-viewer/core@3.4.1':
+    resolution: {integrity: sha512-WNOf1uLFIuFZoa6augomswRxaWQ9SQE90/eEh6BQHF3hOzvK7a6clXpmP75DozVBZhJv7b3uFoW2H7mdT4IH8g==}
+
+  '@file-viewer/doc@3.4.1':
+    resolution: {integrity: sha512-FMEMeaBE6l6SDPsGuyAXre+8DyOtqRIrtenBVPxJMLlZcT+LbqVOL9fqgHWy1uasA2wkctVZK922lDnSMR78ig==}
+
+  '@file-viewer/docx@0.3.45':
+    resolution: {integrity: sha512-C+AZvs1bWn9hmj+txAe3jov3yuU+nPx4MHdDxYSW5bmoUZ9XW7jTurP/Q7qhlAC3uXbSI4MMtj2PwLBZ5ymgVA==}
+
+  '@file-viewer/pptx@3.4.1':
+    resolution: {integrity: sha512-06j/IFBeWA3iqNBIl2mDTIf2kq3egBXio5frLmpKvy51VmfL3IX9xYg5rfinRCo4H8JoLLFtU/wGPXGJstCtfA==}
+
+  '@file-viewer/preset-standard@3.4.1':
+    resolution: {integrity: sha512-R4bIzt6XLMd0vfduzHcKhiumKGREE4c3q0k6k9jla4QCSNJUCHVdH02LcIoTBZb1o50/JYB585Cx3y/6ExzZ7w==}
+
+  '@file-viewer/renderer-archive@3.4.1':
+    resolution: {integrity: sha512-x8fkweA9uU7PE7palTFNMk1cS0Oz7xQ/saCrHSAsFrOrgpyGEG319Z40EsH7C4lgzEdEqj/zsccNgtuN/QROjA==}
+
+  '@file-viewer/renderer-email@3.4.1':
+    resolution: {integrity: sha512-M+Y3xcsD4LGS0Rt5EmXcXgtjYHk8/WTCAQIjWXvmzjwe4f6k3HWHyYIByj2rbBcVJCPtfSxsuLsz6idA+R/GBg==}
+
+  '@file-viewer/renderer-image@3.4.1':
+    resolution: {integrity: sha512-GDzRlL5+PPKypgq9x8pygD+tCf/wWfCltS5VwXox0dtFo27Je5GI2wTl5iip6YGHkTFoSOvwPbZpOe7SZOumtA==}
+
+  '@file-viewer/renderer-media@3.4.1':
+    resolution: {integrity: sha512-H6rbsQVYUWjqQS0TkXkZOymLMpViIdm7JUL6p7SjQzgYAR7XKifYNllOuWy+1I1a5yIUA7eEBQJOa7biEYnRaw==}
+
+  '@file-viewer/renderer-ofd@3.4.1':
+    resolution: {integrity: sha512-XQbCf3WVzSaVEjAkjB1yzvNe2x3z/MJb5begNYiihDpzth1s9II/kXET8XSugMheTXtJ1at5j/BSH+It/7brkA==}
+
+  '@file-viewer/renderer-pdf@3.4.1':
+    resolution: {integrity: sha512-CWi9UlOaijj/7v7uANqvK/bRBp9yUlzDkI6D+HT2sHOdWLUDHMSLee7PLNwTZx1PF+7dCNh2gXIa3z+VPAlrgA==}
+    peerDependencies:
+      pdf-lib: 1.17.1
+    peerDependenciesMeta:
+      pdf-lib:
+        optional: true
+
+  '@file-viewer/renderer-pptx@3.4.1':
+    resolution: {integrity: sha512-ceYiAU7gmRZbNriygs/mMuV7+vKYXv+IHAKuMJg80VsRYrB4xkxw85u9ZeUtmqkjwayAJ6h5GNrZdzTPyGa8Jw==}
+
+  '@file-viewer/renderer-spreadsheet@3.4.1':
+    resolution: {integrity: sha512-P0r+uN9CuizjDDpSullkr1DDZUka1QlRCYnpGut8hzX9FoVV54ZfS4A2wW7k2tic261I3hAsF/DVdwyGx9b3uQ==}
+
+  '@file-viewer/renderer-text@3.4.1':
+    resolution: {integrity: sha512-+UnIJZddThNZ61JQS1md/XYDA+XOEvj/3EVQTZXQGVxmE1lS+CWPYJSrrjzfL9ODzLG8wn3N0uIDOqpE6L8uPA==}
+    hasBin: true
+    peerDependencies:
+      xmllint-wasm: 5.3.0
+      xslt-polyfill: 1.0.37
+    peerDependenciesMeta:
+      xmllint-wasm:
+        optional: true
+      xslt-polyfill:
+        optional: true
+
+  '@file-viewer/renderer-word@3.4.1':
+    resolution: {integrity: sha512-Pi7xI1i2jeF/691wdgA6R+1zQg+IMqmweH+BEVrZS1EnFewfpsVp56GOML42Ssseat88gdmP6J/cl019x3dZMg==}
+
+  '@file-viewer/vite-plugin@3.4.1':
+    resolution: {integrity: sha512-qTL5LEQhQ8AdFsUofmdHsj9rqhqWKZor5OgQ9GmMwsjk32g+gtNH4AxvdjNho2y745PIDH/1kkJaCfP2B68mEA==}
+    peerDependencies:
+      vite: '>=5 <9'
+
+  '@file-viewer/vue3@3.4.1':
+    resolution: {integrity: sha512-0TeQ1BUyQHOYLrACVJpMC9H4OtYWNkMZ5rjiH0u7LqUnOw7s0bzGrL32oBKy+bkdJZaskL7WUH1uQC2l0DfWvg==}
+    peerDependencies:
+      vue: 3.5.41
+
   '@floating-ui/core@1.8.0':
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
 
@@ -3704,6 +3856,9 @@ packages:
 
   '@floating-ui/vue@1.1.11':
     resolution: {integrity: sha512-HzHKCNVxnGS35r9fCHBc3+uCnjw9IWIlCPL683cGgM9Kgj2BiAl8x1mS7vtvP6F9S/e/q4O6MApwSHj8hNLGfw==}
+
+  '@fontsource-variable/noto-sans-sc@5.3.1':
+    resolution: {integrity: sha512-UB96JJ17HyD5ehEU7Em0hDdh7fvTMB4B4Hzmq5c4QaNwwSLqTrdM2S+coySeBqCkXwh0DxqXT0b0wMrmzorFpQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3724,6 +3879,9 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@iconify-json/ant-design@1.2.9':
+    resolution: {integrity: sha512-cAP5tQXUj05Hb0o3nyjEzYofuU5luRm6IV4FNZ3KQkG2cfzvmM34WYJuNLA3/sWqfE0cHSaaaEGvIdAUq+bN2Q==}
 
   '@iconify-json/carbon@1.2.30':
     resolution: {integrity: sha512-54GoLfi17qzhbdwOAbYvzpRBz2QNYAekghLyEHv1GpQN/Jmd3c/la8T71109n8lfmyWknPcLi/+OTAIT1VL0IA==}
@@ -5635,6 +5793,9 @@ packages:
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
 
+  '@types/d3-format@3.0.4':
+    resolution: {integrity: sha512-fALi2aI6shfg7vM5KiR1wNJnZ7r6UuggVqtDA+xiEdPZQwy/trcQaHnwShLuLdta2rTymCNpxYTiMZX/e09F4g==}
+
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
 
@@ -5688,6 +5849,9 @@ packages:
 
   '@types/nprogress@0.2.3':
     resolution: {integrity: sha512-k7kRA033QNtC+gLc4VPlfnue58CM1iQLgn1IMAU8VPHGOj7oIHPp9UlhedEnD/Gl8evoCjwkZjlBORtZ3JByUA==}
+
+  '@types/pako@2.0.4':
+    resolution: {integrity: sha512-VWDCbrLeVXJM9fihYodcLiIv0ku+AlOa/TQ1SvYOaBuyrSKgEcro95LJyIsJ4vSo6BXIxOKxiJAat04CmST9Fw==}
 
   '@types/qrcode@1.5.6':
     resolution: {integrity: sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==}
@@ -6351,6 +6515,10 @@ packages:
     peerDependencies:
       vue: 3.5.41
 
+  '@xmldom/xmldom@0.9.12':
+    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
+    engines: {node: '>=14.6'}
+
   '@yuku-codegen/binding-android-arm64@0.8.7':
     resolution: {integrity: sha512-C/0zV5IhgVdYhGJTwrY0v8dknxlhiKwtVJkMUaexu9/QvRmzlV4vfU3hZlUSgqc2BxQHntL1mCVbDq8j0FRFDw==}
     cpu: [arm64]
@@ -6973,6 +7141,9 @@ packages:
     resolution: {integrity: sha512-FQN4MRfuJeHf7cBbBMJFXhKSDq+2kAArBlmRBvcvFE5BB1HZKXtSFASDhdlz9zOYwxh8lDdnvmMOe/+5cdoEdg==}
     engines: {node: '>= 0.8'}
 
+  comlink@4.4.2:
+    resolution: {integrity: sha512-OxGdvBmJuNKSCMO4NTl1L47VRp6xn2wG4F/2hYzB6tiCb709otOxtEYCSvK80PtjODfXXZu8ds+Nw5kVCjqd2g==}
+
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
 
@@ -7389,6 +7560,9 @@ packages:
   dompurify@3.2.7:
     resolution: {integrity: sha512-WhL/YuveyGXJaerVlMYGWhvQswa7myDG17P7Vu65EWC05o8vfeNbvNf4d/BOvH99+ZW+LlQsc1GDKMa1vNK6dw==}
 
+  dompurify@3.5.1:
+    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
+
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
 
@@ -7422,6 +7596,9 @@ packages:
 
   duplexer@0.1.2:
     resolution: {integrity: sha512-jtD6YG370ZCIi/9GTaJKQxWTZD045+4R4hTk/x1UyoqadyJ9x9CgSi1RlVDQF8U2sxLLSnFkCaMihqljHIWgMg==}
+
+  e-virt-table@1.4.18:
+    resolution: {integrity: sha512-t6EipswGvN/tBzrhZCY1QHv/XkcPNTZDNmO2cuEJQi66nbgMq5YeaaPMfmvNKNRCHHrkNVRr9+fFBefRjHm6mQ==}
 
   eastasianwidth@0.2.0:
     resolution: {integrity: sha512-I88TYZWc9XiYHRQ4/3c5rjjfgkjhLyW2luGIheGERbNQ6OY7yTybanSpDXZa8y7VUP9YmDcYa+eyq4ca7iLqWA==}
@@ -7556,6 +7733,9 @@ packages:
 
   es-toolkit@1.52.0:
     resolution: {integrity: sha512-XTNEJQh1tY1ZJVcf6ayP/2n4ZPyaHlW2FWs7xvw5ddPuhUVjLD3olQVQS7kf58JbAB48iL0uL/jerTrjtV3lDA==}
+
+  es6-promise@4.2.8:
+    resolution: {integrity: sha512-HJDGx5daxeIvxdBxvG2cb9g4tEvwIk3i8+nhX0yGrYmZUzbkdg8QbDevheDB8gd0//uPj4c1EQua8Q+MViT0/w==}
 
   esbuild@0.25.12:
     resolution: {integrity: sha512-bbPBYYrtZbkt6Os6FiTLCTFxvq4tt3JKall1vRwshA3fdVztsLAatFaZobhkBC8/BrPetoa0oksYoKXoG4ryJg==}
@@ -8121,8 +8301,14 @@ packages:
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
 
+  heic2any@0.0.4:
+    resolution: {integrity: sha512-3lLnZiDELfabVH87htnRolZ2iehX9zwpRyGNz22GKXIu0fznlblf0/ftppXKNqS26dqFSeqfIBhAmAj/uSp0cA==}
+
   hey-listen@1.0.8:
     resolution: {integrity: sha512-COpmrF2NOg4TBWUJ5UVyaCU2A88wEMkUPK4hNqyCkqHbxT92BbvfjoSozkAIIm6XhicGlJHhFdullInrdhwU8Q==}
+
+  hls.js@1.7.5:
+    resolution: {integrity: sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -8202,6 +8388,9 @@ packages:
   ignore@7.0.6:
     resolution: {integrity: sha512-BAg6QkE8W+TuQLrrw0Ugr7HegXduRuuj8/ti2kSOc+jz1dmx8/WNcjr6XGnq5YpDWxFwwaavqD0+jIUOKelTsw==}
     engines: {node: '>= 4'}
+
+  immediate@3.0.6:
+    resolution: {integrity: sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==}
 
   immutable@5.1.9:
     resolution: {integrity: sha512-m8nVez3rwrgmWxtLMt1ZYXB2Lv7OKYn/disyxAlSDYAlKSlFoPPfIAmAM/M5xqL4m4C/wAPw7S2/CNaUii1Hxg==}
@@ -8562,6 +8751,9 @@ packages:
     resolution: {integrity: sha512-p/nXbhSEcu3pZRdkW1OfJhpsVtW1gd4Wa1fnQc9YLiTfAjn0312eMKimbdIQzuZl9aa9xUGaRlP9T/CJE/ditQ==}
     engines: {node: '>=0.10.0'}
 
+  jszip@3.10.2:
+    resolution: {integrity: sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ==}
+
   keyv@5.6.0:
     resolution: {integrity: sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==}
 
@@ -8672,6 +8864,12 @@ packages:
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
+
+  libarchive.js@2.0.2:
+    resolution: {integrity: sha512-JHb+P4suNSjvz/dMdRgOe7JAxluXJeialzSFkKHU5y0ZK+m175drPOaIYW6I9WXSDcPcQ13eCUgMnpgY0ggmoQ==}
+
+  lie@3.3.0:
+    resolution: {integrity: sha512-UaiMJzeWRlEujzAuw5LokY1L5ecNQYZKfmyZ9L7wDHb/p5etKaxXhohBcrw0EYby+G/NA52vRSN4N39dxHAIwQ==}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -8861,6 +9059,11 @@ packages:
     engines: {node: '>= 18'}
     hasBin: true
 
+  marked@18.4.2:
+    resolution: {integrity: sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==}
+    engines: {node: '>= 20'}
+    hasBin: true
+
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
@@ -8982,6 +9185,10 @@ packages:
 
   monaco-editor@0.55.1:
     resolution: {integrity: sha512-jz4x+TJNFHwHtwuV9vA9rMujcZRb0CEilTEwG2rRSpe/A7Jdkuj8xPKttCgOh+v/lkHy7HsZ64oj+q3xoAFl9A==}
+
+  mpegts.js@1.8.2:
+    resolution: {integrity: sha512-cZYMa5muASH55wrS6JK5IGkUqnCA96c0f+WdnW91jIK9s/N6NzjmTQDJNYg9A5u/G2Q5nj2b3w1Zwzze/9guxA==}
+    engines: {node: '>=20.9.0'}
 
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
@@ -9235,6 +9442,9 @@ packages:
   package-manager-detector@1.8.0:
     resolution: {integrity: sha512-yQA4H19AmPEoMUeavPMDIe1higySl/gH/yaQrkT/s07Qp+7pp2hYz30N3z2l5BkjVkF9Ow6o0wjJamm2y7Sn0A==}
 
+  pako@1.0.11:
+    resolution: {integrity: sha512-4hLB8Py4zZce5s4yd9XzopqwVv/yGNhV1Bl8NTmCq1763HeK2+EwVTv+leGeL13Dnh2wfbqowVPXCIO0z4taYw==}
+
   pako@2.2.0:
     resolution: {integrity: sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w==}
 
@@ -9373,6 +9583,10 @@ packages:
   possible-typed-array-names@1.1.0:
     resolution: {integrity: sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==}
     engines: {node: '>= 0.4'}
+
+  postal-mime@4.2.1:
+    resolution: {integrity: sha512-uFQnu6TPJe5IGzj3ZIjzAYCk7qnVYM3KFvo0JpRFftJKtxJcUSMgTaWsIXDakTKfN71fUULhjNNVbNonim5f0Q==}
+    engines: {node: '>=20'}
 
   postcss-html@1.8.1:
     resolution: {integrity: sha512-OLF6P7qctfAWayOhLpcVnTGqVeJzu2W3WpIYelfz2+JV5oGxfkcEvweN9U4XpeqE0P98dcD9ssusGwlF0TK0uQ==}
@@ -9990,6 +10204,9 @@ packages:
     resolution: {integrity: sha512-RJRdvCo6IAnPdsvP/7m6bsQqNnn1FCBX5ZNtFL98MmFF/4xAIJTIg1YbHW5DC2W5SKZanrC6i4HsJqlajw/dZw==}
     engines: {node: '>= 0.4'}
 
+  setimmediate@1.0.5:
+    resolution: {integrity: sha512-MATJdZp8sLqDl/68LfQmbP8zKPLQNV6BIZoIgrscFDQ+RsvK/BxeDQOgyxKKoh0y/8h3BqVFnCqQ/gd+reiIXA==}
+
   setprototypeof@1.2.0:
     resolution: {integrity: sha512-E5LDX7Wrp85Kil5bhZv46j8jOeboKq5JMmYM3gVGdGH8xFpPWXUMsNrlODCrkoxMEeNi/XZIwuRvY4XNwYMJpw==}
 
@@ -10217,6 +10434,11 @@ packages:
   style-value-types@5.1.2:
     resolution: {integrity: sha512-Vs9fNreYF9j6W2VvuDTP7kepALi7sk0xtk2Tu8Yxi9UoajJdEVpNpCov0HsLTqXvNGKX+Uv09pkozVITi1jf3Q==}
 
+  styled-exceljs@0.21.7:
+    resolution: {integrity: sha512-p4AglUQqgJTtnUZ9sYZ4PHzSdMsbJGwKl71iH9fTy53RUAkQDRrKxw+3v4ca7pX1D7s7fpezeJ9MqR1JSZ53eA==}
+    engines: {node: '>=0.8'}
+    hasBin: true
+
   stylelint-config-html@2.0.0:
     resolution: {integrity: sha512-Lk1NPEdUxzHkPv3ehktjpiOk4MPaqQ3H8fkvhxdWlQpaZCm9ze0SoMbRQLqkUxEMfPE1G9/x968uxm/+d2njoA==}
     engines: {node: ^22.12 || >=24}
@@ -10395,6 +10617,9 @@ packages:
   tinyclip@0.1.15:
     resolution: {integrity: sha512-uo33abH+Ays0xYaDysoBt494Hb3hsEczMpcC0MwFl773pazORx4fmvKhclhR1wonUbB6vvpRsvVMwnhfqeMc+A==}
     engines: {node: ^16.14.0 || >= 17.3.0}
+
+  tinycolor2@1.6.0:
+    resolution: {integrity: sha512-XPaBkWQJdsf3pLKJV9p4qN/S+fm2Oj8AIPo1BTUhg5oxkvm9+SVEGFdhyOz7tTdUTfvxMiAs4sp6/eZO2Ew+pw==}
 
   tinyexec@1.3.1:
     resolution: {integrity: sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==}
@@ -10802,6 +11027,9 @@ packages:
 
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
+
+  utif@3.1.0:
+    resolution: {integrity: sha512-WEo4D/xOvFW53K5f5QTaTbbiORcm2/pCL9P6qmJnup+17eYfKaEhDeX9PeQkuyEoIxlbGklDuGl8xwuXYMrrXQ==}
 
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
@@ -12985,6 +13213,131 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
+  '@file-viewer/asset-installer@3.4.1': {}
+
+  '@file-viewer/assets-standard@3.4.1':
+    dependencies:
+      '@file-viewer/asset-installer': 3.4.1
+
+  '@file-viewer/capability-pdf-identity-repair@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      '@file-viewer/renderer-pdf': 3.4.1
+    transitivePeerDependencies:
+      - pdf-lib
+
+  '@file-viewer/capability-pptx-charts@3.4.1':
+    dependencies:
+      '@file-viewer/pptx': 3.4.1
+
+  '@file-viewer/core@3.4.1':
+    dependencies:
+      dompurify: 3.5.1
+
+  '@file-viewer/doc@3.4.1':
+    dependencies:
+      dompurify: 3.5.1
+
+  '@file-viewer/docx@0.3.45':
+    dependencies:
+      '@xmldom/xmldom': 0.9.12
+      jszip: 3.10.2
+
+  '@file-viewer/pptx@3.4.1':
+    dependencies:
+      '@types/d3-format': 3.0.4
+      dompurify: 3.5.1
+
+  '@file-viewer/preset-standard@3.4.1':
+    dependencies:
+      '@file-viewer/assets-standard': 3.4.1
+      '@file-viewer/capability-pdf-identity-repair': 3.4.1
+      '@file-viewer/capability-pptx-charts': 3.4.1
+      '@file-viewer/core': 3.4.1
+      '@file-viewer/renderer-archive': 3.4.1
+      '@file-viewer/renderer-email': 3.4.1
+      '@file-viewer/renderer-image': 3.4.1
+      '@file-viewer/renderer-media': 3.4.1
+      '@file-viewer/renderer-ofd': 3.4.1
+      '@file-viewer/renderer-pdf': 3.4.1
+      '@file-viewer/renderer-pptx': 3.4.1
+      '@file-viewer/renderer-spreadsheet': 3.4.1
+      '@file-viewer/renderer-text': 3.4.1
+      '@file-viewer/renderer-word': 3.4.1
+    transitivePeerDependencies:
+      - pdf-lib
+      - xmllint-wasm
+      - xslt-polyfill
+
+  '@file-viewer/renderer-archive@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      jszip: 3.10.2
+      libarchive.js: 2.0.2
+
+  '@file-viewer/renderer-email@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      postal-mime: 4.2.1
+
+  '@file-viewer/renderer-image@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      heic2any: 0.0.4
+      utif: 3.1.0
+
+  '@file-viewer/renderer-media@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+
+  '@file-viewer/renderer-ofd@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      jszip: 3.10.2
+
+  '@file-viewer/renderer-pdf@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      '@fontsource-variable/noto-sans-sc': 5.3.1
+
+  '@file-viewer/renderer-pptx@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      '@file-viewer/pptx': 3.4.1
+
+  '@file-viewer/renderer-spreadsheet@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      '@xmldom/xmldom': 0.9.12
+      e-virt-table: 1.4.18
+      jszip: 3.10.2
+      styled-exceljs: 0.21.7
+      tinycolor2: 1.6.0
+      utif: 3.1.0
+
+  '@file-viewer/renderer-text@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      '@types/pako': 2.0.4
+      dompurify: 3.5.1
+      marked: 18.4.2
+
+  '@file-viewer/renderer-word@3.4.1':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      '@file-viewer/doc': 3.4.1
+      '@file-viewer/docx': 0.3.45
+      jszip: 3.10.2
+
+  '@file-viewer/vite-plugin@3.4.1(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@10.2.2))(sass-embedded@1.103.1)(sass@1.103.1)(terser@5.50.0)(yaml@2.9.1))':
+    dependencies:
+      vite: 8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@10.2.2))(sass-embedded@1.103.1)(sass@1.103.1)(terser@5.50.0)(yaml@2.9.1)
+
+  '@file-viewer/vue3@3.4.1(vue@3.5.41(typescript@6.0.3))':
+    dependencies:
+      '@file-viewer/core': 3.4.1
+      vue: 3.5.41(typescript@6.0.3)
+
   '@floating-ui/core@1.8.0':
     dependencies:
       '@floating-ui/utils': 0.2.12
@@ -13005,6 +13358,8 @@ snapshots:
       - '@vue/composition-api'
       - vue
 
+  '@fontsource-variable/noto-sans-sc@5.3.1': {}
+
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -13020,6 +13375,10 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@iconify-json/ant-design@1.2.9':
+    dependencies:
+      '@iconify/types': 2.0.0
 
   '@iconify-json/carbon@1.2.30':
     dependencies:
@@ -14487,6 +14846,8 @@ snapshots:
       '@types/deep-eql': 4.0.2
       assertion-error: 2.0.1
 
+  '@types/d3-format@3.0.4': {}
+
   '@types/deep-eql@4.0.2': {}
 
   '@types/esrecurse@4.3.1': {}
@@ -14537,6 +14898,8 @@ snapshots:
       undici-types: 8.9.0
 
   '@types/nprogress@0.2.3': {}
+
+  '@types/pako@2.0.4': {}
 
   '@types/qrcode@1.5.6':
     dependencies:
@@ -15307,6 +15670,8 @@ snapshots:
       vue: 3.5.41(typescript@6.0.3)
       xe-utils: 4.1.3
 
+  '@xmldom/xmldom@0.9.12': {}
+
   '@yuku-codegen/binding-android-arm64@0.8.7':
     optional: true
 
@@ -15956,6 +16321,8 @@ snapshots:
     dependencies:
       delayed-stream: 1.0.0
 
+  comlink@4.4.2: {}
+
   comma-separated-tokens@2.0.3: {}
 
   commander@10.0.1: {}
@@ -16344,6 +16711,10 @@ snapshots:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
+  dompurify@3.5.1:
+    optionalDependencies:
+      '@types/trusted-types': 2.0.7
+
   domutils@3.2.2:
     dependencies:
       dom-serializer: 2.0.0
@@ -16376,6 +16747,10 @@ snapshots:
       gopd: 1.2.0
 
   duplexer@0.1.2: {}
+
+  e-virt-table@1.4.18:
+    dependencies:
+      '@floating-ui/dom': 1.8.0
 
   eastasianwidth@0.2.0: {}
 
@@ -16565,6 +16940,8 @@ snapshots:
   es-toolkit@1.51.0: {}
 
   es-toolkit@1.52.0: {}
+
+  es6-promise@4.2.8: {}
 
   esbuild@0.25.12:
     optionalDependencies:
@@ -17272,7 +17649,11 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
+  heic2any@0.0.4: {}
+
   hey-listen@1.0.8: {}
+
+  hls.js@1.7.5: {}
 
   hookable@5.5.3: {}
 
@@ -17356,6 +17737,8 @@ snapshots:
   ignore@5.3.2: {}
 
   ignore@7.0.6: {}
+
+  immediate@3.0.6: {}
 
   immutable@5.1.9: {}
 
@@ -17671,6 +18054,13 @@ snapshots:
 
   jsonpointer@5.0.1: {}
 
+  jszip@3.10.2:
+    dependencies:
+      lie: 3.3.0
+      pako: 1.0.11
+      readable-stream: 2.3.8
+      setimmediate: 1.0.5
+
   keyv@5.6.0:
     dependencies:
       '@keyv/serialize': 1.1.1
@@ -17782,6 +18172,14 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
       type-check: 0.4.0
+
+  libarchive.js@2.0.2:
+    dependencies:
+      comlink: 4.4.2
+
+  lie@3.3.0:
+    dependencies:
+      immediate: 3.0.6
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -17957,6 +18355,8 @@ snapshots:
 
   marked@14.0.0: {}
 
+  marked@18.4.2: {}
+
   math-intrinsics@1.1.0: {}
 
   mathml-tag-names@4.0.0: {}
@@ -18068,6 +18468,11 @@ snapshots:
     dependencies:
       dompurify: 3.2.7
       marked: 14.0.0
+
+  mpegts.js@1.8.2:
+    dependencies:
+      es6-promise: 4.2.8
+      events: 3.3.0
 
   mri@1.2.0: {}
 
@@ -18476,6 +18881,8 @@ snapshots:
 
   package-manager-detector@1.8.0: {}
 
+  pako@1.0.11: {}
+
   pako@2.2.0: {}
 
   param-case@3.0.4:
@@ -18597,6 +19004,8 @@ snapshots:
       tslib: 2.4.0
 
   possible-typed-array-names@1.1.0: {}
+
+  postal-mime@4.2.1: {}
 
   postcss-html@1.8.1:
     dependencies:
@@ -19321,6 +19730,8 @@ snapshots:
       es-errors: 1.3.0
       es-object-atoms: 1.1.2
 
+  setimmediate@1.0.5: {}
+
   setprototypeof@1.2.0: {}
 
   shallow-equal@1.2.1: {}
@@ -19574,6 +19985,8 @@ snapshots:
       hey-listen: 1.0.8
       tslib: 2.4.0
 
+  styled-exceljs@0.21.7: {}
+
   stylelint-config-html@2.0.0(postcss-html@1.8.1)(stylelint@17.14.1(supports-color@10.2.2)(typescript@6.0.3)):
     dependencies:
       postcss-html: 1.8.1
@@ -19795,6 +20208,8 @@ snapshots:
   tinybench@2.9.0: {}
 
   tinyclip@0.1.15: {}
+
+  tinycolor2@1.6.0: {}
 
   tinyexec@1.3.1: {}
 
@@ -20227,6 +20642,10 @@ snapshots:
   uri-js@4.4.1:
     dependencies:
       punycode: 2.3.1
+
+  utif@3.1.0:
+    dependencies:
+      pako: 1.0.11
 
   util-deprecate@1.0.2: {}
 

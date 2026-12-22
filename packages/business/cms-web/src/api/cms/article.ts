@@ -6,7 +6,12 @@ import type { CmsFileObject, CmsPageResult } from './types';
 
 import { useFlexbootRequestClient } from '@flexboot4/web-kit';
 
-export type CmsArticleStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'REJECTED';
+export type CmsArticleStatus =
+  | 'DRAFT'
+  | 'OFFLINE'
+  | 'PENDING'
+  | 'PUBLISHED'
+  | 'REJECTED';
 
 export interface CmsArticle {
   author?: string;
@@ -15,17 +20,28 @@ export interface CmsArticle {
   content?: string;
   coverFile?: CmsFileObject;
   coverFileId?: string;
-  creatBy?: string;
   createBy?: string;
   createTime?: string;
   id: string;
+  isRecommend?: boolean;
+  isTop?: boolean;
   lastModifyTime?: string;
   likeCount?: number;
   publishTime?: string;
+  remark?: string;
   reviewComment?: string;
+  reviewTime?: string;
+  reviewerId?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  slug?: string;
   sortOrder?: number;
+  source?: string;
+  staticUrl?: string;
   status?: CmsArticleStatus;
+  statusStr?: string;
   summary?: string;
+  tagIds?: string[];
   tags?: CmsTag[];
   title: string;
   version?: number;
@@ -91,6 +107,18 @@ export function rejectArticle(id: string, data: ReviewRequest) {
   return useFlexbootRequestClient().post<boolean>(
     `/admin/cms/article/${id}/reject`,
     data,
+  );
+}
+
+export function publishArticleDirect(id: string) {
+  return useFlexbootRequestClient().post<boolean>(
+    `/admin/cms/article/${id}/publish`,
+  );
+}
+
+export function offlineArticle(id: string) {
+  return useFlexbootRequestClient().post<boolean>(
+    `/admin/cms/article/${id}/offline`,
   );
 }
 

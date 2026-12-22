@@ -1,51 +1,61 @@
 <script setup lang="ts">
-import type { SmsConfig } from '@flexboot4/sms4j-web/api/sms';
+import type { SmsConfig, SmsSupplierMeta } from '@flexboot4/sms4j-web/api/sms';
 import type { SearchRequest } from '@flexboot4/web-kit';
 
 import type { Component } from 'vue';
 
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 
+import { AccessControl } from '@vben/access';
 import { Page } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
 import {
   ApiOutlined,
   CloudServerOutlined,
+  DeleteOutlined,
+  EditOutlined,
   MessageOutlined,
   NotificationOutlined,
+  PlusOutlined,
+  ReloadOutlined,
   RocketOutlined,
   SafetyCertificateOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons-vue';
 import {
+  deleteSmsConfig,
   getSmsConfigList,
+  getSmsSupplierCatalog,
   updateSmsConfig,
 } from '@flexboot4/sms4j-web/api/sms';
-import { message, Tag } from 'ant-design-vue';
+import {
+  Button,
+  message,
+  Modal,
+  Select,
+  Skeleton,
+  Switch,
+  Tag,
+  Tooltip,
+} from 'ant-design-vue';
 
 import CreateConfigModal from './components/create-config-modal.vue';
 import TestConfigModal from './components/test-config-modal.vue';
-import { getSmsSupplierPresets } from './constants';
-
-interface SmsConfigDraft {
-  accessKeyId?: string;
-  accessKeySecret?: string;
-  configName?: string;
-  extParams?: Record<string, any>;
-  isDefault?: number;
-  remark?: string;
-  sdkAppId?: string;
-  signature?: string;
-  templateId?: string;
-  weight?: number;
-}
+import {
+  buildFallbackSupplierPreset,
+  getSmsSupplierPresets,
+  getSupplierDisplayLabel,
+  RECOMMENDED_SUPPLIER_TYPES,
+} from './constants';
 
 interface SupplierCardView {
   accent: string;
   accentSoft: string;
+  available: boolean;
   config?: SmsConfig;
   configCount: number;
+  configs: SmsConfig[];
   description: string;
   emptyTip: string;
   fieldHints: string[];
@@ -53,10 +63,12 @@ interface SupplierCardView {
   icon: Component;
   label: string;
   originalIndex: number;
+  recommended: boolean;
   supplierType: string;
 }
 
 const configs = ref<SmsConfig[]>([]);
+const supplierCatalog = ref<SmsSupplierMeta[]>([]);
 const loading = ref(false);
 const refreshing = ref(false);
 const showCreateModal = ref(false);
@@ -64,21 +76,20 @@ const showTestModal = ref(false);
 const selectedSupplierType = ref('');
 const selectedConfig = ref<null | SmsConfig>(null);
 const selectedTestConfig = ref<null | SmsConfig>(null);
-const extParamsPlaceholder = '{"region":"cn-hangzhou"}';
+const otherSupplierType = ref<string | undefined>(undefined);
 
-const draftMap = reactive<Record<string, SmsConfigDraft>>({});
-const savingMap = reactive<Record<string, boolean>>({});
 const switchingMap = reactive<Record<string, boolean>>({});
-const expandedSet = reactive<Set<string>>(new Set());
+const deletingMap = reactive<Record<string, boolean>>({});
 
 const supplierIconMap: Record<string, Component> = {
-  aliyun: CloudServerOutlined,
+  alibaba: CloudServerOutlined,
   cloopen: NotificationOutlined,
+  ctyun: ThunderboltOutlined,
+  emay: RocketOutlined,
   huawei: SafetyCertificateOutlined,
-  mengwang: RocketOutlined,
-  smsbao: MessageOutlined,
+  montnets: ApiOutlined,
   tencent: ThunderboltOutlined,
-  yilian: ApiOutlined,
+  yunpian: MessageOutlined,
 };
 
 const queryParams: SearchRequest = {
@@ -86,6 +97,7 @@ const queryParams: SearchRequest = {
   pageSize: 200,
   logic: 'AND',
   orders: [
+    { column: 'isDefault', asc: false },
     { column: 'weight', asc: false },
     { column: 'createTime', asc: false },
   ],
@@ -96,31 +108,6 @@ function getShortConfigId(value?: string) {
   return value.length > 14
     ? `${value.slice(0, 6)}...${value.slice(-4)}`
     : value;
-}
-
-function resetDraft(id: string) {
-  const config = configs.value.find((item) => item.id === id);
-  if (!config) return;
-
-  draftMap[id] = {
-    accessKeyId: config.accessKeyId,
-    accessKeySecret: config.accessKeySecret,
-    configName: config.configName,
-    extParams: config.extParams ?? undefined,
-    isDefault: config.isDefault ?? 0,
-    remark: config.remark,
-    sdkAppId: config.sdkAppId,
-    signature: config.signature,
-    templateId: config.templateId,
-    weight: config.weight,
-  };
-}
-
-function ensureDraft(id: string) {
-  if (!draftMap[id]) {
-    resetDraft(id);
-  }
-  return draftMap[id] ?? {};
 }
 
 async function openCreateModal(supplierType: string, config?: SmsConfig) {
@@ -146,17 +133,33 @@ async function openTestModal(config: SmsConfig) {
   showTestModal.value = true;
 }
 
-function isExpanded(id: string) {
-  return expandedSet.has(id);
+function getTestBadgeClass(status?: string) {
+  if (status === 'PASSED') return 'is-test-passed';
+  if (status === 'FAILED') return 'is-test-failed';
+  return 'is-test-pending';
+}
+
+function getTestBadgeLabel(status?: string) {
+  if (status === 'PASSED') return $t('sms.config.testPassedBadge');
+  if (status === 'FAILED') return $t('sms.config.testFailedBadge');
+  return $t('sms.config.untested');
 }
 
 function getTestTooltip(config: SmsConfig) {
-  if (config.testStatus !== 'PASSED') {
-    return config.lastTestMessage || $t('sms.config.testNotPassedYet');
+  if (config.testStatus === 'PASSED') {
+    return config.lastTestTime
+      ? $t('sms.config.lastPassedAt', { time: config.lastTestTime })
+      : $t('sms.config.lastTestPassed');
   }
-  return config.lastTestTime
-    ? $t('sms.config.lastPassedAt', { time: config.lastTestTime })
-    : $t('sms.config.lastTestPassed');
+  if (config.testStatus === 'FAILED') {
+    return (
+      config.lastTestMessage ||
+      (config.lastTestTime
+        ? $t('sms.config.lastFailedAt', { time: config.lastTestTime })
+        : $t('sms.config.lastTestFailed'))
+    );
+  }
+  return config.lastTestMessage || $t('sms.config.testNotPassedYet');
 }
 
 function getSortScore(config?: SmsConfig) {
@@ -169,27 +172,66 @@ function getSortScore(config?: SmsConfig) {
   );
 }
 
+const availableCatalogCount = computed(
+  () => supplierCatalog.value.filter((item) => item.available).length,
+);
+
+const otherSupplierOptions = computed(() =>
+  supplierCatalog.value
+    .filter((item) => item.available)
+    .map((item) => ({
+      label: `${getSupplierDisplayLabel(item.supplierType)} (${item.supplierType})`,
+      value: item.supplierType,
+    })),
+);
+
 const supplierCards = computed<SupplierCardView[]>(() => {
   const configGroupMap = new Map<string, SmsConfig[]>();
 
   for (const config of configs.value) {
-    const supplierType = config.supplierType?.toLowerCase();
-    if (!supplierType) {
-      continue;
-    }
+    const supplierType = config.supplierType?.trim().toLowerCase();
+    if (!supplierType) continue;
     const list = configGroupMap.get(supplierType) ?? [];
     list.push(config);
     configGroupMap.set(supplierType, list);
   }
 
-  return getSmsSupplierPresets()
+  const presets = getSmsSupplierPresets();
+  const presetMap = new Map(presets.map((p) => [p.supplierType, p]));
+  const recommendedSet = new Set(RECOMMENDED_SUPPLIER_TYPES);
+
+  const extraSuppliers = [...configGroupMap.keys()]
+    .filter((type) => !recommendedSet.has(type))
+    .toSorted();
+
+  const mergedPresets = [
+    ...presets,
+    ...extraSuppliers.map(
+      (type) => presetMap.get(type) ?? buildFallbackSupplierPreset(type),
+    ),
+  ];
+
+  const catalogAvailabilityMap = new Map(
+    supplierCatalog.value.map((item) => [
+      item.supplierType.toLowerCase(),
+      item.available,
+    ]),
+  );
+
+  return mergedPresets
     .map((preset, index) => {
       const matchedConfigs = configGroupMap.get(preset.supplierType) ?? [];
       const primaryConfig = matchedConfigs[0];
+      const available =
+        catalogAvailabilityMap.size === 0
+          ? true
+          : (catalogAvailabilityMap.get(preset.supplierType) ?? true);
       return {
         ...preset,
+        available,
         config: primaryConfig,
         configCount: matchedConfigs.length,
+        configs: matchedConfigs,
         hasConfig: Boolean(primaryConfig),
         icon: supplierIconMap[preset.supplierType] ?? CloudServerOutlined,
         originalIndex: index,
@@ -225,7 +267,7 @@ watch(showTestModal, (open) => {
   }
 });
 
-async function fetchConfigs(withRefresh = false) {
+async function fetchData(withRefresh = false) {
   if (withRefresh) {
     refreshing.value = true;
   } else {
@@ -233,11 +275,12 @@ async function fetchConfigs(withRefresh = false) {
   }
 
   try {
-    const list = await getSmsConfigList(queryParams);
+    const [list, catalog] = await Promise.all([
+      getSmsConfigList(queryParams),
+      getSmsSupplierCatalog().catch(() => [] as SmsSupplierMeta[]),
+    ]);
     configs.value = list ?? [];
-    for (const item of configs.value) {
-      resetDraft(item.id);
-    }
+    supplierCatalog.value = catalog ?? [];
   } catch (error) {
     console.error(error);
     message.error($t('sms.config.loadFailed'));
@@ -252,7 +295,7 @@ async function handleSwitchStatus(checked: boolean, config: SmsConfig) {
   switchingMap[config.id] = true;
 
   try {
-    await updateSmsConfig(config.id, { ...config, status: nextStatus });
+    await updateSmsConfig(config.id, { status: nextStatus });
     config.status = nextStatus;
     message.success(
       nextStatus === 1
@@ -267,54 +310,43 @@ async function handleSwitchStatus(checked: boolean, config: SmsConfig) {
   }
 }
 
-async function handleSave(config: SmsConfig) {
-  const draft = ensureDraft(config.id);
-  const extParams = draft.extParams?.trim();
-
-  if (extParams) {
-    try {
-      JSON.parse(extParams);
-    } catch {
-      message.error($t('sms.config.invalidExtParamsJson'));
-      return;
-    }
-  }
-
-  const payload: Partial<SmsConfig> = {
-    ...config,
-    ...draft,
-    extParams,
-  };
-
-  savingMap[config.id] = true;
-  try {
-    await updateSmsConfig(config.id, payload);
-    Object.assign(config, payload);
-    resetDraft(config.id);
-    expandedSet.delete(config.id);
-    message.success($t('sms.config.saveSuccess'));
-  } catch (error) {
-    console.error(error);
-    message.error($t('sms.config.saveFailedRetry'));
-  } finally {
-    savingMap[config.id] = false;
-  }
+function handleDeleteConfig(config: SmsConfig) {
+  Modal.confirm({
+    title: $t('sms.config.deleteConfirmTitle'),
+    content: $t('sms.config.deleteConfirmContent', {
+      name: config.configName || config.configId,
+    }),
+    okButtonProps: { danger: true },
+    onOk: async () => {
+      deletingMap[config.id] = true;
+      try {
+        await deleteSmsConfig(config.id);
+        message.success($t('sms.config.deleteSuccess'));
+        await fetchData(true);
+      } finally {
+        deletingMap[config.id] = false;
+      }
+    },
+  });
 }
 
-function handleCancel(config: SmsConfig) {
-  resetDraft(config.id);
-  expandedSet.delete(config.id);
+function handleOpenOtherSupplier() {
+  if (!otherSupplierType.value) {
+    message.warning($t('sms.config.selectSupplierRequired'));
+    return;
+  }
+  void openCreateModal(otherSupplierType.value);
 }
 
 function handleCreateSuccess() {
-  fetchConfigs(true);
+  void fetchData(true);
 }
 
 function handleTestSuccess() {
-  fetchConfigs(true);
+  void fetchData(true);
 }
 
-fetchConfigs();
+void fetchData();
 </script>
 
 <template>
@@ -324,14 +356,19 @@ fetchConfigs();
         <span class="hero-eyebrow">{{ $t('sms.config.heroEyebrow') }}</span>
         <h2 class="sms-title">{{ $t('sms.config.heroTitle') }}</h2>
         <p class="sms-subtitle">
-          {{ $t('sms.config.heroSubtitle', { count: supplierCards.length }) }}
+          {{
+            $t('sms.config.heroSubtitle', {
+              count: RECOMMENDED_SUPPLIER_TYPES.length,
+              catalogCount: availableCatalogCount || 25,
+            })
+          }}
         </p>
         <div class="hero-stats">
           <div class="hero-stat">
             <span class="stat-label">{{ $t('sms.config.statConnected') }}</span>
-            <strong class="stat-value"
-              >{{ configuredCount }}/{{ supplierCards.length }}</strong
-            >
+            <strong class="stat-value">
+              {{ configuredCount }}/{{ supplierCards.length }}
+            </strong>
           </div>
           <div class="hero-stat">
             <span class="stat-label">{{ $t('sms.config.statEnabled') }}</span>
@@ -341,13 +378,43 @@ fetchConfigs();
             <span class="stat-label">{{ $t('sms.config.statTotal') }}</span>
             <strong class="stat-value">{{ configs.length }}</strong>
           </div>
+          <div class="hero-stat">
+            <span class="stat-label">{{ $t('sms.config.statCatalog') }}</span>
+            <strong class="stat-value">
+              {{ availableCatalogCount || '-' }}
+            </strong>
+          </div>
         </div>
+      </div>
+
+      <div class="header-actions">
+        <Select
+          v-model:value="otherSupplierType"
+          allow-clear
+          show-search
+          class="other-supplier-select"
+          :options="otherSupplierOptions"
+          :placeholder="$t('sms.config.otherSupplierPlaceholder')"
+        />
+        <AccessControl type="code" :codes="['sms4j:config:add']">
+          <Button type="primary" @click="handleOpenOtherSupplier">
+            <template #icon>
+              <PlusOutlined />
+            </template>
+            {{ $t('sms.config.addOtherSupplier') }}
+          </Button>
+        </AccessControl>
+        <Button :loading="refreshing" @click="fetchData(true)">
+          <template #icon>
+            <ReloadOutlined />
+          </template>
+        </Button>
       </div>
     </section>
 
     <div v-if="loading" class="skeleton-grid">
-      <div v-for="item in 7" :key="item" class="skeleton-card">
-        <a-skeleton active :paragraph="{ rows: 5 }" />
+      <div v-for="item in 8" :key="item" class="skeleton-card">
+        <Skeleton active :paragraph="{ rows: 5 }" />
       </div>
     </div>
 
@@ -358,7 +425,6 @@ fetchConfigs();
         class="supplier-card"
         :class="{
           'is-configured': card.hasConfig,
-          'is-expanded': card.config ? isExpanded(card.config.id) : false,
           'is-offline': card.config?.status === 0,
         }"
         :style="{
@@ -390,21 +456,16 @@ fetchConfigs();
                 >
                   {{ $t('sms.config.defaultBadge') }}
                 </span>
-                <a-tooltip
-                  v-if="card.config?.testStatus === 'PASSED'"
-                  :title="getTestTooltip(card.config)"
-                >
-                  <span class="status-chip is-test-passed">
-                    {{ $t('sms.config.testPassedBadge') }}
-                  </span>
-                </a-tooltip>
+                <Tag v-if="!card.available" color="warning" class="m-0">
+                  {{ $t('sms.config.sdkRequiredBadge') }}
+                </Tag>
               </div>
               <p class="brand-description">{{ card.description }}</p>
             </div>
           </div>
 
           <Tag class="type-tag" color="blue">
-            {{ card.config?.supplierTypeStr || card.supplierType }}
+            {{ card.supplierType }}
           </Tag>
         </div>
 
@@ -419,33 +480,14 @@ fetchConfigs();
               })
             }}
           </span>
-          <span
-            v-if="card.config"
-            class="status-chip summary-status-tag"
-            :class="[card.config.status === 1 ? 'is-enabled' : 'is-disabled']"
-          >
-            {{
-              card.config.status === 1
-                ? $t('common.enabled')
-                : $t('sms.config.notEnabled')
-            }}
-          </span>
-          <a-tooltip v-if="card.config" :title="getTestTooltip(card.config)">
+          <Tooltip v-if="card.config" :title="getTestTooltip(card.config)">
             <span
               class="status-chip summary-status-tag"
-              :class="[
-                card.config.testStatus === 'PASSED'
-                  ? 'is-test-passed'
-                  : 'is-test-pending',
-              ]"
+              :class="getTestBadgeClass(card.config.testStatus)"
             >
-              {{
-                card.config.testStatus === 'PASSED'
-                  ? $t('sms.config.tested')
-                  : $t('sms.config.untested')
-              }}
+              {{ getTestBadgeLabel(card.config.testStatus) }}
             </span>
-          </a-tooltip>
+          </Tooltip>
           <span v-else class="summary-pill summary-pill--ghost">
             {{ $t('sms.config.unconfigured') }}
           </span>
@@ -499,7 +541,78 @@ fetchConfigs();
               </strong>
             </div>
           </div>
-          <p class="overview-tip">{{ $t('sms.config.overviewTip') }}</p>
+
+          <div class="channel-list">
+            <div class="channel-list-title">
+              {{ $t('sms.config.configListTitle') }}
+            </div>
+            <div
+              v-for="item in card.configs"
+              :key="item.id"
+              class="channel-row"
+            >
+              <div class="channel-row-main">
+                <span class="channel-name">{{ item.configName }}</span>
+                <Tag v-if="item.isDefault === 1" color="gold" class="m-0">
+                  {{ $t('sms.config.defaultBadge') }}
+                </Tag>
+                <Tooltip :title="getTestTooltip(item)">
+                  <span
+                    class="status-chip channel-test-chip"
+                    :class="getTestBadgeClass(item.testStatus)"
+                  >
+                    {{ getTestBadgeLabel(item.testStatus) }}
+                  </span>
+                </Tooltip>
+              </div>
+              <div class="channel-row-actions">
+                <AccessControl type="code" :codes="['sms4j:config:edit']">
+                  <Switch
+                    :checked="item.status === 1"
+                    :loading="switchingMap[item.id]"
+                    size="small"
+                    :checked-children="$t('sms.config.switchOn')"
+                    :un-checked-children="$t('sms.config.switchOff')"
+                    @change="
+                      (checked: any) =>
+                        handleSwitchStatus(Boolean(checked), item)
+                    "
+                  />
+                </AccessControl>
+                <AccessControl type="code" :codes="['sms4j:config:test']">
+                  <Button
+                    size="small"
+                    class="test-action-btn"
+                    @click="openTestModal(item)"
+                  >
+                    {{ $t('sms.config.test') }}
+                  </Button>
+                </AccessControl>
+                <AccessControl type="code" :codes="['sms4j:config:edit']">
+                  <Button
+                    size="small"
+                    @click="openCreateModal(card.supplierType, item)"
+                  >
+                    <template #icon>
+                      <EditOutlined />
+                    </template>
+                  </Button>
+                </AccessControl>
+                <AccessControl type="code" :codes="['sms4j:config:delete']">
+                  <Button
+                    size="small"
+                    danger
+                    :loading="deletingMap[item.id]"
+                    @click="handleDeleteConfig(item)"
+                  >
+                    <template #icon>
+                      <DeleteOutlined />
+                    </template>
+                  </Button>
+                </AccessControl>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div v-else class="empty-shell">
@@ -520,173 +633,35 @@ fetchConfigs();
 
         <div class="card-actions">
           <div class="action-side">
-            <a-switch
-              v-if="card.config"
-              :checked="card.config.status === 1"
-              :loading="switchingMap[card.config.id]"
-              size="small"
-              :checked-children="$t('sms.config.switchOn')"
-              :un-checked-children="$t('sms.config.switchOff')"
-              @change="
-                (checked: boolean) => handleSwitchStatus(checked, card.config!)
-              "
-            />
-            <span v-else class="empty-action-tip">
-              {{ $t('sms.config.emptyActionTip') }}
+            <span class="empty-action-tip">
+              {{
+                card.hasConfig
+                  ? $t('sms.config.overviewTip')
+                  : $t('sms.config.emptyActionTip')
+              }}
             </span>
           </div>
 
           <div class="action-buttons">
-            <a-button
-              v-if="card.config"
-              type="default"
-              size="middle"
-              class="test-action-btn"
-              @click="openTestModal(card.config)"
-            >
-              {{ $t('sms.config.test') }}
-            </a-button>
-            <a-button
-              type="default"
-              size="middle"
-              class="config-action-btn"
-              @click="openCreateModal(card.supplierType, card.config)"
-            >
-              {{ $t('sms.config.configureAction') }}
-            </a-button>
+            <AccessControl type="code" :codes="['sms4j:config:add']">
+              <Button
+                type="default"
+                size="middle"
+                class="config-action-btn"
+                @click="openCreateModal(card.supplierType)"
+              >
+                <template #icon>
+                  <PlusOutlined />
+                </template>
+                {{
+                  card.hasConfig
+                    ? $t('sms.config.addSameSupplierConfig')
+                    : $t('sms.config.configureAction')
+                }}
+              </Button>
+            </AccessControl>
           </div>
         </div>
-
-        <transition name="expand">
-          <div
-            v-if="card.config && isExpanded(card.config.id)"
-            class="card-form"
-          >
-            <a-divider class="form-divider" />
-
-            <div v-if="card.configCount > 1" class="card-note">
-              {{
-                $t('sms.config.multiConfigNote', { count: card.configCount })
-              }}
-            </div>
-
-            <a-form layout="vertical" size="small">
-              <a-row :gutter="16">
-                <a-col :span="12">
-                  <a-form-item :label="$t('sms.config.configName')">
-                    <a-input
-                      v-model:value="draftMap[card.config.id]!.configName"
-                      :placeholder="$t('sms.config.configNamePlaceholder')"
-                    />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item :label="$t('sms.config.weight')">
-                    <a-input-number
-                      v-model:value="draftMap[card.config.id]!.weight"
-                      :min="1"
-                      :max="100"
-                      class="w-full"
-                    />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-
-              <a-row :gutter="16">
-                <a-col :span="12">
-                  <a-form-item :label="$t('sms.config.accessKeyId')">
-                    <a-input
-                      v-model:value="draftMap[card.config.id]!.accessKeyId"
-                    />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item :label="$t('sms.config.accessKeySecret')">
-                    <a-input-password
-                      v-model:value="draftMap[card.config.id]!.accessKeySecret"
-                    />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-
-              <a-row :gutter="16">
-                <a-col :span="12">
-                  <a-form-item :label="$t('sms.config.signature')">
-                    <a-input
-                      v-model:value="draftMap[card.config.id]!.signature"
-                      :placeholder="$t('sms.config.signaturePlaceholder')"
-                    />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item :label="$t('sms.config.templateId')">
-                    <a-input
-                      v-model:value="draftMap[card.config.id]!.templateId"
-                    />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-
-              <a-row :gutter="16">
-                <a-col :span="12">
-                  <a-form-item :label="$t('sms.config.sdkAppId')">
-                    <a-input
-                      v-model:value="draftMap[card.config.id]!.sdkAppId"
-                      :placeholder="$t('sms.config.sdkAppIdPlaceholder')"
-                    />
-                  </a-form-item>
-                </a-col>
-                <a-col :span="12">
-                  <a-form-item
-                    :label="$t('sms.config.isDefault')"
-                    class="default-config-item"
-                  >
-                    <a-radio-group
-                      v-model:value="draftMap[card.config.id]!.isDefault"
-                      class="default-config-group"
-                      :options="[
-                        { label: $t('common.yes'), value: 1 },
-                        { label: $t('common.no'), value: 0 },
-                      ]"
-                      option-type="button"
-                      button-style="solid"
-                      size="small"
-                    />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-
-              <a-form-item :label="$t('sms.config.extParamsJsonLabel')">
-                <a-textarea
-                  v-model:value="draftMap[card.config.id]!.extParams"
-                  :auto-size="{ minRows: 2, maxRows: 4 }"
-                  :placeholder="extParamsPlaceholder"
-                />
-              </a-form-item>
-
-              <a-form-item :label="$t('sms.config.remark')">
-                <a-textarea
-                  v-model:value="draftMap[card.config.id]!.remark"
-                  :auto-size="{ minRows: 2, maxRows: 3 }"
-                  :placeholder="$t('sms.config.remarkOptionalPlaceholder')"
-                />
-              </a-form-item>
-
-              <div class="form-actions">
-                <a-button @click="handleCancel(card.config)">
-                  {{ $t('common.cancel') }}
-                </a-button>
-                <a-button
-                  type="primary"
-                  :loading="savingMap[card.config.id]"
-                  @click="handleSave(card.config)"
-                >
-                  {{ $t('sms.config.saveChanges') }}
-                </a-button>
-              </div>
-            </a-form>
-          </div>
-        </transition>
       </section>
     </div>
 
@@ -694,6 +669,7 @@ fetchConfigs();
       v-model:open="showCreateModal"
       :default-supplier-type="selectedSupplierType"
       :initial-config="selectedConfig"
+      :supplier-catalog="supplierCatalog"
       @success="handleCreateSuccess"
     />
 
@@ -711,7 +687,6 @@ fetchConfigs();
   --sms-card-border: rgb(148 163 184 / 18%);
   --sms-card-shadow: 0 18px 36px rgb(15 23 42 / 6%);
   --sms-card-hover-shadow: 0 24px 48px rgb(15 23 42 / 10%);
-  --sms-card-expanded-shadow: 0 24px 48px rgb(15 23 42 / 12%);
   --sms-card-overlay: linear-gradient(
     180deg,
     rgb(255 255 255 / 3%),
@@ -730,18 +705,16 @@ fetchConfigs();
   --sms-default-color: #ad6800;
   --sms-default-bg: #fff7e6;
   --sms-default-border: #ffd591;
-  --sms-enabled-color: #389e0d;
-  --sms-enabled-bg: #f6ffed;
-  --sms-enabled-border: #b7eb8f;
   --sms-test-color: #237804;
   --sms-test-bg: #f6ffed;
   --sms-test-border: #b7eb8f;
+  --sms-failed-color: #cf1322;
+  --sms-failed-bg: #fff1f0;
+  --sms-failed-border: #ffa39e;
   --sms-config-btn-color: #1677ff;
   --sms-config-btn-bg: linear-gradient(180deg, #f7fbff 0%, #edf4ff 100%);
   --sms-config-btn-hover-color: #0958d9;
   --sms-config-btn-hover-bg: linear-gradient(180deg, #eef6ff 0%, #e3efff 100%);
-  --sms-config-btn-active-bg: #dbeafe;
-  --sms-config-btn-shadow: inset 0 1px 0 rgb(255 255 255 / 85%);
 
   padding: 8px;
 }
@@ -753,7 +726,6 @@ fetchConfigs();
   --sms-card-border: rgb(148 163 184 / 22%);
   --sms-card-shadow: 0 18px 36px rgb(0 0 0 / 18%);
   --sms-card-hover-shadow: 0 24px 48px rgb(0 0 0 / 24%);
-  --sms-card-expanded-shadow: 0 24px 48px rgb(0 0 0 / 28%);
   --sms-card-overlay: linear-gradient(
     180deg,
     rgb(255 255 255 / 2%),
@@ -779,12 +751,12 @@ fetchConfigs();
   --sms-default-color: #ffd666;
   --sms-default-bg: rgb(250 173 20 / 12%);
   --sms-default-border: rgb(250 173 20 / 28%);
-  --sms-enabled-color: #95de64;
-  --sms-enabled-bg: rgb(82 196 26 / 12%);
-  --sms-enabled-border: rgb(82 196 26 / 28%);
   --sms-test-color: #b7eb8f;
   --sms-test-bg: rgb(82 196 26 / 12%);
   --sms-test-border: rgb(82 196 26 / 28%);
+  --sms-failed-color: #ff7875;
+  --sms-failed-bg: rgb(255 77 79 / 12%);
+  --sms-failed-border: rgb(255 77 79 / 28%);
   --sms-config-btn-color: #69b1ff;
   --sms-config-btn-bg: linear-gradient(
     180deg,
@@ -797,12 +769,11 @@ fetchConfigs();
     rgb(22 119 255 / 22%) 0%,
     rgb(22 119 255 / 13%) 100%
   );
-  --sms-config-btn-active-bg: rgb(22 119 255 / 18%);
-  --sms-config-btn-shadow: none;
 }
 
 .sms-hero {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
   align-items: flex-start;
   justify-content: space-between;
@@ -828,7 +799,7 @@ fetchConfigs();
 
 .hero-copy {
   flex: 1;
-  min-width: 0;
+  min-width: 280px;
 }
 
 .hero-eyebrow {
@@ -869,7 +840,7 @@ fetchConfigs();
 }
 
 .hero-stat {
-  min-width: 148px;
+  min-width: 136px;
   padding: 14px 16px;
   background: var(--sms-hero-stat-bg);
   border: 1px solid var(--sms-subtle-border);
@@ -893,14 +864,19 @@ fetchConfigs();
 .header-actions {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+
+.other-supplier-select {
+  width: 240px;
 }
 
 .skeleton-grid,
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   gap: 18px;
 }
 
@@ -915,7 +891,7 @@ fetchConfigs();
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-height: 360px;
   padding: 22px;
   overflow: hidden;
@@ -953,11 +929,6 @@ fetchConfigs();
   border-color: rgb(22 119 255 / 16%);
 }
 
-.supplier-card.is-expanded {
-  border-color: var(--card-accent);
-  box-shadow: var(--sms-card-expanded-shadow);
-}
-
 .supplier-card.is-offline {
   border-color: rgb(250 173 20 / 24%);
 }
@@ -966,8 +937,7 @@ fetchConfigs();
 .summary-pills,
 .overview-shell,
 .empty-shell,
-.card-actions,
-.card-form {
+.card-actions {
   position: relative;
   z-index: 1;
 }
@@ -1022,7 +992,7 @@ fetchConfigs();
 .brand-description {
   margin: 8px 0 0;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.6;
   color: var(--text-secondary);
 }
 
@@ -1033,14 +1003,14 @@ fetchConfigs();
 .summary-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .summary-pill {
   display: inline-flex;
   align-items: center;
-  height: 30px;
-  padding: 0 12px;
+  height: 28px;
+  padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-primary);
@@ -1056,7 +1026,7 @@ fetchConfigs();
 .status-chip {
   display: inline-flex;
   align-items: center;
-  height: 28px;
+  height: 26px;
   padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
@@ -1083,31 +1053,30 @@ fetchConfigs();
   border-color: var(--sms-default-border);
 }
 
-.summary-status-tag {
-  height: 30px;
-  padding-inline: 12px;
-}
-
-.summary-status-tag.is-enabled {
-  color: var(--sms-enabled-color);
-  background: var(--sms-enabled-bg);
-  border-color: var(--sms-enabled-border);
-}
-
-.summary-status-tag.is-disabled {
-  color: var(--sms-pending-color);
-  background: var(--sms-pending-bg);
-  border-color: var(--sms-pending-border);
+.summary-status-tag,
+.channel-test-chip {
+  height: 26px;
+  padding-inline: 10px;
 }
 
 .status-chip.is-test-passed,
-.summary-status-tag.is-test-passed {
+.summary-status-tag.is-test-passed,
+.channel-test-chip.is-test-passed {
   color: var(--sms-test-color);
   background: var(--sms-test-bg);
   border-color: var(--sms-test-border);
 }
 
-.summary-status-tag.is-test-pending {
+.status-chip.is-test-failed,
+.summary-status-tag.is-test-failed,
+.channel-test-chip.is-test-failed {
+  color: var(--sms-failed-color);
+  background: var(--sms-failed-bg);
+  border-color: var(--sms-failed-border);
+}
+
+.summary-status-tag.is-test-pending,
+.channel-test-chip.is-test-pending {
   color: var(--sms-pending-color);
   background: var(--sms-pending-bg);
   border-color: var(--sms-pending-border);
@@ -1128,7 +1097,7 @@ fetchConfigs();
 .overview-main {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .overview-label {
@@ -1137,7 +1106,7 @@ fetchConfigs();
 }
 
 .overview-title {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.4;
   color: var(--text-primary);
@@ -1147,37 +1116,81 @@ fetchConfigs();
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .overview-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: var(--sms-subtle-bg-strong);
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
 .overview-item-label {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-secondary);
 }
 
 .overview-item-value {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--text-primary);
   word-break: break-all;
 }
 
-.overview-tip {
-  margin: auto 0 0;
-  font-size: 12px;
-  line-height: 1.6;
+.channel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px dashed var(--sms-subtle-border);
+}
+
+.channel-list-title {
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-secondary);
+}
+
+.channel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--sms-subtle-bg-strong);
+  border: 1px solid var(--sms-subtle-border);
+  border-radius: 12px;
+}
+
+.channel-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.channel-name {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.channel-row-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 
 .empty-shell {
@@ -1245,68 +1258,30 @@ fetchConfigs();
   align-items: center;
 }
 
-.config-action-btn,
-.test-action-btn {
+.config-action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 84px;
-  height: 32px;
-  padding-inline: 12px;
+  min-width: 90px;
   font-weight: 600;
   color: var(--sms-config-btn-color);
   background: var(--sms-config-btn-bg);
   border-color: rgb(22 119 255 / 28%);
   border-radius: 10px;
-  box-shadow: var(--sms-config-btn-shadow);
-  transition: all 0.2s ease;
 }
 
 .config-action-btn:hover,
-.config-action-btn:focus,
-.test-action-btn:hover,
-.test-action-btn:focus {
+.config-action-btn:focus {
   color: var(--sms-config-btn-hover-color);
   background: var(--sms-config-btn-hover-bg);
   border-color: #69b1ff;
 }
 
-.config-action-btn:active,
-.test-action-btn:active {
-  background: var(--sms-config-btn-active-bg);
-  border-color: #4096ff;
-}
-
 .test-action-btn {
+  font-weight: 600;
   color: var(--sms-test-color);
   background: var(--sms-test-bg);
   border-color: var(--sms-test-border);
-}
-
-.card-form {
-  padding-top: 4px;
-}
-
-.form-divider {
-  margin: 0 0 16px;
-}
-
-.card-note {
-  padding: 12px 14px;
-  margin-bottom: 14px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-  background: rgb(22 119 255 / 6%);
-  border: 1px dashed rgb(22 119 255 / 18%);
-  border-radius: 14px;
-}
-
-.form-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-top: 12px;
 }
 
 .mono {
@@ -1316,104 +1291,24 @@ fetchConfigs();
   font-size: 12px;
 }
 
-.expand-enter-active,
-.expand-leave-active {
-  max-height: 900px;
-  overflow: hidden;
-  transition:
-    opacity 0.2s ease,
-    max-height 0.3s ease;
-}
-
-.expand-enter-from,
-.expand-leave-to {
-  max-height: 0;
-  opacity: 0;
-}
-
-:deep(.ant-form-item) {
-  margin-bottom: 12px;
-}
-
-:deep(.ant-form-item-label > label) {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.default-config-item {
-  margin-bottom: 4px;
-}
-
-:deep(.default-config-item .ant-form-item-control-input-content) {
-  display: flex;
-  align-items: center;
-}
-
-:deep(.default-config-group.ant-radio-group) {
-  display: inline-flex;
-  padding: 3px;
-  background: var(--sms-subtle-bg);
-  border-radius: 999px;
-}
-
-:deep(.default-config-group .ant-radio-button-wrapper) {
-  height: 28px;
-  padding-inline: 14px;
-  font-size: 12px;
-  line-height: 26px;
-  color: var(--text-secondary);
-  background: transparent;
-  border: none;
-  border-radius: 999px;
-  box-shadow: none;
-}
-
-:deep(.default-config-group .ant-radio-button-wrapper::before) {
-  display: none;
-}
-
-:deep(
-  .default-config-group
-    .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled)
-) {
-  color: #1677ff;
-  background: rgb(22 119 255 / 12%);
-}
-
-@media (max-width: 960px) {
-  .sms-hero {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .header-actions {
-    justify-content: flex-start;
-    width: 100%;
-  }
-}
-
 @media (max-width: 768px) {
   .sms-page {
     padding: 0;
   }
 
   .sms-hero {
-    padding: 22px 18px;
+    padding: 20px 16px;
     border-radius: 20px;
   }
 
-  .cards-grid,
-  .skeleton-grid {
-    grid-template-columns: 1fr;
+  .other-supplier-select {
+    width: 100%;
   }
 
+  .cards-grid,
+  .skeleton-grid,
   .overview-grid {
     grid-template-columns: 1fr;
-  }
-
-  .card-actions {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }
 </style>

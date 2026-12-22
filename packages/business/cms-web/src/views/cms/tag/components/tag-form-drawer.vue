@@ -91,8 +91,9 @@ const [Drawer, drawerApi] = useVbenDrawer<DrawerData>({
 
     if (mode.value === 'edit' && currentRecord.value) {
       formApi.setValues({
-        tagName: currentRecord.value.tagName,
+        remark: currentRecord.value.remark || '',
         tagColor: currentRecord.value.tagColor || DEFAULT_TAG_COLOR,
+        tagName: currentRecord.value.tagName,
       });
     } else {
       formApi.resetForm();

@@ -1,16 +1,18 @@
 <script lang="ts" setup>
 import type { VbenFormSchema } from '@vben/common-ui';
 
-import type { SmsConfig } from '../../../../api/sms';
+import type { SmsConfig, SmsConfigTestResult } from '../../../../api/sms';
 
 import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 
 import { useVbenDrawer, useVbenForm, z } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
-import { message } from 'ant-design-vue';
+import { Alert, Button, message, Tag } from 'ant-design-vue';
 
 import { testSmsConfig } from '../../../../api/sms';
+import { getSmsSupplierPreset } from '../constants';
 
 interface Props {
   config?: null | SmsConfig;
@@ -29,7 +31,11 @@ const emit = defineEmits<{
   'update:open': [open: boolean];
 }>();
 
+const LAST_TEST_PHONE_KEY = 'flexboot4:sms:last-test-phone';
+
+const router = useRouter();
 const loading = ref(false);
+const testResult = ref<null | SmsConfigTestResult>(null);
 
 const drawerTitle = computed(() =>
   props.config?.configName
@@ -85,7 +91,9 @@ const [Form, formApi] = useVbenForm(
         rules: z.string().min(1, $t('sms.config.templateParamsRequired')),
         componentProps: {
           rows: 4,
-          placeholder: '{"1":"1234","2":"5"}',
+          placeholder:
+            getSmsSupplierPreset(props.config?.supplierType)
+              ?.testParamsSample ?? '{"code":"1234"}',
         },
       },
     ]),
@@ -93,12 +101,38 @@ const [Form, formApi] = useVbenForm(
   }),
 );
 
+function getSavedTestPhone() {
+  try {
+    return window.localStorage.getItem(LAST_TEST_PHONE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveTestPhone(phone: string) {
+  try {
+    if (phone.trim()) {
+      window.localStorage.setItem(LAST_TEST_PHONE_KEY, phone.trim());
+    }
+  } catch {
+    // ignore storage failures
+  }
+}
+
 async function applyFormValuesFromConfig() {
+  const sample =
+    getSmsSupplierPreset(props.config?.supplierType)?.testParamsSample ??
+    '{"code":"1234"}';
   await formApi.setValues({
-    phone: '',
+    phone: getSavedTestPhone(),
     templateId: props.config?.templateId ?? '',
-    templateParams: '{"1":"1234","2":"5"}',
+    templateParams: sample,
   });
+}
+
+async function handleGoLogs() {
+  await drawerApi.close();
+  void router.push('/sms/log');
 }
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -134,24 +168,25 @@ const [Drawer, drawerApi] = useVbenDrawer({
         return;
       }
 
+      saveTestPhone(String(data.phone || ''));
+
       const result = await testSmsConfig(props.config.id, {
         phone: data.phone,
         templateId: data.templateId,
         templateParams,
       });
+      testResult.value = result;
+      emit('success');
 
       if (result.success) {
         message.success(result.message || $t('sms.config.testSendSuccess'));
-        emit('success');
-        await drawerApi.close();
-        return;
+      } else {
+        message.warning(result.message || $t('sms.config.testSendFailed'));
       }
-
-      message.warning(result.message || $t('sms.config.testSendFailed'));
-      emit('success');
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      message.error($t('sms.config.testFailedRetry'));
+      const errMsg = error?.message || $t('sms.config.testFailedRetry');
+      message.error(errMsg);
     } finally {
       loading.value = false;
     }
@@ -160,9 +195,11 @@ const [Drawer, drawerApi] = useVbenDrawer({
     emit('update:open', open);
 
     if (!open) {
+      testResult.value = null;
       return;
     }
 
+    testResult.value = null;
     await formApi.resetForm();
     await nextTick();
     await applyFormValuesFromConfig();
@@ -185,6 +222,7 @@ watch(
   () => props.config,
   async () => {
     if (!props.open) return;
+    testResult.value = null;
     await nextTick();
     await applyFormValuesFromConfig();
   },
@@ -199,7 +237,40 @@ watch(
         {{ $t('sms.config.realSendTipDesc') }}
       </div>
     </div>
+
     <Form />
+
+    <div v-if="testResult" class="result-card">
+      <Alert
+        :type="testResult.success ? 'success' : 'error'"
+        :message="
+          testResult.success
+            ? $t('sms.config.testSendSuccess')
+            : $t('sms.config.testSendFailed')
+        "
+        show-icon
+      >
+        <template #description>
+          <div class="result-meta">
+            <Tag :color="testResult.success ? 'green' : 'red'">
+              {{ testResult.testStatus }}
+            </Tag>
+            <Tag v-if="testResult.responseCode" color="blue">
+              {{ $t('sms.config.responseCode') }}: {{ testResult.responseCode }}
+            </Tag>
+            <Tag v-if="testResult.durationMs !== undefined">
+              {{ $t('sms.config.durationMs', { ms: testResult.durationMs }) }}
+            </Tag>
+          </div>
+          <p class="result-message">{{ testResult.message }}</p>
+          <div class="result-actions">
+            <Button size="small" type="link" class="px-0" @click="handleGoLogs">
+              {{ $t('sms.config.viewSendLogs') }}
+            </Button>
+          </div>
+        </template>
+      </Alert>
+    </div>
   </Drawer>
 </template>
 
@@ -223,5 +294,27 @@ watch(
   font-size: 12px;
   line-height: 1.7;
   color: var(--text-secondary);
+}
+
+.result-card {
+  margin-top: 16px;
+}
+
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.result-message {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.result-actions {
+  margin-top: 6px;
 }
 </style>

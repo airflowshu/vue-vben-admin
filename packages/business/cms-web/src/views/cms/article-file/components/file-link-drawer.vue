@@ -116,6 +116,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       >
         <Select
           v-model:value="model.articleId"
+          show-search
+          option-filter-prop="label"
           :placeholder="$t('cms.articleFile.articlePlaceholder')"
           :options="
             articleOptions.map((item) => ({

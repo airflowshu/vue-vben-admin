@@ -8,6 +8,7 @@ export interface CmsTag {
   createTime?: string;
   id: string;
   lastModifyTime?: string;
+  remark?: string;
   tagColor?: string;
   tagName: string;
   useCount?: number;

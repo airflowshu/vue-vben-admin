@@ -18,6 +18,7 @@ interface WebAntdPreferencesExtension {
 export const overridesPreferences = defineOverridesPreferences({
   // overrides
   app: {
+    defaultAvatar: '/logo/default-avatar.svg',
     name: import.meta.env.VITE_APP_TITLE,
     accessMode: 'mixed',
     enableRefreshToken: true,

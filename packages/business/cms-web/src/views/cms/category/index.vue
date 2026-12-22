@@ -4,6 +4,7 @@ import type { VxeGridProps } from '@flexboot4/web-kit/adapter/vxe-table';
 
 import type { CmsCategory } from '../../../api/cms/category';
 
+import { AccessControl } from '@vben/access';
 import { Page, useVbenDrawer } from '@vben/common-ui';
 import { $t } from '@vben/locales';
 
@@ -24,7 +25,7 @@ const gridOptions: VxeGridProps<CmsCategory> = {
     {
       field: 'categoryName',
       title: $t('cms.category.categoryName'),
-      minWidth: 220,
+      minWidth: 200,
       treeNode: true,
     },
     {
@@ -33,23 +34,38 @@ const gridOptions: VxeGridProps<CmsCategory> = {
       minWidth: 140,
     },
     {
+      field: 'templateName',
+      title: $t('cms.category.templateName'),
+      width: 140,
+      formatter: ({ row }) =>
+        row.templateName === 'page.html'
+          ? $t('cms.category.templatePage')
+          : $t('cms.category.templateCategory'),
+    },
+    {
+      field: 'showInNav',
+      title: $t('cms.category.showInNav'),
+      width: 100,
+      slots: { default: 'showInNav' },
+    },
+    {
       field: 'description',
       title: $t('cms.category.description'),
-      minWidth: 160,
+      minWidth: 180,
     },
     { field: 'sortOrder', title: $t('cms.common.sortOrder'), width: 80 },
     {
       field: 'status',
       title: $t('cms.common.status'),
-      width: 100,
+      width: 90,
       slots: { default: 'status' },
     },
-    { field: 'createTime', title: $t('cms.common.createTime'), width: 180 },
+    { field: 'createTime', title: $t('cms.common.createTime'), width: 175 },
     {
       field: 'action',
       title: $t('cms.common.action'),
       fixed: 'right',
-      width: 180,
+      width: 240,
       slots: { default: 'action' },
     },
   ],
@@ -62,10 +78,13 @@ const gridOptions: VxeGridProps<CmsCategory> = {
         const params: SearchRequest = {
           pageNumber: 1,
           pageSize: 1000,
-          orders: sorts.map((item) => ({
-            asc: item.order === 'asc',
-            column: item.field,
-          })),
+          orders:
+            sorts.length > 0
+              ? sorts.map((item) => ({
+                  asc: item.order === 'asc',
+                  column: item.field,
+                }))
+              : [{ column: 'sortOrder', asc: true }],
         };
         const data = await getCategoryList(params);
         return {
@@ -95,8 +114,8 @@ const gridOptions: VxeGridProps<CmsCategory> = {
 
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions });
 
-function handleCreate() {
-  formDrawerApi.setData({ mode: 'create' }).open();
+function handleCreate(parentId?: string) {
+  formDrawerApi.setData({ mode: 'create', parentId }).open();
 }
 
 function handleEdit(row: CmsCategory) {
@@ -124,9 +143,19 @@ function handleSuccess() {
   <Page auto-content-height>
     <Grid :table-title="$t('cms.category.title')">
       <template #toolbar-tools>
-        <Button type="primary" @click="handleCreate">
-          {{ $t('cms.category.create') }}
-        </Button>
+        <AccessControl type="code" :codes="['cms:category:add']">
+          <Button type="primary" @click="handleCreate()">
+            {{ $t('cms.category.create') }}
+          </Button>
+        </AccessControl>
+      </template>
+
+      <template #showInNav="{ row }">
+        <Tag :color="row.showInNav === false ? 'default' : 'blue'">
+          {{
+            row.showInNav === false ? $t('cms.common.no') : $t('cms.common.yes')
+          }}
+        </Tag>
       </template>
 
       <template #status="{ row }">
@@ -137,12 +166,21 @@ function handleSuccess() {
       </template>
 
       <template #action="{ row }">
-        <Button type="link" size="small" @click="handleEdit(row)">
-          {{ $t('common.edit') }}
-        </Button>
-        <Button danger type="link" size="small" @click="handleDelete(row)">
-          {{ $t('common.delete') }}
-        </Button>
+        <AccessControl type="code" :codes="['cms:category:add']">
+          <Button type="link" size="small" @click="handleCreate(row.id)">
+            {{ $t('cms.category.createChild') }}
+          </Button>
+        </AccessControl>
+        <AccessControl type="code" :codes="['cms:category:edit']">
+          <Button type="link" size="small" @click="handleEdit(row)">
+            {{ $t('common.edit') }}
+          </Button>
+        </AccessControl>
+        <AccessControl type="code" :codes="['cms:category:delete']">
+          <Button danger type="link" size="small" @click="handleDelete(row)">
+            {{ $t('common.delete') }}
+          </Button>
+        </AccessControl>
       </template>
     </Grid>
 

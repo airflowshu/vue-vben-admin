@@ -46,8 +46,9 @@ pnpm check:cspell         # Spell checking
 ## Architecture
 
 ```
-apps/                    # UI framework-specific apps (web-antd, web-ele, etc.)
+apps/                    # Host shell app (web-antd)
 packages/@core/          # UI-agnostic core (base, ui-kit, composables)
+packages/business/       # FlexBoot4 companion business packages (*-web + web-kit)
 packages/effects/        # State/feature packages (access, layouts, request, etc.)
 packages/utils/          # Utilities (use es-toolkit, not lodash)
 packages/stores/         # Pinia stores with persistence
@@ -342,7 +343,50 @@ describe('UserProfile', () => {
 ### DO NOT MODIFY
 
 - **Never modify code in `internal/` directory**
-- **Never modify code in `packages/` directory** (unless working on packages)
+- **Never modify code in `packages/@core/` or `packages/effects/`** (business development belongs in `packages/business/<module>-web`)
+
+## FlexBoot4 Companion Business Module Conventions
+
+> Full workspace prompt templates and backend rules live in `../AGENTS.md` and `../PROMPT_NEW_BUSINESS_MODULE.md`.
+
+### 1. Host vs Business Package Boundary
+
+- `apps/web-antd` is the **host shell** (login, layout, request client, route guard, dynamic menu loading, component/form/table adapters). Do **not** add domain business views or domain locales directly under `apps/web-antd/src/views` or `apps/web-antd/src/locales/langs`.
+- Each backend starter `flexboot4-<module>-starter` maps 1:1 to a frontend companion package `packages/business/<module>-web` (`@flexboot4/<module>-web`, `"private": true`, exporting source `./src/index.ts`).
+- Every business package MUST:
+  - Register via `defineFlexbootWebModule` from `@flexboot4/web-kit`, exporting `name`, `pages` (`import.meta.glob('./views/**/*.vue')`), `componentKeys`, and `locales` (`zh-CN` & `en-US`).
+  - Perform all HTTP calls through `useFlexbootRequestClient()` / `useFlexbootBaseRequestClient()` from `@flexboot4/web-kit`. **Never import host `#/` aliases from inside `packages/business/*`.**
+  - Align every view path (`src/views/<module>/<page>/index.vue`) with the backend Flyway menu SQL `component` column (`/<module>/<page>/index`).
+
+### 2. Module-Driven Build (`FLEXBOOT4_MODULES` / `VITE_ENABLED_MODULES`)
+
+- `apps/web-antd/vite.config.ts` dynamically rewrites `apps/web-antd/src/modules/enabled.ts` at build time based on `VITE_ENABLED_MODULES` or `FLEXBOOT4_MODULES` (default: all registered modules; `admin` is always required; unknown module names fail the build).
+- Keep static imports of all registered modules on disk in `apps/web-antd/src/modules/enabled.ts` so `vue-tsc`, `eslint`, `vitest`, and `pnpm check:dep` (`knip`) validate every workspace package without false warnings.
+- When adding a new `<module>-web` package, register it in:
+  1. `apps/web-antd/package.json` (`"@flexboot4/<module>-web": "workspace:*"`)
+  2. `apps/web-antd/src/modules/registry.ts` and `apps/web-antd/src/modules/enabled.ts`
+  3. `scripts/check-flexboot-route-contract.mjs` (`ALL_MODULES`)
+
+### 3. Strict Offline / Air-Gapped Deployment Rules
+
+- **Zero external CDN / analytics / placeholder URLs**: Never add public CDN scripts/fonts, analytics snippets (e.g., Baidu Tongji), or external avatar URLs (use local `apps/web-antd/public/logo/default-avatar.svg`).
+- **Offline Iconify sets only**: `apps/web-antd/src/bootstrap.ts` preloads exactly 4 bundled collections (`ant-design`, `carbon`, `lucide`, `mdi`) and disables `@iconify/vue` remote fetch (`iconifyApi.setFetch`). Only use icons from these 4 prefixes, and **never** wrap `@iconify-json/*` imports with `/* @vite-ignore */`.
+- **`IconPicker` offline mode**: Always keep `autoFetchApi: false` so icon pickers read from locally registered collections instead of calling `api.iconify.design`.
+- **File access & preview**: Production defaults to `VITE_GLOB_API_URL=/api` behind Nginx (`scripts/deploy/default.conf.template`), which proxies `/api/`, `/static/cms-pages/`, optional read-only `/public-files/` (MinIO public bucket), and optional `/kkfileview/`. Never hardcode LAN/dev IPs for file preview; use `VITE_GLOB_FILE_PREVIEW_URL` / `VITE_GLOB_FILE_PREVIEW_SOURCE_BASE`.
+
+### 4. FlexBoot4 Verification Commands
+
+```bash
+# Route contract check against backend Flyway SQL (supports FLEXBOOT4_MODULES filtering)
+pnpm check:flexboot-routes
+FLEXBOOT4_MODULES=admin,cms pnpm check:flexboot-routes
+
+# Dependency, type, unit test, and selective production build
+pnpm check:dep
+pnpm -F @vben/web-antd run typecheck
+pnpm vitest run apps/web-antd/src/modules/flexboot-modules.test.ts
+FLEXBOOT4_MODULES=admin,cms pnpm build:antd
+```
 
 ### MUST FOLLOW
 

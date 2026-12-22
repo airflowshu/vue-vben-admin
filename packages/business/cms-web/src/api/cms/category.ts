@@ -1,20 +1,24 @@
 import type { SearchRequest } from '@flexboot4/web-kit';
 
-import type { CmsPageResult } from './types';
+import type { CmsFileObject, CmsPageResult } from './types';
 
 import { useFlexbootRequestClient } from '@flexboot4/web-kit';
 
 export interface CmsCategory {
   categoryCode: string;
   categoryName: string;
+  coverFile?: CmsFileObject;
   coverFileId?: string;
   createTime?: string;
   description?: string;
   id: string;
   lastModifyTime?: string;
   parentId?: null | string;
+  remark?: string;
+  showInNav?: boolean;
   sortOrder?: number;
   status?: number;
+  templateName?: string;
   version?: number;
 }
 

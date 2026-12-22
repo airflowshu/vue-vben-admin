@@ -65,6 +65,7 @@
     "fileSize": "大小",
     "uploadTime": "上传时间",
     "action": "操作",
+    "preview": "预览",
     "accessUrlUnavailable": "无法获取文件访问地址",
     "previewUrlFailed": "获取预览地址失败",
     "downloadUrlUnavailable": "无法获取文件下载地址",

@@ -22,9 +22,16 @@
     "./adapter/vxe-table": {
       "types": "./src/adapter/vxe-table.ts",
       "default": "./src/adapter/vxe-table.ts"
-    }
+    },
+    "./file-preview": {
+      "types": "./src/file-preview/index.ts",
+      "default": "./src/file-preview/index.ts"
+    },
+    "./package.json": "./package.json"
   },
   "dependencies": {
+    "@file-viewer/preset-standard": "catalog:",
+    "@file-viewer/vue3": "catalog:",
     "@vben/common-ui": "workspace:*",
     "@vben/hooks": "workspace:*",
     "@vben/icons": "workspace:*",

@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 
 import { $t } from '@vben/locales';
 
-import { Modal } from 'ant-design-vue';
+import { Input, Modal } from 'ant-design-vue';
 
 interface Props {
   action: 'approve' | 'reject';
@@ -52,7 +52,7 @@ function handleCancel() {
     @ok="handleOk"
     @cancel="handleCancel"
   >
-    <a-textarea
+    <Input.TextArea
       v-model:value="reviewComment"
       :rows="4"
       :placeholder="$t('cms.article.reviewCommentPlaceholder')"

@@ -13,6 +13,7 @@ import {
   setFlexbootBaseRequestClient,
   setFlexbootRequestClient,
 } from '@flexboot4/web-kit';
+import { _api as iconifyApi } from '@iconify/vue';
 import { useTitle } from '@vueuse/core';
 
 import { baseRequestClient, requestClient } from '#/api/request';
@@ -24,28 +25,29 @@ import { initSetupVbenForm } from './adapter/form';
 import App from './app.vue';
 import { router } from './router';
 
-// 预加载图标集合，解决图标不显示问题
+// 禁用 Iconify 在线回源，保证离线部署环境零外网图标请求
+iconifyApi.setFetch(() =>
+  Promise.reject(new Error('Iconify remote fetch is disabled in offline mode')),
+);
+
+// 预加载本地图标集合，保证离线环境图标正常显示
+async function loadAntDesignIcons() {
+  const antDesignIcons = await import('@iconify-json/ant-design');
+  addCollection(antDesignIcons.icons);
+}
+
 async function loadCarbonIcons() {
-  const carbonIcons = await import(
-    // eslint-disable-next-line n/no-extraneous-import
-    /* @vite-ignore */ '@iconify-json/carbon'
-  );
+  const carbonIcons = await import('@iconify-json/carbon');
   addCollection(carbonIcons.icons);
 }
 
 async function loadMdiIcons() {
-  const mdiIcons = await import(
-    // eslint-disable-next-line n/no-extraneous-import
-    /* @vite-ignore */ '@iconify-json/mdi'
-  );
+  const mdiIcons = await import('@iconify-json/mdi');
   addCollection(mdiIcons.icons);
 }
 
 async function loadLucideIcons() {
-  const lucideIcons = await import(
-    // eslint-disable-next-line n/no-extraneous-import
-    /* @vite-ignore */ '@iconify-json/lucide'
-  );
+  const lucideIcons = await import('@iconify-json/lucide');
   addCollection(lucideIcons.icons);
 }
 
@@ -53,8 +55,13 @@ async function bootstrap(namespace: string) {
   setFlexbootRequestClient(requestClient);
   setFlexbootBaseRequestClient(baseRequestClient);
 
-  // 预加载图标集合，解决图标不显示问题
-  await Promise.all([loadCarbonIcons(), loadMdiIcons(), loadLucideIcons()]);
+  // 预加载本地图标集合，解决离线环境图标不显示问题
+  await Promise.all([
+    loadAntDesignIcons(),
+    loadCarbonIcons(),
+    loadMdiIcons(),
+    loadLucideIcons(),
+  ]);
 
   // 初始化组件适配器
   await initComponentAdapter();

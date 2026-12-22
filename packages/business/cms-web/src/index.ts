@@ -23,6 +23,7 @@ export * from './api/cms/article';
 export * from './api/cms/article-file';
 export * from './api/cms/article-tag';
 export * from './api/cms/category';
+export * from './api/cms/site';
 export * from './api/cms/tag';
 export * from './api/cms/template';
 export * from './api/cms/types';

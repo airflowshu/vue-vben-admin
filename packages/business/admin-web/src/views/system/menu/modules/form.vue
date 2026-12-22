@@ -224,6 +224,7 @@ const schema: VbenFormSchema[] = [
   {
     component: 'IconPicker',
     componentProps: {
+      autoFetchApi: false,
       prefix: 'carbon',
     },
     dependencies: {
@@ -238,6 +239,7 @@ const schema: VbenFormSchema[] = [
   {
     component: 'IconPicker',
     componentProps: {
+      autoFetchApi: false,
       prefix: 'carbon',
     },
     dependencies: {

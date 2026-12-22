@@ -32,6 +32,11 @@
     "@flexboot4/media-web": "workspace:*",
     "@flexboot4/sms4j-web": "workspace:*",
     "@flexboot4/web-kit": "workspace:*",
+    "@iconify-json/ant-design": "catalog:",
+    "@iconify-json/carbon": "catalog:",
+    "@iconify-json/lucide": "catalog:",
+    "@iconify-json/mdi": "catalog:",
+    "@iconify/vue": "catalog:",
     "@vben-core/typings": "workspace:*",
     "@vben/access": "workspace:*",
     "@vben/common-ui": "workspace:*",
@@ -55,5 +60,8 @@
     "qrcode": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:"
+  },
+  "devDependencies": {
+    "@file-viewer/vite-plugin": "catalog:"
   }
 }

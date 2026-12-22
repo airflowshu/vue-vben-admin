@@ -13,17 +13,29 @@ import { $t } from '@vben/locales';
 import { useUserStore } from '@vben/stores';
 
 import { useVbenVxeGrid } from '@flexboot4/web-kit/adapter/vxe-table';
-import { Button, Input, message, Modal, Select, Tag } from 'ant-design-vue';
+import {
+  Button,
+  Input,
+  message,
+  Modal,
+  Select,
+  Tag,
+  Tooltip,
+} from 'ant-design-vue';
 
 import {
   approveArticle,
   deleteArticle,
   getArticlePage,
+  offlineArticle,
   previewArticlePage,
+  publishArticleDirect,
   rejectArticle,
   submitArticleForReview,
 } from '../../../api/cms/article';
 import { getCategoryList } from '../../../api/cms/category';
+import { publishCmsSite } from '../../../api/cms/site';
+import { getCmsPublicMediaUrl } from '../../../api/cms/upload';
 import ArticleFormDrawer from './components/article-form-drawer.vue';
 import ReviewModal from './components/review-modal.vue';
 
@@ -36,6 +48,7 @@ const statusOptions = computed<
   { label: $t('cms.article.status.pending'), value: 'PENDING' },
   { label: $t('cms.article.status.published'), value: 'PUBLISHED' },
   { label: $t('cms.article.status.rejected'), value: 'REJECTED' },
+  { label: $t('cms.article.status.offline'), value: 'OFFLINE' },
 ]);
 
 const filters = reactive({
@@ -48,6 +61,7 @@ const categoryOptions = ref<CmsCategory[]>([]);
 const userStore = useUserStore();
 const reviewOpen = ref(false);
 const reviewLoading = ref(false);
+const publishingSite = ref(false);
 const reviewAction = ref<'approve' | 'reject'>('approve');
 const reviewArticleId = ref('');
 
@@ -57,33 +71,50 @@ const [FormDrawer, formDrawerApi] = useVbenDrawer({
 
 const gridOptions: VxeGridProps<CmsArticle> = {
   columns: [
-    { field: 'title', title: $t('cms.article.fieldTitle'), minWidth: 220 },
+    {
+      field: 'coverFileId',
+      title: $t('cms.article.cover'),
+      width: 90,
+      slots: { default: 'cover' },
+    },
+    {
+      field: 'title',
+      title: $t('cms.article.fieldTitle'),
+      minWidth: 240,
+      slots: { default: 'title' },
+    },
     {
       field: 'category',
       title: $t('cms.article.category'),
-      minWidth: 100,
+      minWidth: 110,
       formatter: ({ row }) => row.category?.categoryName || '-',
+    },
+    {
+      field: 'tags',
+      title: $t('cms.article.tags'),
+      minWidth: 160,
+      slots: { default: 'tags' },
     },
     { field: 'author', title: $t('cms.article.author'), width: 120 },
     {
       field: 'status',
       title: $t('cms.common.status'),
-      width: 100,
+      width: 110,
       slots: { default: 'status' },
     },
-    { field: 'viewCount', title: $t('cms.article.viewCount'), width: 90 },
+    { field: 'viewCount', title: $t('cms.article.viewCount'), width: 85 },
     {
       field: 'publishTime',
       title: $t('cms.article.publishTime'),
-      width: 180,
+      width: 175,
       formatter: ({ row }) => row.publishTime ?? '-',
     },
-    { field: 'createTime', title: $t('cms.common.createTime'), width: 180 },
+    { field: 'createTime', title: $t('cms.common.createTime'), width: 175 },
     {
       field: 'action',
       title: $t('cms.common.action'),
       fixed: 'right',
-      width: 420,
+      width: 440,
       slots: { default: 'action' },
     },
   ],
@@ -121,7 +152,10 @@ const gridOptions: VxeGridProps<CmsArticle> = {
           pageSize: page.pageSize,
           logic: 'AND',
           items,
-          orders: [{ column: 'cmsArticle.lastModifyTime', asc: false }],
+          orders: [
+            { column: 'cmsArticle.isTop', asc: false },
+            { column: 'cmsArticle.lastModifyTime', asc: false },
+          ],
         };
         const res = await getArticlePage(params);
         return {
@@ -172,11 +206,20 @@ function handleEdit(row: CmsArticle) {
 async function handlePreview(row: CmsArticle) {
   try {
     const result = await previewArticlePage(row.id);
-    window.open(result.previewUrl, '_blank', 'noopener,noreferrer');
+    window.open(
+      result.relativeUrl || result.previewUrl,
+      '_blank',
+      'noopener,noreferrer',
+    );
   } catch (error) {
     console.error(error);
     message.error($t('cms.article.previewFailed'));
   }
+}
+
+function handleOpenStaticPage(row: CmsArticle) {
+  if (!row.staticUrl) return;
+  window.open(row.staticUrl, '_blank', 'noopener,noreferrer');
 }
 
 function handleDelete(row: CmsArticle) {
@@ -195,6 +238,46 @@ async function handleSubmitReview(row: CmsArticle) {
   await submitArticleForReview(row.id);
   message.success($t('cms.article.submitReviewSuccess'));
   gridApi.reload();
+}
+
+function handleDirectPublish(row: CmsArticle) {
+  Modal.confirm({
+    title: $t('cms.article.publishAction'),
+    content: $t('cms.article.publishConfirm', [row.title]),
+    onOk: async () => {
+      await publishArticleDirect(row.id);
+      message.success($t('cms.article.publishSuccess'));
+      gridApi.reload();
+    },
+  });
+}
+
+function handleOffline(row: CmsArticle) {
+  Modal.confirm({
+    title: $t('cms.article.offlineAction'),
+    content: $t('cms.article.offlineConfirm', [row.title]),
+    onOk: async () => {
+      await offlineArticle(row.id);
+      message.success($t('cms.article.offlineSuccess'));
+      gridApi.reload();
+    },
+  });
+}
+
+async function handlePublishSite() {
+  publishingSite.value = true;
+  try {
+    const result = await publishCmsSite();
+    message.success(
+      `${$t('cms.site.publishSuccess')}（${result.articleCount ?? 0} 篇文章）`,
+    );
+    gridApi.reload();
+  } catch (error) {
+    console.error(error);
+    message.error($t('cms.site.publishFailed'));
+  } finally {
+    publishingSite.value = false;
+  }
 }
 
 function openReview(action: 'approve' | 'reject', row: CmsArticle) {
@@ -233,12 +316,10 @@ function handleDrawerSuccess() {
 }
 
 function canSubmitReview(row: CmsArticle) {
-  const currentUserId = userStore.userInfo?.id;
-  if (!currentUserId) {
-    return false;
-  }
   return (
-    row.status === 'DRAFT' && `${row.createBy ?? ''}` === `${currentUserId}`
+    row.status === 'DRAFT' ||
+    row.status === 'REJECTED' ||
+    row.status === 'OFFLINE'
   );
 }
 
@@ -247,11 +328,19 @@ function canDelete(row: CmsArticle) {
   if (!currentUserId) {
     return false;
   }
-  return row.createBy === currentUserId;
+  const roles = userStore.userRoles || [];
+  const isAdmin =
+    `${currentUserId}` === '1' ||
+    roles.includes('super') ||
+    roles.includes('admin');
+  return isAdmin || `${row.createBy ?? ''}` === `${currentUserId}`;
 }
 
 function statusColor(status?: CmsArticleStatus) {
   switch (status) {
+    case 'OFFLINE': {
+      return 'default';
+    }
     case 'PENDING': {
       return 'warning';
     }
@@ -262,14 +351,17 @@ function statusColor(status?: CmsArticleStatus) {
       return 'error';
     }
     default: {
-      return 'default';
+      return 'processing';
     }
   }
 }
 
-function statusLabel(status?: CmsArticleStatus) {
+function statusLabel(row: CmsArticle) {
+  if (row.statusStr) {
+    return row.statusStr;
+  }
   return (
-    statusOptions.value.find((item) => item.value === status)?.label ||
+    statusOptions.value.find((item) => item.value === row.status)?.label ||
     $t('cms.common.unknown')
   );
 }
@@ -296,6 +388,8 @@ function statusLabel(status?: CmsArticleStatus) {
         v-model:value="filters.categoryId"
         class="w-52"
         allow-clear
+        show-search
+        option-filter-prop="label"
         :placeholder="$t('cms.article.category')"
         :options="
           categoryOptions.map((item) => ({
@@ -312,33 +406,107 @@ function statusLabel(status?: CmsArticleStatus) {
 
     <Grid :table-title="$t('cms.article.title')">
       <template #toolbar-tools>
-        <Button type="primary" @click="handleCreate">
-          {{ $t('cms.article.create') }}
-        </Button>
+        <div class="flex gap-2">
+          <AccessControl type="code" :codes="['cms:site:publish']">
+            <Button :loading="publishingSite" @click="handlePublishSite">
+              {{ $t('cms.article.publishSiteAction') }}
+            </Button>
+          </AccessControl>
+          <AccessControl type="code" :codes="['cms:article:add']">
+            <Button type="primary" @click="handleCreate">
+              {{ $t('cms.article.create') }}
+            </Button>
+          </AccessControl>
+        </div>
+      </template>
+
+      <template #cover="{ row }">
+        <img
+          v-if="row.coverFileId"
+          :src="getCmsPublicMediaUrl(row.coverFileId)"
+          alt="cover"
+          class="mx-auto h-9 w-16 rounded border border-border object-cover"
+        />
+        <span v-else class="text-xs text-muted-foreground">-</span>
+      </template>
+
+      <template #title="{ row }">
+        <div class="flex items-center gap-1.5">
+          <Tag v-if="row.isTop" color="red">
+            {{ $t('cms.article.topBadge') }}
+          </Tag>
+          <Tag v-if="row.isRecommend" color="blue">
+            {{ $t('cms.article.recommendBadge') }}
+          </Tag>
+          <span class="truncate font-medium">{{ row.title }}</span>
+        </div>
+      </template>
+
+      <template #tags="{ row }">
+        <div class="flex flex-wrap gap-1">
+          <Tag
+            v-for="tag in row.tags || []"
+            :key="tag.id"
+            :color="tag.tagColor || 'blue'"
+          >
+            {{ tag.tagName }}
+          </Tag>
+          <span
+            v-if="!row.tags || row.tags.length === 0"
+            class="text-xs text-muted-foreground"
+          >
+            -
+          </span>
+        </div>
       </template>
 
       <template #status="{ row }">
-        <Tag :color="statusColor(row.status)">
-          {{ statusLabel(row.status) }}
+        <Tooltip
+          v-if="row.status === 'REJECTED' && row.reviewComment"
+          :title="`${$t('cms.article.reviewComment')}: ${row.reviewComment}`"
+        >
+          <Tag :color="statusColor(row.status)">
+            {{ statusLabel(row) }}
+          </Tag>
+        </Tooltip>
+        <Tag v-else :color="statusColor(row.status)">
+          {{ statusLabel(row) }}
         </Tag>
       </template>
 
       <template #action="{ row }">
-        <Button type="link" size="small" @click="handlePreview(row)">
-          {{ $t('cms.article.previewPage') }}
-        </Button>
-        <Button type="link" size="small" @click="handleEdit(row)">
-          {{ $t('common.edit') }}
-        </Button>
+        <AccessControl type="code" :codes="['cms:article:preview']">
+          <Button type="link" size="small" @click="handlePreview(row)">
+            {{ $t('cms.article.previewPage') }}
+          </Button>
+        </AccessControl>
         <Button
-          v-if="canSubmitReview(row)"
+          v-if="row.status === 'PUBLISHED' && row.staticUrl"
           type="link"
           size="small"
-          @click="handleSubmitReview(row)"
+          @click="handleOpenStaticPage(row)"
         >
-          {{ $t('cms.article.submitReview') }}
+          {{ $t('cms.article.openStaticPage') }}
         </Button>
-        <AccessControl type="code" :codes="['cms:article:review']">
+        <AccessControl type="code" :codes="['cms:article:edit']">
+          <Button type="link" size="small" @click="handleEdit(row)">
+            {{ $t('common.edit') }}
+          </Button>
+        </AccessControl>
+        <AccessControl
+          v-if="canSubmitReview(row)"
+          type="code"
+          :codes="['cms:article:submit']"
+        >
+          <Button type="link" size="small" @click="handleSubmitReview(row)">
+            {{ $t('cms.article.submitReview') }}
+          </Button>
+        </AccessControl>
+        <AccessControl
+          v-if="row.status === 'PENDING'"
+          type="code"
+          :codes="['cms:article:review']"
+        >
           <Button type="link" size="small" @click="openReview('approve', row)">
             {{ $t('cms.article.approve') }}
           </Button>
@@ -346,15 +514,33 @@ function statusLabel(status?: CmsArticleStatus) {
             {{ $t('cms.article.reject') }}
           </Button>
         </AccessControl>
-        <Button
-          v-if="canDelete(row)"
-          danger
-          type="link"
-          size="small"
-          @click="handleDelete(row)"
+        <AccessControl
+          v-if="row.status !== 'PUBLISHED'"
+          type="code"
+          :codes="['cms:article:publish']"
         >
-          {{ $t('common.delete') }}
-        </Button>
+          <Button type="link" size="small" @click="handleDirectPublish(row)">
+            {{ $t('cms.article.publishAction') }}
+          </Button>
+        </AccessControl>
+        <AccessControl
+          v-if="row.status === 'PUBLISHED'"
+          type="code"
+          :codes="['cms:article:publish']"
+        >
+          <Button type="link" size="small" @click="handleOffline(row)">
+            {{ $t('cms.article.offlineAction') }}
+          </Button>
+        </AccessControl>
+        <AccessControl
+          v-if="canDelete(row)"
+          type="code"
+          :codes="['cms:article:delete']"
+        >
+          <Button danger type="link" size="small" @click="handleDelete(row)">
+            {{ $t('common.delete') }}
+          </Button>
+        </AccessControl>
       </template>
     </Grid>
 

@@ -5,8 +5,13 @@
     "test": "Test",
     "accessKeyId": "AccessKeyId",
     "accessKeySecret": "AccessKeySecret",
+    "addOtherSupplier": "Add Other Provider",
+    "addSameSupplierConfig": "Add Config",
+    "advancedExtParams": "Advanced Extra Params (JSON)",
+    "catalogSummary": "{count} providers available in sms4j 3.3.6",
     "configCountPill": "Configs {count}",
     "configId": "Config ID",
+    "configListTitle": "Channel Configurations",
     "configName": "Config Name",
     "configNameExampleDefault": "e.g., Primary SMS Account",
     "configNameExampleWithSupplier": "e.g., {supplier} Primary",
@@ -19,17 +24,25 @@
     "createTitle": "Add SMS Provider Config",
     "defaultBadge": "Default",
     "defaultConfigName": "{supplier} Primary",
+    "deleteConfirmContent": "Delete configuration \"{name}\"? SMS channels will be reloaded automatically.",
+    "deleteConfirmTitle": "Delete SMS Configuration",
+    "deleteSuccess": "Configuration deleted successfully",
     "disableOption": "Disabled",
     "disableSuccess": "Provider configuration disabled",
+    "durationMs": "Duration {ms} ms",
+    "editAction": "Edit",
     "editSupplierTitle": "Edit {supplier} Config",
     "editTitle": "Edit SMS Provider Config",
     "emptyActionTip": "Click \"Configure\" to start setting up this provider.",
     "emptyTitle": "No {supplier} Configuration Yet",
     "enableOption": "Enabled",
     "enableSuccess": "Provider configuration enabled",
+    "extFieldsEmpty": "No provider-specific fields detected; expand Advanced JSON for timeout or retry options if needed.",
+    "extFieldsSection": "Provider-Specific Extra Params",
     "extParams": "Extra Params",
     "extParamsJsonLabel": "Extra Params (JSON)",
     "extParamsPlaceholder": "JSON format, e.g. {example}",
+    "fallbackSupplierDesc": "Integrated {supplier} SMS channel backed by sms4j 3.3.6.",
     "fieldHints": {
       "accessKey": "AccessKey",
       "accessKeyId": "AccessKeyId",
@@ -47,37 +60,48 @@
       "signature": "Signature",
       "templateId": "Template ID"
     },
-    "heroEyebrow": "SMS Providers",
-    "heroSubtitle": "Displays {count} integrated SMS providers.",
+    "heroEyebrow": "SMS4J 3.3.6 · Multi-Provider",
+    "heroSubtitle": "Highlights {count} recommended providers and supports all {catalogCount} channels from the runtime catalog.",
     "heroTitle": "SMS Provider Configuration",
-    "invalidExtParamsJson": "Extra parameters must be valid JSON",
+    "invalidExtParamsJson": "Extra parameters must be a valid JSON object",
     "isDefault": "Default Config",
+    "lastFailedAt": "Last failed: {time}",
     "lastPassedAt": "Last passed: {time}",
+    "lastTestFailed": "Latest test failed",
     "lastTestPassed": "Latest test passed",
     "loadFailed": "Failed to load SMS configurations",
     "maxChars": "Up to {max} characters",
-    "multiConfigNote": "This provider has {count} configurations; the highest-priority one is shown here.",
+    "multiConfigNote": "{count} configurations under this provider; toggle, test, or add backup accounts directly.",
     "notEnabled": "Disabled",
-    "openFromCardTip": "Please open configuration from a provider card",
-    "overviewTip": "Click \"Configure\" to open the drawer and manage this provider.",
+    "openFromCardTip": "Please open configuration from a provider card or catalog selector",
+    "otherSupplierPlaceholder": "Select another SMS provider...",
+    "overviewTip": "Supports multiple accounts per provider, status toggles, and live delivery testing.",
     "pending": "Pending",
     "primaryConfig": "Primary Configuration",
-    "realSendTipDesc": "This calls the provider API to send a real SMS. Verify the phone number and template parameters before proceeding.",
+    "realSendTipDesc": "This calls the provider API to send a real SMS (carrier charges apply). Verify the phone number and template parameters before proceeding.",
     "realSendTipTitle": "Live Delivery Test",
     "remark": "Remark",
     "remarkOptionalPlaceholder": "Additional notes (optional)",
     "remarkPlaceholder": "Optional notes",
+    "responseCode": "Response Code",
     "saveChanges": "Save Changes",
     "saveFailedRetry": "Failed to save, please try again later",
     "saveSuccess": "Configuration saved successfully",
     "sdkAppId": "SDK AppId",
     "sdkAppIdPlaceholder": "Required by some providers, e.g. Tencent Cloud",
     "sdkAppIdTencentPlaceholder": "Usually required for Tencent Cloud SMS",
-    "selectSupplierPlaceholder": "Select provider",
+    "sdkRequiredBadge": "Optional SDK Required",
+    "secretConfigured": "Secret configured",
+    "secretKeepTip": "Secret is already stored; leave blank to keep the existing secret unchanged",
+    "secretUnconfigured": "Secret not set",
+    "selectSupplierPlaceholder": "Select SMS provider",
+    "selectSupplierRequired": "Please select an SMS provider",
+    "sendTestNow": "Send Test Now",
     "signature": "SMS Signature",
     "signaturePlaceholder": "e.g., [YourBrand]",
-    "singleSupplierTipDesc": "This drawer manages a single SMS provider configuration; the provider type is locked.",
-    "singleSupplierTipTitle": "Single-Provider Setup",
+    "singleSupplierTipDesc": "Provider-specific fields are generated from runtime metadata, with pre-save live testing supported.",
+    "singleSupplierTipTitle": "Provider Parameters",
+    "statCatalog": "Catalog Providers",
     "statConnected": "Connected Providers",
     "statEnabled": "Enabled Configs",
     "statTotal": "Total Configs",
@@ -86,33 +110,88 @@
     "supplierEmptyTip": "No {supplier} configuration found yet. You can set it up directly from this card.",
     "supplierType": "Provider Type",
     "suppliers": {
-      "aliyun": {
+      "alibaba": {
         "description": "Ideal for reliable verification codes, notifications, and elastic scaling.",
         "label": "Alibaba Cloud"
+      },
+      "baidu": {
+        "label": "Baidu Cloud"
+      },
+      "buding_v2": {
+        "label": "Buding V2"
+      },
+      "chuanglan": {
+        "label": "Chuanglan"
       },
       "cloopen": {
         "description": "Ideal for omnichannel SMS and voice communications.",
         "label": "Cloopen"
       },
+      "ctyun": {
+        "description": "China Telecom Ctyun SMS gateway for enterprise OTP and notifications.",
+        "label": "Ctyun"
+      },
+      "danmi": {
+        "label": "Danmi"
+      },
+      "dingzhong": {
+        "label": "Dingzhong"
+      },
+      "emay": {
+        "description": "Enterprise SMS channel for verification and industry notifications.",
+        "label": "Emay"
+      },
       "huawei": {
         "description": "Ideal for enterprise messaging and Huawei Cloud ecosystem integrations.",
         "label": "Huawei Cloud"
       },
-      "mengwang": {
+      "huyi": {
+        "label": "Huyi"
+      },
+      "jdcloud": {
+        "label": "JD Cloud"
+      },
+      "jiguang": {
+        "label": "Jiguang"
+      },
+      "lianlu": {
+        "label": "Lianlu"
+      },
+      "luosimao": {
+        "label": "Luosimao"
+      },
+      "mas": {
+        "label": "China Mobile MAS"
+      },
+      "montnets": {
         "description": "Enterprise-grade SMS gateway for combined marketing and notification scenarios.",
         "label": "Montnets"
       },
-      "smsbao": {
-        "description": "Lightweight and fast setup for small-to-medium business notifications.",
-        "label": "SmsBao"
+      "mysubmail": {
+        "label": "Submail"
+      },
+      "netease": {
+        "label": "NetEase Yunxin"
+      },
+      "qiniu": {
+        "label": "Qiniu Cloud"
       },
       "tencent": {
         "description": "Ideal for multi-region services and international SMS delivery.",
         "label": "Tencent Cloud"
       },
-      "yilian": {
-        "description": "Ideal for industry SMS messaging and batch delivery management.",
-        "label": "Yilian Cloud"
+      "unisms": {
+        "label": "UniSMS"
+      },
+      "yixintong": {
+        "label": "Yixintong"
+      },
+      "yunpian": {
+        "description": "Fast integration for domestic and global OTP and notification SMS.",
+        "label": "Yunpian"
+      },
+      "zhutong": {
+        "label": "Zhutong"
       }
     },
     "switchOff": "Off",
@@ -122,13 +201,17 @@
     "templateParamsInvalidJson": "Template parameters must be valid JSON",
     "templateParamsMustBeObject": "Template parameters must be a JSON object",
     "templateParamsRequired": "Please enter template parameters JSON",
+    "testBeforeSave": "Test Before Save",
+    "testBeforeSaveDesc": "Send a live test SMS using current form inputs without saving config or overwriting existing test status.",
+    "testFailedBadge": "Test Failed",
     "testFailedRetry": "Test failed, please try again later",
     "testFromCardTip": "Please start a test from a configured provider card",
     "testNamedTitle": "Test {name}",
-    "testNotPassedYet": "No passed test yet",
+    "testNotPassedYet": "Not tested yet",
     "testPassedBadge": "Test Passed",
     "testPhone": "Test Phone Number",
     "testPhonePlaceholder": "Enter phone number to receive test SMS",
+    "testResultTitle": "Test Result",
     "testSendFailed": "Failed to send test SMS",
     "testSendSuccess": "Test SMS sent successfully",
     "testTemplateIdPlaceholder": "Leave blank to use configured template ID",
@@ -139,8 +222,108 @@
     "untested": "Untested",
     "updateFailed": "Failed to update",
     "updateSuccess": "{supplier} configuration updated successfully",
+    "viewSendLogs": "View Send Logs",
     "weight": "Weight",
     "weightPill": "Weight {weight}",
     "weightPlaceholder": "Higher weight takes higher priority"
+  },
+  "log": {
+    "title": "SMS Send Logs",
+    "action": "Action",
+    "bizType": "Biz Type",
+    "bizTypes": {
+      "BIND_PHONE": "Bind Phone",
+      "CUSTOM": "Custom",
+      "LOGIN": "Login OTP",
+      "TEST": "Admin Test"
+    },
+    "blockIp": "Block IP",
+    "blockPhone": "Block Phone",
+    "blockReason": "Block Reason",
+    "blockSuccess": "Added to blacklist",
+    "clientIp": "Client IP",
+    "configId": "Config ID",
+    "configName": "Config Name",
+    "createTime": "Send Time",
+    "detail": "Details",
+    "detailTitle": "SMS Send Log Details",
+    "durationMs": "Duration (ms)",
+    "export": "Export",
+    "exportFailed": "Export failed",
+    "loadStatsFailed": "Failed to load SMS stats",
+    "operatorId": "Operator ID",
+    "periodTotal": "Last {days}d Requests",
+    "phone": "Phone",
+    "phonePlaceholder": "Exact phone number",
+    "rangeLimitError": "Query time range cannot exceed 93 days",
+    "requestId": "Request ID",
+    "responseCode": "Response Code",
+    "responseMsg": "Response / Message",
+    "statDays14": "Last 14d",
+    "statDays30": "Last 30d",
+    "statDays7": "Last 7d",
+    "status": "Status",
+    "statuses": {
+      "BLOCKED": "Blocked",
+      "FAILED": "Failed",
+      "SUCCESS": "Success"
+    },
+    "supplierStatsTitle": "Provider Delivery Stats",
+    "supplierType": "Provider",
+    "templateId": "Template ID",
+    "templateParams": "Template Params",
+    "timeRange": "Time Range",
+    "todayBlocked": "Today Blocked",
+    "todaySuccessRate": "Today Success Rate",
+    "todayTotal": "Today Requests",
+    "topBlockReasonsTitle": "Top Block Reasons",
+    "trendTitle": "SMS Delivery Trend"
+  },
+  "guard": {
+    "title": "SMS Anti-Abuse Guard",
+    "addBlacklist": "Add Blacklist",
+    "allowInternational": "Allow International Numbers",
+    "allowInternationalDesc": "Only mainland China 11-digit numbers are allowed when disabled; + prefixed international numbers are permitted when enabled.",
+    "bizDailyLimits": "Daily Phone Limit by Biz Type",
+    "bizDailyLimitsAdd": "Add Biz Rule",
+    "bizDailyLimitsDesc": "e.g., LOGIN=10, BIND_PHONE=10; enforced alongside the global per-phone daily cap.",
+    "bizTypePlaceholder": "Biz code, e.g. LOGIN",
+    "blacklistAddAction": "Add Blacklist",
+    "blacklistDeleteAction": "Delete Blacklist",
+    "blacklistDeleteConfirm": "Remove \"{value}\" from blacklist?",
+    "blacklistEditAction": "Edit Blacklist",
+    "blacklistSectionTitle": "Phone / IP Blacklist",
+    "clearExpireTime": "Clear expiration (set permanent)",
+    "configSectionTitle": "Anti-Abuse Policy & Log Retention",
+    "createTime": "Created At",
+    "editAction": "Update Policy",
+    "editBlacklist": "Edit Blacklist",
+    "enabled": "Guard Enabled",
+    "expireTime": "Expires At",
+    "expireTimePlaceholder": "Leave blank for permanent",
+    "globalMinuteLimit": "Global Minute Circuit Breaker",
+    "ipDailyLimit": "Per-IP Daily Limit",
+    "ipHourlyLimit": "Per-IP Hourly Limit",
+    "logRetentionDays": "Log Retention Days",
+    "permanent": "Permanent",
+    "phoneCooldownSeconds": "Phone Cooldown (s)",
+    "phoneDailyLimit": "Per-Phone Daily Limit",
+    "phoneHourlyLimit": "Per-Phone Hourly Limit",
+    "policyLoadFailed": "Failed to load guard policy",
+    "policySaveSuccess": "Guard policy saved successfully",
+    "reason": "Reason",
+    "reasonPlaceholder": "e.g., High-frequency OTP abuse",
+    "remark": "Remark",
+    "savePolicy": "Save Policy",
+    "status": "Status",
+    "targetType": "Target Type",
+    "targetTypes": {
+      "IP": "IP Address",
+      "PHONE": "Phone"
+    },
+    "targetValue": "Target Value",
+    "targetValuePlaceholder": "Phone number or IP address",
+    "testDailyLimit": "Admin Test Daily Limit",
+    "testMinuteLimit": "Admin Test Minute Limit"
   }
 }
