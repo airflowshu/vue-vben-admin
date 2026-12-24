@@ -8,6 +8,7 @@ import type {
   MediaDeviceDetail,
   MediaGateway,
   MediaPlayResponse,
+  MediaRecordFile,
   MediaServer,
   PlaybackRecordItem,
 } from '../../../api/media/types';
@@ -32,6 +33,7 @@ import {
   Slider,
   Space,
   Table,
+  Tabs,
   Tag,
   Tooltip,
 } from 'ant-design-vue';
@@ -43,6 +45,7 @@ import {
   deleteMediaDevice,
   getMediaDeviceDetail,
   getMediaDevicePage,
+  probeMediaDeviceStatus,
   queryChannelPlayback,
   startChannelLive,
   startChannelPlayback,
@@ -51,6 +54,12 @@ import {
   syncMediaDeviceCatalog,
 } from '../../../api/media/device';
 import { getMediaGatewayList } from '../../../api/media/gateway';
+import {
+  getRecordAccess,
+  listChannelRecords,
+  startChannelRecording,
+  stopChannelRecording,
+} from '../../../api/media/record';
 import { getMediaServerList } from '../../../api/media/server';
 import MediaPlayer from '../../../components/MediaPlayer.vue';
 import MediaServerHealthAlert from '../../../components/MediaServerHealthAlert.vue';
@@ -62,9 +71,12 @@ defineOptions({ name: 'MediaDevicePage' });
 const loading = ref(false);
 const detailLoading = ref(false);
 const catalogSyncing = ref(false);
+const statusProbing = ref(false);
+const recordingBusy = ref(false);
 const hasHealthyServer = ref(true);
 const playbackSelectOpen = ref(false);
 const selectingPlayback = ref(false);
+const playbackSourceTab = ref<'device' | 'platform'>('platform');
 
 const filters = reactive({
   accessType: undefined as string | undefined,
@@ -78,6 +90,7 @@ const currentDetail = ref<MediaDeviceDetail | null>(null);
 const currentChannel = ref<MediaChannel | null>(null);
 const currentLive = ref<MediaPlayResponse | null>(null);
 const currentPlayback = ref<MediaPlayResponse | null>(null);
+const currentPlatformPlaybackUrl = ref('');
 const preferredProtocol = ref('ws-flv');
 const ptzSpeed = ref(100);
 const serverOptions = ref<MediaServer[]>([]);
@@ -88,6 +101,8 @@ const playbackSegmentRows = ref<Array<PlaybackRecordItem & { key: string }>>(
   [],
 );
 const selectedPlaybackSegmentKey = ref<string>();
+const platformSegmentRows = ref<Array<MediaRecordFile & { key: string }>>([]);
+const selectedPlatformSegmentKey = ref<string>();
 const playbackRange = ref<[Dayjs, Dayjs]>([
   dayjs().subtract(1, 'hour'),
   dayjs(),
@@ -121,7 +136,12 @@ const channelColumns = computed(() => [
   { dataIndex: 'channelCode', title: $t('media.device.channelCode') },
   { dataIndex: 'status', title: $t('media.device.channelStatus'), width: 80 },
   { dataIndex: 'playStatus', title: $t('media.device.playStatus'), width: 85 },
-  { key: 'action', title: $t('media.common.action'), width: 250 },
+  {
+    dataIndex: 'recordingStatus',
+    title: $t('media.record.statusTitle'),
+    width: 85,
+  },
+  { key: 'action', title: $t('media.common.action'), width: 300 },
 ]);
 
 const playbackSegmentColumns = computed(() => [
@@ -129,6 +149,17 @@ const playbackSegmentColumns = computed(() => [
   { dataIndex: 'startTime', title: $t('media.device.startTime') },
   { dataIndex: 'endTime', title: $t('media.device.endTime') },
   { dataIndex: 'address', title: $t('media.device.address') },
+]);
+
+const platformSegmentColumns = computed(() => [
+  { dataIndex: 'fileName', ellipsis: true, title: $t('media.record.fileName') },
+  { dataIndex: 'startTime', title: $t('media.record.startTime'), width: 165 },
+  { dataIndex: 'endTime', title: $t('media.record.endTime'), width: 165 },
+  {
+    dataIndex: 'recordType',
+    title: $t('media.record.recordType'),
+    width: 90,
+  },
 ]);
 
 const accessTypeFilterOptions = computed(() => [
@@ -143,9 +174,32 @@ const onlineFilterOptions = computed(() => [
 
 const activeDeviceId = computed(() => currentDetail.value?.device.id);
 
-const playerUrls = computed<Record<string, string>>(
-  () => currentPlayback.value?.urls ?? currentLive.value?.urls ?? {},
+const playerUrls = computed<Record<string, string>>(() => {
+  if (currentPlatformPlaybackUrl.value) {
+    return { mp4: currentPlatformPlaybackUrl.value };
+  }
+  return currentPlayback.value?.urls ?? currentLive.value?.urls ?? {};
+});
+
+const isCurrentChannelRecording = computed(
+  () => currentChannel.value?.recordingStatus === 'RECORDING',
 );
+
+const selectedPlatformSegment = computed(() =>
+  platformSegmentRows.value.find(
+    (item) => item.key === selectedPlatformSegmentKey.value,
+  ),
+);
+
+const platformSegmentRowSelection = computed(() => ({
+  onChange: (keys: Array<number | string>) => {
+    selectedPlatformSegmentKey.value = keys[0] ? String(keys[0]) : undefined;
+  },
+  selectedRowKeys: selectedPlatformSegmentKey.value
+    ? [selectedPlatformSegmentKey.value]
+    : [],
+  type: 'radio' as const,
+}));
 
 const isFixedDevice = computed(
   () => currentDetail.value?.device.accessType === 'FIXED_ADDRESS',
@@ -223,11 +277,22 @@ function getPlayStatusMeta(status?: string) {
   return { color: 'default', label: $t('media.device.playStatusIdle') };
 }
 
+function getRecordingStatusMeta(record: MediaChannel) {
+  if (record.recordingStatus === 'RECORDING') {
+    return { color: 'error', label: $t('media.record.statusRecording') };
+  }
+  if (record.recordEnabled) {
+    return { color: 'blue', label: $t('media.record.statusAuto') };
+  }
+  return { color: 'default', label: $t('media.record.statusIdle') };
+}
+
 async function releaseActiveSession() {
   const liveId = currentLive.value?.sessionId;
   const playbackId = currentPlayback.value?.sessionId;
   currentLive.value = null;
   currentPlayback.value = null;
+  currentPlatformPlaybackUrl.value = '';
   currentChannel.value = null;
 
   await Promise.allSettled([
@@ -260,6 +325,17 @@ async function loadMeta() {
   }
 }
 
+function syncDeviceRowState(device: MediaDevice) {
+  const index = rows.value.findIndex((item) => item.id === device.id);
+  if (index !== -1) {
+    rows.value[index] = {
+      ...rows.value[index],
+      lastKeepaliveTime: device.lastKeepaliveTime,
+      onlineStatus: device.onlineStatus,
+    };
+  }
+}
+
 async function selectDevice(row: MediaDevice) {
   if (!row.id) return;
   detailLoading.value = true;
@@ -267,7 +343,9 @@ async function selectDevice(row: MediaDevice) {
     await releaseActiveSession();
   }
   try {
-    currentDetail.value = await getMediaDeviceDetail(row.id);
+    const detail = await getMediaDeviceDetail(row.id);
+    currentDetail.value = detail;
+    syncDeviceRowState(detail.device);
   } catch (error) {
     console.error(error);
     message.error($t('media.device.loadDetailFailed'));
@@ -442,6 +520,29 @@ async function handleSyncCatalog() {
   }
 }
 
+async function handleProbeStatus() {
+  const id = currentDetail.value?.device.id;
+  if (!id) return;
+  statusProbing.value = true;
+  try {
+    const detail = await probeMediaDeviceStatus(id);
+    currentDetail.value = detail;
+    syncDeviceRowState(detail.device);
+    if (detail.device.onlineStatus === 'ONLINE') {
+      message.success($t('media.device.probeOnlineSuccess'));
+    } else if (detail.device.onlineStatus === 'OFFLINE') {
+      message.warning($t('media.device.probeOfflineResult'));
+    } else {
+      message.info($t('media.device.probeUnknownResult'));
+    }
+  } catch (error) {
+    console.error(error);
+    message.error($t('media.device.probeFailed'));
+  } finally {
+    statusProbing.value = false;
+  }
+}
+
 async function playLive(row: MediaChannel) {
   if (!row.id) return;
   try {
@@ -455,6 +556,10 @@ async function playLive(row: MediaChannel) {
   } catch (error) {
     console.error(error);
     message.error($t('media.device.liveStartFailed'));
+  } finally {
+    if (isFixedDevice.value && currentDetail.value?.device) {
+      await selectDevice(currentDetail.value.device);
+    }
   }
 }
 
@@ -463,30 +568,88 @@ function closePlaybackSelector() {
   pendingPlaybackChannel.value = null;
   playbackSegmentRows.value = [];
   selectedPlaybackSegmentKey.value = undefined;
+  platformSegmentRows.value = [];
+  selectedPlatformSegmentKey.value = undefined;
+}
+
+async function toggleChannelRecording(row: MediaChannel) {
+  if (!row.id) return;
+  recordingBusy.value = true;
+  const isRecording = row.recordingStatus === 'RECORDING';
+  try {
+    if (isRecording) {
+      await stopChannelRecording({ channelId: row.id });
+      message.success($t('media.record.stopSuccess'));
+    } else {
+      await startChannelRecording({ channelId: row.id });
+      message.success($t('media.record.startSuccess'));
+    }
+    if (currentDetail.value?.device) {
+      await selectDevice(currentDetail.value.device);
+      const updated = currentDetail.value.channels.find(
+        (item) => item.id === row.id,
+      );
+      if (updated && currentChannel.value?.id === row.id) {
+        currentChannel.value = updated;
+      }
+    }
+  } catch (error) {
+    console.error(error);
+    message.error(
+      isRecording
+        ? $t('media.record.stopFailed')
+        : $t('media.record.startFailed'),
+    );
+  } finally {
+    recordingBusy.value = false;
+  }
 }
 
 async function queryPlayback(row: MediaChannel) {
   if (!row.id) return;
-  if (isFixedDevice.value) {
-    message.warning($t('media.device.playbackFixedUnsupported'));
-    return;
-  }
+  const rangePayload = {
+    channelId: row.id,
+    endTime: playbackRange.value[1].format('YYYY-MM-DD HH:mm:ss'),
+    startTime: playbackRange.value[0].format('YYYY-MM-DD HH:mm:ss'),
+  };
   try {
-    const records = await queryChannelPlayback({
-      channelId: row.id,
-      endTime: playbackRange.value[1].format('YYYY-MM-DD HH:mm:ss'),
-      startTime: playbackRange.value[0].format('YYYY-MM-DD HH:mm:ss'),
-    });
-    if (!records || records.length === 0) {
+    let deviceRecords: PlaybackRecordItem[] = [];
+    let platformRecords: MediaRecordFile[] = [];
+
+    if (isFixedDevice.value) {
+      platformRecords = (await listChannelRecords(rangePayload)) ?? [];
+    } else {
+      const [devRes, platRes] = await Promise.allSettled([
+        queryChannelPlayback(rangePayload),
+        listChannelRecords(rangePayload),
+      ]);
+      if (devRes.status === 'fulfilled') {
+        deviceRecords = devRes.value ?? [];
+      }
+      if (platRes.status === 'fulfilled') {
+        platformRecords = platRes.value ?? [];
+      }
+    }
+
+    if (deviceRecords.length === 0 && platformRecords.length === 0) {
       message.warning($t('media.device.noPlaybackSegments'));
       return;
     }
+
     pendingPlaybackChannel.value = row;
-    playbackSegmentRows.value = records.map((item, idx) => ({
+    playbackSegmentRows.value = deviceRecords.map((item, idx) => ({
       ...item,
       key: `${item.deviceId || 'ch'}-${item.startTime}-${item.endTime}-${idx}`,
     }));
     selectedPlaybackSegmentKey.value = playbackSegmentRows.value[0]?.key;
+
+    platformSegmentRows.value = platformRecords.map((item, idx) => ({
+      ...item,
+      key: item.id || `plat-${item.startTime || idx}`,
+    }));
+    selectedPlatformSegmentKey.value = platformSegmentRows.value[0]?.key;
+
+    playbackSourceTab.value = deviceRecords.length > 0 ? 'device' : 'platform';
     playbackSelectOpen.value = true;
   } catch (error) {
     console.error(error);
@@ -496,8 +659,36 @@ async function queryPlayback(row: MediaChannel) {
 
 async function startSelectedPlayback() {
   const row = pendingPlaybackChannel.value;
+  if (!row?.id) {
+    message.warning($t('media.device.selectPlaybackSegmentTip'));
+    return;
+  }
+
+  if (playbackSourceTab.value === 'platform') {
+    const selectedPlat = selectedPlatformSegment.value;
+    if (!selectedPlat?.id) {
+      message.warning($t('media.device.selectPlaybackSegmentTip'));
+      return;
+    }
+    selectingPlayback.value = true;
+    try {
+      await releaseActiveSession();
+      const access = await getRecordAccess(selectedPlat.id);
+      currentChannel.value = row;
+      currentPlatformPlaybackUrl.value = access.playUrl;
+      closePlaybackSelector();
+      message.success($t('media.device.playbackStartSuccess'));
+    } catch (error) {
+      console.error(error);
+      message.error($t('media.device.playbackStartFailed'));
+    } finally {
+      selectingPlayback.value = false;
+    }
+    return;
+  }
+
   const selected = selectedPlaybackSegment.value;
-  if (!row?.id || !selected) {
+  if (!selected) {
     message.warning($t('media.device.selectPlaybackSegmentTip'));
     return;
   }
@@ -535,6 +726,12 @@ async function stopCurrentLive() {
 }
 
 async function stopCurrentPlayback() {
+  if (currentPlatformPlaybackUrl.value) {
+    currentPlatformPlaybackUrl.value = '';
+    currentChannel.value = null;
+    message.success($t('media.device.playbackStopSuccess'));
+    return;
+  }
   if (!currentPlayback.value?.sessionId) return;
   try {
     await stopChannelPlayback(currentPlayback.value.sessionId);
@@ -792,6 +989,19 @@ onBeforeUnmount(() => {
               </div>
               <Space>
                 <AccessControl
+                  v-if="isFixedDevice"
+                  type="code"
+                  :codes="['media:device:list']"
+                >
+                  <Button
+                    :loading="statusProbing"
+                    size="small"
+                    @click="handleProbeStatus"
+                  >
+                    {{ $t('media.device.probeStatus') }}
+                  </Button>
+                </AccessControl>
+                <AccessControl
                   v-if="!isFixedDevice"
                   type="code"
                   :codes="['media:device:edit']"
@@ -863,6 +1073,11 @@ onBeforeUnmount(() => {
                     {{ getPlayStatusMeta(record.playStatus).label }}
                   </Tag>
                 </template>
+                <template v-else-if="column.dataIndex === 'recordingStatus'">
+                  <Tag :color="getRecordingStatusMeta(record).color">
+                    {{ getRecordingStatusMeta(record).label }}
+                  </Tag>
+                </template>
                 <template v-else-if="column.key === 'action'">
                   <Space :size="2" wrap>
                     <AccessControl type="code" :codes="['media:channel:edit']">
@@ -884,7 +1099,23 @@ onBeforeUnmount(() => {
                       </Button>
                     </AccessControl>
                     <AccessControl
-                      v-if="!isFixedDevice"
+                      type="code"
+                      :codes="['media:record:control']"
+                    >
+                      <Button
+                        :danger="record.recordingStatus === 'RECORDING'"
+                        size="small"
+                        type="link"
+                        @click="toggleChannelRecording(record)"
+                      >
+                        {{
+                          record.recordingStatus === 'RECORDING'
+                            ? $t('media.record.stopAction')
+                            : $t('media.record.startAction')
+                        }}
+                      </Button>
+                    </AccessControl>
+                    <AccessControl
                       type="code"
                       :codes="['media:channel:playback']"
                     >
@@ -924,7 +1155,6 @@ onBeforeUnmount(() => {
                 </span>
                 <Space wrap>
                   <DatePicker.RangePicker
-                    v-if="!isFixedDevice"
                     v-model:value="playbackRange"
                     format="YYYY-MM-DD HH:mm:ss"
                     show-time
@@ -938,12 +1168,29 @@ onBeforeUnmount(() => {
                     {{ $t('media.device.stopLive') }}
                   </Button>
                   <Button
-                    :disabled="!currentPlayback"
+                    :disabled="!currentPlayback && !currentPlatformPlaybackUrl"
                     size="small"
                     @click="stopCurrentPlayback"
                   >
                     {{ $t('media.device.stopPlayback') }}
                   </Button>
+                  <AccessControl type="code" :codes="['media:record:control']">
+                    <Button
+                      :danger="isCurrentChannelRecording"
+                      :disabled="!currentChannel?.id"
+                      :loading="recordingBusy"
+                      size="small"
+                      @click="
+                        currentChannel && toggleChannelRecording(currentChannel)
+                      "
+                    >
+                      {{
+                        isCurrentChannelRecording
+                          ? $t('media.record.stopAction')
+                          : $t('media.record.startAction')
+                      }}
+                    </Button>
+                  </AccessControl>
                   <Button
                     :disabled="Object.keys(playerUrls).length === 0"
                     size="small"
@@ -1066,14 +1313,46 @@ onBeforeUnmount(() => {
         @cancel="closePlaybackSelector"
         @ok="startSelectedPlayback"
       >
-        <Table
-          :columns="playbackSegmentColumns"
-          :data-source="playbackSegmentRows"
-          :pagination="{ pageSize: 8 }"
-          :row-selection="playbackSegmentRowSelection"
-          row-key="key"
-          size="small"
-        />
+        <Tabs v-model:active-key="playbackSourceTab">
+          <Tabs.TabPane
+            v-if="!isFixedDevice"
+            key="device"
+            :tab="$t('media.record.sourceDevice')"
+          >
+            <Table
+              :columns="playbackSegmentColumns"
+              :data-source="playbackSegmentRows"
+              :pagination="{ pageSize: 8 }"
+              :row-selection="playbackSegmentRowSelection"
+              row-key="key"
+              size="small"
+            />
+          </Tabs.TabPane>
+          <Tabs.TabPane key="platform" :tab="$t('media.record.sourcePlatform')">
+            <Table
+              :columns="platformSegmentColumns"
+              :data-source="platformSegmentRows"
+              :pagination="{ pageSize: 8 }"
+              :row-selection="platformSegmentRowSelection"
+              row-key="key"
+              size="small"
+            >
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.dataIndex === 'recordType'">
+                  <Tag
+                    :color="record.recordType === 'SCHEDULE' ? 'blue' : 'green'"
+                  >
+                    {{
+                      record.recordType === 'SCHEDULE'
+                        ? $t('media.record.typeSchedule')
+                        : $t('media.record.typeManual')
+                    }}
+                  </Tag>
+                </template>
+              </template>
+            </Table>
+          </Tabs.TabPane>
+        </Tabs>
       </Modal>
 
       <DeviceDrawer @success="loadRows" />

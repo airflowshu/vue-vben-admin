@@ -63,6 +63,12 @@ export function syncMediaDeviceCatalog(id: string) {
   );
 }
 
+export function probeMediaDeviceStatus(id: string) {
+  return useFlexbootRequestClient().post<MediaDeviceDetail>(
+    `/admin/media/device/${id}/probe`,
+  );
+}
+
 export function getMediaChannelList(params: MediaSearchRequest) {
   return useFlexbootRequestClient().post<MediaChannel[]>(
     '/admin/media/channel/list',

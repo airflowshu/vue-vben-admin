@@ -27,6 +27,7 @@
     "@vben/access": "workspace:*",
     "@vben/common-ui": "workspace:*",
     "@vben/locales": "workspace:*",
+    "@vben/plugins": "workspace:*",
     "@vben/types": "workspace:*",
     "ant-design-vue": "catalog:",
     "dayjs": "catalog:",

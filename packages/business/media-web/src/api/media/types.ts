@@ -121,6 +121,12 @@ export interface MediaChannel {
   parentChannelId?: string;
   playStatus?: string;
   ptzType?: string;
+  recordEnabled?: boolean;
+  recordMode?: string;
+  recordRetentionDays?: number;
+  recordScheduleJson?: string;
+  recordSliceSeconds?: number;
+  recordingStatus?: string;
   remark?: string;
   serverId?: string;
   status?: string;
@@ -256,6 +262,7 @@ export interface MediaServerTestResult {
 export interface MediaServerHookInfo {
   adminParams: string;
   callbackBaseUrl: string;
+  onRecordMp4?: string;
   onRtpServerTimeout: string;
   onServerKeepalive: string;
   onStreamChanged: string;
@@ -330,3 +337,116 @@ export interface CascadeBindRequest {
 }
 
 export type MediaSearchRequest = SearchRequest;
+
+export interface MediaRecordFile {
+  channelCode?: string;
+  channelId?: string;
+  channelName?: string;
+  createTime?: string;
+  deviceId?: string;
+  deviceName?: string;
+  durationSeconds?: number;
+  endTime?: string;
+  expireTime?: string;
+  fileName?: string;
+  filePath?: string;
+  fileSize?: number;
+  id?: string;
+  recordType?: string;
+  serverId?: string;
+  startTime?: string;
+  status?: string;
+  streamApp?: string;
+  streamId?: string;
+  urlPath?: string;
+}
+
+export interface RecordAccessResponse {
+  directUrl?: string;
+  downloadUrl: string;
+  expireAt?: string;
+  fileName: string;
+  playUrl: string;
+  recordId: string;
+}
+
+export interface RecordControlRequest {
+  channelId: string;
+  sliceSeconds?: number;
+}
+
+export interface RecordScheduleWindow {
+  dayOfWeek: number;
+  end: string;
+  start: string;
+}
+
+export interface RecordPlanUpdateRequest {
+  recordEnabled: boolean;
+  recordMode: string;
+  recordRetentionDays: number;
+  recordScheduleJson?: string;
+  recordSliceSeconds: number;
+}
+
+export interface RecordSyncRequest {
+  channelId?: string;
+  period?: string;
+  serverId?: string;
+}
+
+export interface RecordSyncResult {
+  importedCount: number;
+  scannedCount: number;
+  skippedCount: number;
+}
+
+export interface ChannelRecordQueryRequest {
+  channelId: string;
+  endTime?: string;
+  startTime?: string;
+}
+
+export interface RecordPageQuery {
+  channelId?: string;
+  deviceId?: string;
+  endTime?: string;
+  keyword?: string;
+  pageNumber?: number;
+  pageSize?: number;
+  recordType?: string;
+  serverId?: string;
+  startTime?: string;
+}
+
+export interface RecordStorageBucket {
+  bytes: number;
+  count: number;
+  durationSeconds: number;
+  id: string;
+  name: string;
+  ratio: number;
+  subName?: string;
+}
+
+export interface RecordStorageStats {
+  byChannel: RecordStorageBucket[];
+  byServer: RecordStorageBucket[];
+  expiringSoonBytes: number;
+  expiringSoonCount: number;
+  manualBytes: number;
+  manualCount: number;
+  quotaBytes: number;
+  quotaUsagePercent?: number;
+  scheduleBytes: number;
+  scheduleCount: number;
+  totalBytes: number;
+  totalCount: number;
+  totalDurationSeconds: number;
+  volumeDetected: boolean;
+  volumeFreeBytes: number;
+  volumePath?: string;
+  volumeTotalBytes: number;
+  volumeUsagePercent?: number;
+  volumeUsedBytes: number;
+}

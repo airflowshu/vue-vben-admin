@@ -1665,6 +1665,9 @@ importers:
       '@vben/locales':
         specifier: workspace:*
         version: link:../../locales
+      '@vben/plugins':
+        specifier: workspace:*
+        version: link:../../effects/plugins
       '@vben/types':
         specifier: workspace:*
         version: link:../../types

@@ -42,7 +42,13 @@ const emit = defineEmits<{
   protocolChange: [protocol: string];
 }>();
 
-const PROTOCOL_ORDER = ['ws-flv', 'http-flv', 'hls', 'http-fmp4'] as const;
+const PROTOCOL_ORDER = [
+  'ws-flv',
+  'http-flv',
+  'hls',
+  'http-fmp4',
+  'mp4',
+] as const;
 const MAX_RETRIES = 3;
 
 const containerRef = ref<HTMLElement | null>(null);
@@ -81,6 +87,8 @@ const protocolOptions = computed(() =>
 const activeUrl = computed(() =>
   activeProtocol.value ? props.urls?.[activeProtocol.value] || '' : '',
 );
+
+const isMp4Mode = computed(() => activeProtocol.value === 'mp4');
 
 function pickInitialProtocol(): string {
   const list = availableProtocols.value;
@@ -267,6 +275,13 @@ function handleVideoPlaying() {
 function handleVideoError() {
   if (!activeUrl.value) return;
   if (mpegtsPlayer || hlsPlayer) return;
+  if (isMp4Mode.value) {
+    const msg = $t('media.player.streamDead');
+    status.value = 'error';
+    errorText.value = msg;
+    emit('error', msg);
+    return;
+  }
   scheduleReconnect($t('media.player.streamDead'), loadGeneration);
 }
 
@@ -370,7 +385,7 @@ defineExpose({
       class="media-player__video"
       crossorigin="anonymous"
       playsinline
-      :controls="!props.compact"
+      :controls="isMp4Mode || !props.compact"
       :muted="isMuted"
       @error="handleVideoError"
       @playing="handleVideoPlaying"
