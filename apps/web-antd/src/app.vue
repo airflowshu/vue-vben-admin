@@ -43,3 +43,10 @@ const tokenTheme = computed(() => {
     </App>
   </ConfigProvider>
 </template>
+
+<style>
+/* 收紧全局业务页面与左侧菜单栏、顶部标签栏的外边距（保留显式传入 p-0 等 contentClass 的页面） */
+[data-layout-region='page-content'].p-4 {
+  padding: 10px 12px;
+}
+</style>

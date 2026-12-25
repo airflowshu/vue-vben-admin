@@ -67,9 +67,9 @@ const chartTabs = computed<TabOption[]>(() => [
 </script>
 
 <template>
-  <div class="p-5">
+  <div class="p-3">
     <AnalysisOverview :items="overviewItems" />
-    <AnalysisChartsTabs :tabs="chartTabs" class="mt-5">
+    <AnalysisChartsTabs :tabs="chartTabs" class="mt-3">
       <template #trends>
         <AnalyticsTrends />
       </template>
@@ -78,21 +78,21 @@ const chartTabs = computed<TabOption[]>(() => [
       </template>
     </AnalysisChartsTabs>
 
-    <div class="mt-5 w-full md:flex">
+    <div class="mt-3 w-full md:flex">
       <AnalysisChartCard
-        class="mt-5 md:mt-0 md:mr-4 md:w-1/3"
+        class="mt-3 md:mt-0 md:mr-3 md:w-1/3"
         :title="$t('app.dashboard.analytics.visitCount')"
       >
         <AnalyticsVisitsData />
       </AnalysisChartCard>
       <AnalysisChartCard
-        class="mt-5 md:mt-0 md:mr-4 md:w-1/3"
+        class="mt-3 md:mt-0 md:mr-3 md:w-1/3"
         :title="$t('app.dashboard.analytics.visitSource')"
       >
         <AnalyticsVisitsSource />
       </AnalysisChartCard>
       <AnalysisChartCard
-        class="mt-5 md:mt-0 md:w-1/3"
+        class="mt-3 md:mt-0 md:w-1/3"
         :title="$t('app.dashboard.analytics.visitSource')"
       >
         <AnalyticsVisitsSales />

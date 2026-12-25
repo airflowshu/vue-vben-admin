@@ -2,11 +2,14 @@
 import type { SearchRequest } from '@flexboot4/web-kit';
 import type { TablePaginationConfig } from 'ant-design-vue';
 
+import type { ActiveUpgradeSession } from '../../../api/devops/upgrade';
 import type { SysVersionLog } from '../../../api/system/versionlog';
 
 import { computed, h, onMounted, ref } from 'vue';
 
+import { AccessControl } from '@vben/access';
 import { useVbenDrawer } from '@vben/common-ui';
+import { IconifyIcon } from '@vben/icons';
 import { $t } from '@vben/locales';
 
 import {
@@ -38,19 +41,32 @@ import {
   Typography,
 } from 'ant-design-vue';
 
+import { loadActiveUpgradeSession } from '../../../api/devops/upgrade';
 import {
   deleteVersionLog,
   getVersionLogList,
   getVersionLogPage,
 } from '../../../api/system/versionlog';
 import LogDrawer from './log-drawer.vue';
+import UpgradeProgressModal from './upgrade-progress-modal.vue';
+
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), {
+  embedded: false,
+});
+
+const emit = defineEmits<{
+  (e: 'upgradeCompleted'): void;
+}>();
 
 const SelectOption = Select.Option;
 
 const { Text } = Typography;
 
-// 抽屉控制
+// 抽屉与升级进度弹窗控制
 const isDrawerVisible = ref(false);
+const progressModalRef = ref<InstanceType<typeof UpgradeProgressModal> | null>(
+  null,
+);
 const [VersionLogDrawer, logDrawerApi] = useVbenDrawer({
   connectedComponent: LogDrawer,
 });
@@ -101,12 +117,12 @@ const columns = computed<any[]>(() => [
     title: $t('system.versionlog.status'),
     dataIndex: 'status',
     key: 'status',
-    width: 80,
+    width: 155,
   },
   {
     title: $t('system.versionlog.operation'),
     key: 'action',
-    width: 140,
+    width: 240,
     fixed: 'right',
   },
 ]);
@@ -206,9 +222,61 @@ const openAddModal = () => {
   logDrawerApi.setData({}).open();
 };
 
+const getUpgradeStatusMeta = (upgradeStatus?: null | string) => {
+  switch (upgradeStatus) {
+    case 'FAILED': {
+      return {
+        color: 'error',
+        label: $t('system.versionlog.upgrade.statusFailed'),
+      };
+    }
+    case 'ROLLED_BACK': {
+      return {
+        color: 'orange',
+        label: $t('system.versionlog.upgrade.statusRolledBack'),
+      };
+    }
+    case 'RUNNING': {
+      return {
+        color: 'processing',
+        label: $t('system.versionlog.upgrade.statusRunning'),
+      };
+    }
+    case 'STAGED': {
+      return {
+        color: 'cyan',
+        label: $t('system.versionlog.upgrade.statusStaged'),
+      };
+    }
+    case 'SUCCEEDED': {
+      return {
+        color: 'purple',
+        label: $t('system.versionlog.upgrade.statusSucceeded'),
+      };
+    }
+    default: {
+      return null;
+    }
+  }
+};
+
 // 打开编辑弹窗
 const openEditModal = (record: SysVersionLog) => {
   logDrawerApi.setData({ record }).open();
+};
+
+const openQuickDeployModal = (record: SysVersionLog) => {
+  logDrawerApi.setData({ quickDeploy: true, record }).open();
+};
+
+const handleUpgradeLaunched = (session: ActiveUpgradeSession) => {
+  progressModalRef.value?.open(session);
+};
+
+const handleUpgradeCompleted = () => {
+  fetchTableData();
+  fetchTimelineLogs();
+  emit('upgradeCompleted');
 };
 
 const handleSuccess = () => {
@@ -308,11 +376,15 @@ const handleSearch = () => {
 onMounted(() => {
   fetchTableData();
   fetchTimelineLogs();
+  const activeSession = loadActiveUpgradeSession();
+  if (activeSession) {
+    progressModalRef.value?.open(activeSession);
+  }
 });
 </script>
 
 <template>
-  <div class="version-log-page">
+  <div class="version-log-page" :class="{ 'is-embedded': props.embedded }">
     <div class="version-log-shell">
       <section class="page-hero">
         <div class="hero-main">
@@ -348,6 +420,13 @@ onMounted(() => {
       <section v-if="latestLog" class="latest-panel">
         <div class="latest-meta">
           <Tag color="blue">{{ $t('system.versionlog.latestRelease') }}</Tag>
+          <Tag
+            v-if="getUpgradeStatusMeta(latestLog.upgradeStatus)"
+            :color="getUpgradeStatusMeta(latestLog.upgradeStatus)?.color"
+            class="!m-0"
+          >
+            {{ getUpgradeStatusMeta(latestLog.upgradeStatus)?.label }}
+          </Tag>
           <span>{{ formatTime(latestLog.releaseDate) }}</span>
         </div>
         <div class="latest-content">
@@ -401,6 +480,12 @@ onMounted(() => {
                   </Tag>
                   <Tag v-if="index === 0" color="blue">
                     {{ $t('system.versionlog.latest') }}
+                  </Tag>
+                  <Tag
+                    v-if="getUpgradeStatusMeta(log.upgradeStatus)"
+                    :color="getUpgradeStatusMeta(log.upgradeStatus)?.color"
+                  >
+                    {{ getUpgradeStatusMeta(log.upgradeStatus)?.label }}
                   </Tag>
                 </div>
                 <div class="version-date">
@@ -514,7 +599,7 @@ onMounted(() => {
         :data-source="tableData"
         :pagination="pagination"
         :loading="loading"
-        :scroll="{ x: 800 }"
+        :scroll="{ x: 980 }"
         row-key="id"
         class="version-table"
         @change="handleTableChange"
@@ -539,17 +624,47 @@ onMounted(() => {
 
           <!-- 状态列 -->
           <template v-if="column.key === 'status'">
-            <Tag v-if="record.status === 1" color="green">
-              {{ $t('system.versionlog.statusPublished') }}
-            </Tag>
-            <Tag v-else color="default">
-              {{ $t('system.versionlog.statusDraft') }}
-            </Tag>
+            <Space :size="4" wrap>
+              <Tag v-if="record.status === 1" color="green" class="!m-0">
+                {{ $t('system.versionlog.statusPublished') }}
+              </Tag>
+              <Tag v-else color="default" class="!m-0">
+                {{ $t('system.versionlog.statusDraft') }}
+              </Tag>
+              <Tag
+                v-if="getUpgradeStatusMeta(record.upgradeStatus)"
+                :color="getUpgradeStatusMeta(record.upgradeStatus)?.color"
+                class="!m-0"
+              >
+                {{ getUpgradeStatusMeta(record.upgradeStatus)?.label }}
+              </Tag>
+            </Space>
           </template>
 
           <!-- 操作列 -->
           <template v-if="column.key === 'action'">
-            <Space class="action-buttons">
+            <Space class="action-buttons" :size="2">
+              <AccessControl
+                v-if="
+                  record.status === 0 &&
+                  record.upgradeStatus === 'STAGED' &&
+                  record.upgradeJobId
+                "
+                type="code"
+                :codes="['sys:version:upgrade:deploy']"
+              >
+                <Button
+                  type="link"
+                  size="small"
+                  class="action-btn edit"
+                  @click="openQuickDeployModal(record as SysVersionLog)"
+                >
+                  <template #icon>
+                    <IconifyIcon icon="lucide:rocket" />
+                  </template>
+                  {{ $t('system.versionlog.upgrade.quickDeploy') }}
+                </Button>
+              </AccessControl>
               <Button
                 type="link"
                 size="small"
@@ -584,8 +699,16 @@ onMounted(() => {
         </template>
       </Table>
 
-      <VersionLogDrawer @success="handleSuccess" />
+      <VersionLogDrawer
+        @success="handleSuccess"
+        @upgrade-launched="handleUpgradeLaunched"
+      />
     </Drawer>
+
+    <UpgradeProgressModal
+      ref="progressModalRef"
+      @completed="handleUpgradeCompleted"
+    />
   </div>
 </template>
 
@@ -643,6 +766,22 @@ onMounted(() => {
   gap: 16px;
   max-width: 1160px;
   margin: 0 auto;
+}
+
+.version-log-page.is-embedded {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  background-image: none;
+
+  .version-log-shell {
+    gap: 12px;
+    max-width: none;
+  }
+
+  .page-hero {
+    padding: 16px 18px;
+  }
 }
 
 .page-hero,

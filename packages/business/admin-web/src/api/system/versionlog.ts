@@ -11,12 +11,16 @@ export interface SysVersionLog {
   id: string;
   lastModifyBy?: string;
   lastModifyTime?: string;
+  preBackupId?: null | string;
   releaseDate?: string;
   remark?: string;
   status?: number;
   title?: string;
   type?: string;
   typeStr?: string;
+  upgradeJobId?: null | string;
+  upgradePackageName?: null | string;
+  upgradeStatus?: null | string;
   versionNo?: string;
 }
 
